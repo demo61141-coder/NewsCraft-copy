@@ -1,0 +1,6 @@
+{
+  "name": "NewsCut",
+  "description": "Fast mobile-optimized broadcast news video editor with auto-animated photo timelines, news templates, voiceover and BGM mixing, overlays, and hardware-accelerated MP4 rendering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
