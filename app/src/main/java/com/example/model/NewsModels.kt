@@ -122,6 +122,7 @@ enum class OverlayStyle(val label: String) {
 
 enum class AutoContentStyle(val label: String, val bnLabel: String) {
     AUTO_DETECT("Auto Detect", "অটো ডিটেক্ট"),
+    STORYBOOK_2D("Storybook 2D", "গল্প"),
     DOCUMENTARY("Documentary", "ডকুমেন্টারি"),
     INFORMATIVE("Informative", "তথ্যবহুল"),
     SOCIAL_LIFESTYLE("Society & Basic Needs", "পেশা খাদ্য বস্ত্র আবাস"),
@@ -227,6 +228,7 @@ data class SubtitleStyleConfig(
 
 enum class StickerCategory(val label: String) {
     ALL("All"),
+    STORYBOOK_2D("গল্প (৫ লক্ষ+)"),
     SOCIAL_BRANDS("Social & Brands"),
     BACKGROUNDS("Scene BGs"),
     MILITARY_BORDER("Border & Force"),
@@ -836,6 +838,29 @@ enum class AnimatedStickerKind(
     STORY_AVIATION_CRASH_ALERT("Plane Crash Emergency", "বিমান বিধ্বস্ত ও উদ্ধার", StickerCategory.AIR_SKY, StickerMotion.SHAKE, listOf("plane crash", "aircraft down", "helicopter crash", "বিমান বিধ্বস্ত", "হেলিকপ্টার বিধ্বস্ত", "উড়োজাহাজ দুর্ঘটনা", "রানওয়ে দুর্ঘটনা", "ব্ল্যাক বক্স")),
     STORY_BORDER_CLASH_ALERT("Border Firing & BGB-BSF", "সীমান্তে গোলাগুলি ও সতর্কতা", StickerCategory.WAR_FIGHT, StickerMotion.SHAKE, listOf("border firing", "bgb bsf clash", "border tension", "সীমান্তে গোলাগুলি", "সীমান্তে গুলাগুলি", "বিএসএফ গুলি", "বিজিবি বিএসএফ", "দুই দেশের গোলাগুলি", "কাঁটাতার সীমান্ত")),
     STORY_HAZARD_ELECTRIC_SNAKE("Electrocution & Snakebite", "বিদ্যুৎস্পৃষ্ট ও সাপের কামড়", StickerCategory.HEALTH_RESCUE, StickerMotion.SHAKE, listOf("electrocution", "electric shock death", "snakebite", "venomous snake", "বিদ্যুৎ সংস্পর্শে", "বিদ্যুৎস্পৃষ্ট", "কারেন্ট শক", "সাপের কামড়", "সাপের কামড়ে", "রাসেলস ভাইপার", "বিষধর সাপ")),
+
+    // 12 Cinematic 2D Animated Storytelling, Moral Fable, Animal/Bird, Folk Tale & Village Life Dioramas
+    STORY_FABLE_JOURNEY_QUEST("Fable Travelers & Quest", "যাত্রা ও গুপ্তধনের সন্ধান", StickerCategory.MORAL_STORY_2D, StickerMotion.FLOAT, listOf("travelers quest", "four youths journey", "treasure hunt", "অনেক দিন আগের কথা", "চারজন যুবক", "গুপ্তধনের সন্ধানে", "অনেক পথ পাড়ি", "নির্জন জায়গায়", "ভ্রমণ যাত্রা", "জঙ্গলের পথ")),
+    STORY_TREASURE_GOLD_FIND("Golden Treasure Discovery", "স্বর্ণ ও গুপ্তধন আবিষ্কার", StickerCategory.MORAL_STORY_2D, StickerMotion.POP_SPRING, listOf("gold treasure", "four gold pieces", "treasure chest", "স্বর্ণের টুকরো", "চারটি মূল্যবান স্বর্ণ", "সোনা-সম্পদ", "গুপ্তধন খুঁজে পেল", "স্বর্ণ দেখে", "ধনরত্ন", "সোনা দিয়ে")),
+    STORY_GREED_SHADOW_THOUGHT("Greed & Dark Temptation", "লোভ, মোহ ও অন্ধ চিন্তা", StickerCategory.MORAL_STORY_2D, StickerMotion.PULSE, listOf("greed shadow", "blinded by greed", "selfish thought", "লোভ", "লোভী মানুষ", "লোভে অন্ধ", "লোভে পড়ল", "আনন্দের আড়ালে লোভ", "হিংসা", "স্বার্থপরতা", "কুচিন্তা")),
+    STORY_MARKET_FOOD_ERRAND("Village Bazaar Food Errand", "গ্রাম্য বাজার ও খাবার সংগ্রহ", StickerCategory.MORAL_STORY_2D, StickerMotion.FLOAT, listOf("village market food", "food errand", "meal basket", "খাবার সংগ্রহ", "বাজারে পাঠানো", "খাবার কেনার পর", "খাবার নিয়ে ফিরে", "খাবার খেতে শুরু", "গ্রাম্য হাট", "অপেক্ষা করতে লাগল")),
+    STORY_CONSPIRACY_WHISPER_PLOT("Secret Conspiracy & Betrayal", "গোপন ষড়যন্ত্র ও কূটবুদ্ধি", StickerCategory.MORAL_STORY_2D, StickerMotion.SHAKE, listOf("secret conspiracy", "betrayal plot", "whispering trap", "ভয়ংকর চিন্তা", "গোপন পরিকল্পনা", "পরিকল্পনা অনুযায়ী", "ষড়যন্ত্র", "ফন্দি আঁটল", "বিশ্বাসঘাতকতা", "আক্রমণ করল")),
+    STORY_POISON_BOWL_BETRAYAL("Poison Vial & Meal Plot", "খাবারে বিষ ও গোপন ফাঁদ", StickerCategory.MORAL_STORY_2D, StickerMotion.SHAKE, listOf("poison food", "poisoned meal", "hidden venom", "বিষ মিশিয়ে", "খাবারের মধ্যে বিষ", "বিষের প্রতিক্রিয়া", "বিষ মেশানো", "গোপনে বিষ", "বিষাক্ত খাবার")),
+    STORY_TRAGIC_END_ABANDONED_GOLD("Fateful End & Abandoned Gold", "পতন, শূন্যতা ও পড়ে থাকা সোনা", StickerCategory.MORAL_STORY_2D, StickerMotion.FLOAT, listOf("abandoned gold", "tragic fate", "empty hands", "মৃত্যুর কোলে", "কেউই বেঁচে রইল না", "সোনা সেখানেই পড়ে রইল", "ভোগ করতে পারল না", "ধ্বংসের কারণ", "শূন্য হাত", "পরিণতি")),
+    STORY_MORAL_LESSON_SCROLL("Moral Lesson & Conscience", "গল্পের শিক্ষা ও বিবেকের পাল্লা", StickerCategory.MORAL_STORY_2D, StickerMotion.GLIDE_RISE, listOf("moral of the story", "conscience scale", "wisdom scroll", "গল্পের শিক্ষা", "নৈতিক শিক্ষা", "বিবেক", "বন্ধুত্ব", "বিশ্বাস", "মনে রাখবেন", "সততা", "অন্যায়ের পথ", "জীবনের শিক্ষা")),
+    STORY_FOREST_ANIMAL_FABLE("Forest Animals 2D Fable", "বন ও পশুর গল্প অ্যানিমেশন", StickerCategory.ANIMALS, StickerMotion.BOUNCE, listOf("animal fable", "forest story", "lion fox rabbit tortoise", "পশুর গল্প", "বনের গল্প", "সিংহ ও ইঁদুর", "চতুর শিয়াল", "খরগোশ ও কচ্ছপ", "বনের রাজা", "হাতি", "হরিণ", "বানর", "জঙ্গলের প্রাণী")),
+    STORY_BIRD_SKY_FABLE("Birds & Sky 2D Fable", "পাখি, আকাশ ও ডানার গল্প", StickerCategory.ANIMALS, StickerMotion.FLY_ACROSS, listOf("bird fable", "thirsty crow", "flying birds story", "পাখির গল্প", "তৃষ্ণার্ত কাক", "কাক", "কবুতর", "চড়ুই", "ময়ূর", "ঈগল", "সোনার ডিম পাড়া হাঁস", "টিয়া পাখি", "পাখির বাসা")),
+    STORY_KING_PALACE_FOLKTALE("Royal Palace & Folk Tale", "রাজা-রানী, প্রাসাদ ও লোককথা", StickerCategory.STORYBOOK_2D, StickerMotion.FLOAT, listOf("king palace", "folk tale", "royal court", "রাজা", "রানী", "রাজপুত্র", "রাজকন্যা", "রাজপ্রাসাদ", "বাদশাহ", "উজির", "সিংহাসন", "রূপকথা", "লোককথা", "ঠাকুরমার ঝুলি")),
+    STORY_VILLAGE_STORY_LIFE("Bengal Village & Farmer Tale", "গ্রামবাংলার গল্প ও কৃষক-পরিবার", StickerCategory.STORYBOOK_2D, StickerMotion.FLOAT, listOf("village story", "honest woodcutter", "farmer life", "গ্রামের গল্প", "সৎ কাঠুরে", "সোনার কুঠার", "কৃষক", "জেলে", "রাখাল বালক", "নদীর পাড়ে গ্রাম", "দরিদ্র পরিবার", "দাদা দাদির গল্প")),
+    // 8 Additional Dedicated Storybook 2D Animated Dioramas (20 Total Animated Story Scenes)
+    STORY_MAGIC_FOREST_FANTASY("Enchanted Fantasy & Magic", "রূপকথা, পরী ও জাদুর বন", StickerCategory.STORYBOOK_2D, StickerMotion.FLOAT, listOf("fairy tale", "magic lamp", "enchanted forest", "রূপকথা", "পরী", "জাদুর বন", "জাদুর কাঠি", "আলাদিনের চেরাগ", "দৈত্য", "জাদুকর", "মায়াবী জঙ্গল", "সোনার কাঠি", "পক্ষীরাজ ঘোড়া")),
+    STORY_OCEAN_RIVER_VOYAGE("River Boat & Ocean Voyage", "নৌকা ভ্রমণ, নদী ও সমুদ্র গল্প", StickerCategory.STORYBOOK_2D, StickerMotion.FLOAT, listOf("river boat story", "ocean voyage", "island adventure", "নদীর গল্প", "মাঝি", "জেলে নৌকা", "সমুদ্র যাত্রা", "অজানা দ্বীপ", "পালতোলা নৌকা", "সিন্দবাদ", "জাহাজ ভ্রমণ", "নদীর তীরে")),
+    STORY_HORROR_MYSTERY_NIGHT("Mystery Mansion & Night Tale", "রহস্য, ভৌতিক রাত ও জমিদার বাড়ি", StickerCategory.STORYBOOK_2D, StickerMotion.PULSE, listOf("mystery night", "haunted mansion", "spooky tale", "ভূতের গল্প", "রহস্যময় রাত", "পুরনো জমিদার বাড়ি", "অন্ধকার রাত", "অলৌকিক ঘটনা", "গা ছমছমে", "গভীর রাত", "কুয়াশাচ্ছন্ন পথ")),
+    STORY_FAMILY_LOVE_EMOTION("Family Warmth & Emotion", "মা-বাবা, পরিবার ও ভালোবাসার গল্প", StickerCategory.STORYBOOK_2D, StickerMotion.GLIDE_RISE, listOf("family story", "mother love", "heartwarming tale", "মায়ের ভালোবাসা", "বাবার ত্যাগ", "পরিবারের গল্প", "ভাই বোনের ভালোবাসা", "আবেগঘন গল্প", "সন্তানের মায়া", "বৃদ্ধ মা-বাবা", "দাম্পত্য গল্প")),
+    STORY_SCHOOL_SCIENCE_KID("Kids School & Science Story", "শিশু-কিশোর, স্কুল ও বিজ্ঞানের গল্প", StickerCategory.STORYBOOK_2D, StickerMotion.POP_SPRING, listOf("kids educational story", "school lesson", "science discovery", "শিশুদের গল্প", "ছোটদের গল্প", "স্কুলের গল্প", "শিক্ষক ও ছাত্র", "বিজ্ঞানীর গল্প", "আবিষ্কারের গল্প", "ছাত্রজীবন", "বই পড়ার আনন্দ")),
+    STORY_FARM_HARVEST_SEASON("Golden Paddy & Bengal Seasons", "ধানক্ষেত, বর্ষা ও বাংলার ঋতু গল্প", StickerCategory.STORYBOOK_2D, StickerMotion.FLOAT, listOf("harvest season", "bengal monsoon", "paddy field story", "ধানক্ষেত", "সোনার ফসল", "বর্ষাকাল", "বৃষ্টির দিন", "শীতের সকাল", "শরতের কাশফুল", "কৃষকের হাসি", "নবান্ন উৎসব")),
+    STORY_ADVENTURE_MOUNTAIN_CAMP("Mountain Quest & Campfire", "পাহাড় অভিযান, গুহা ও ক্যাম্পফায়ার", StickerCategory.STORYBOOK_2D, StickerMotion.BOUNCE, listOf("mountain adventure", "campfire tale", "cave exploration", "পাহাড় অভিযান", "রোমাঞ্চকর অভিযান", "গুহার রহস্য", "ক্যাম্পফায়ার", "পর্বতারোহণ", "ট্রেকিং গল্প", "দুঃসাহসিক যাত্রা", "মরুভূমির অভিযান")),
+    STORY_WISE_COURT_JUSTICE("Wise Judge, Birbal & Wit Tale", "বুদ্ধির গল্প, বীরবল ও গোপাল ভাঁড়", StickerCategory.STORYBOOK_2D, StickerMotion.POP_SPRING, listOf("wise judge", "birbal gopal bhar", "clever riddle", "বুদ্ধির গল্প", "গোপাল ভাঁড়", "বীরবল", "নাসিরুদ্দিন হোজ্জা", "বিচারকের রায়", "বুদ্ধিমান ছেলে", "ধাঁধার সমাধান", "পণ্ডিত ও মূর্খ")),
 
     VECTOR_MORPH_SHAPE("2D Vector Morph", "ভেক্টর মর্ফ শেপ", StickerCategory.ADVANCED_2D, StickerMotion.PULSE, listOf("morph", "shape morph", "vector morph", "pen shape", "মর্ফ", "শেপ অ্যানিমেশন")),
     PEN_MOTION_PATH("Pen Curve Path", "পেন কার্ভ পাথ", StickerCategory.DOODLE_VFX, StickerMotion.FLOAT, listOf("pen tool", "bezier", "curve path", "পেন টুল", "কার্ভ পাথ")),

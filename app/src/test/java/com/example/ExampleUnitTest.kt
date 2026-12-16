@@ -63,6 +63,14 @@ import com.example.model.StickerCatalogPart62
 import com.example.model.StickerCatalogPart63
 import com.example.model.StickerCatalogPart64
 import com.example.model.StickerCatalogPart65
+import com.example.model.StickerCatalogPart74
+import com.example.model.StickerCatalogPart75
+import com.example.model.StickerCatalogPart76
+import com.example.model.StickerCatalogPart77
+import com.example.model.StickerCatalogPart78
+import com.example.model.StickerCatalogPart79
+import com.example.model.StickerCatalogPart80
+import com.example.model.StickerCatalogPart81
 import com.example.model.StickerCatalogRegistry
 import com.example.model.StickerCategory
 import com.example.model.StickerMotion
@@ -72,6 +80,7 @@ import com.example.model.SubtitlePresetStyle
 import com.example.model.SubtitleStyleConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
@@ -2123,6 +2132,200 @@ class ExampleUnitTest {
             val found = StickerCatalogRegistry.searchEntries(StickerCatalogRegistry.allEntries, q.split(" "))
             assertTrue("Expected catalog hits for query '$q', got empty", found.isNotEmpty())
         }
+    }
+
+    @Test
+    fun storyFableEngine_fourYouthsGoldStory_animalsBirdsIslamicEdu_andZeroNewsLeak() {
+        // 1. Verify Parts 74..77 added substantial story, animal/bird, Islamic, and educational packs with zero duplicate IDs
+        val storyExpansionCount = StickerCatalogPart74.entries.size +
+            StickerCatalogPart75.entries.size +
+            StickerCatalogPart76.entries.size +
+            StickerCatalogPart77.entries.size
+        assertTrue(
+            "Expected >= 600 new compact story/animal/Islamic/edu entries in Parts 74..77, got $storyExpansionCount",
+            storyExpansionCount >= 600
+        )
+        val allEntries = StickerCatalogRegistry.allEntries
+        val uniqueIds = HashSet<String>(allEntries.size * 2)
+        val duplicates = allEntries.mapNotNull { if (!uniqueIds.add(it.id)) it.id else null }
+        assertTrue("Duplicate catalog IDs found after Parts 74..77: ${duplicates.take(10)}", duplicates.isEmpty())
+
+        // 2. Full end-to-end test of the user's exact 4-youths gold moral fable
+        val fourYouthsCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3_500L, text = "অনেক দিন আগের কথা। চারজন যুবক একদিন গুপ্তধনের সন্ধানে বের হলো।"),
+            SubtitleCue(index = 2, startMs = 3_500L, endMs = 7_000L, text = "তাদের স্বপ্ন ছিল, প্রচুর সোনা-সম্পদের মালিক হয়ে তারা সুখে-শান্তিতে জীবন কাটাবে।"),
+            SubtitleCue(index = 3, startMs = 7_000L, endMs = 11_000L, text = "অনেক পথ পাড়ি দেওয়ার পর তারা এক নির্জন জায়গায় পৌঁছে সত্যিই মূল্যবান চার টুকরো স্বর্ণের টুকরো খুঁজে পেল।"),
+            SubtitleCue(index = 4, startMs = 11_000L, endMs = 14_500L, text = "চার টুকরো স্বর্ণ দেখে তাদের মনে জন্ম নিতে শুরু করল লোভ।"),
+            SubtitleCue(index = 5, startMs = 14_500L, endMs = 18_000L, text = "তাদের মধ্যে একজনকে খাবার সংগ্রহ করার জন্য বাজারে পাঠানো হলো।"),
+            SubtitleCue(index = 6, startMs = 18_000L, endMs = 22_000L, text = "এদিকে বাকি দুজন যুবকের মনে ভয়ংকর এক চিন্তা এলো—তাকে হত্যা করে সমস্ত সোনা শুধু তাদের হবে।"),
+            SubtitleCue(index = 7, startMs = 22_000L, endMs = 26_000L, text = "অন্যদিকে বাজারে যাওয়া যুবক গোপনে খাবারের মধ্যে বিষ মিশিয়ে দিল যাতে সে একাই সব সোনা পায়।"),
+            SubtitleCue(index = 8, startMs = 26_000L, endMs = 30_000L, text = "অবশেষে সে খাবার নিয়ে ফিরে এলো। পরিকল্পনা অনুযায়ী বাকি দুজন তার ওপর আক্রমণ করল।"),
+            SubtitleCue(index = 9, startMs = 30_000L, endMs = 34_000L, text = "এরপর তারা নিশ্চিন্তে সেই খাবার খেতে শুরু করল, কিন্তু বিষের প্রতিক্রিয়া শুরু হলো।"),
+            SubtitleCue(index = 10, startMs = 34_000L, endMs = 38_000L, text = "এভাবে চার যুবকের কেউই বেঁচে রইল না। আর সেই চার টুকরো সোনা সেখানেই পড়ে রইল, কেউই তা ভোগ করতে পারল না।"),
+            SubtitleCue(index = 11, startMs = 38_000L, endMs = 42_000L, text = "গল্পের শিক্ষা: লোভ মানুষের বিবেক, বন্ধুত্ব ও বিশ্বাস সবকিছু ধ্বংস করে দেয়।")
+        )
+        val fullStoryText = fourYouthsCues.joinToString(" ") { it.text }
+        val detectedStyle = OfflineStoryboardEngine.detectContentStyle(fullStoryText)
+        assertEquals(
+            "4-youths moral fable must auto-detect as STORYBOOK_2D, never ACCIDENT_CRIME or BREAKING_NEWS",
+            AutoContentStyle.STORYBOOK_2D,
+            detectedStyle
+        )
+
+        val storyboard = OfflineStoryboardEngine.generateStoryboard(
+            cues = fourYouthsCues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE, NewsTransition.DIP_BLACK),
+            contentStyle = AutoContentStyle.AUTO_DETECT,
+            includeEndCard = false,
+            targetTotalDurationMs = 42_000L
+        )
+        assertEquals(AutoContentStyle.STORYBOOK_2D, storyboard.detectedStyle)
+        assertEquals(42_000L, storyboard.sceneClips.sumOf { it.durationMs })
+
+        // Verify ZERO modern newsroom/police/military/stock-chart leaks across the entire story!
+        val forbiddenNewsLeaks = setOf(
+            AnimatedStickerKind.STORY_CRIME_CLASH_ALERT,
+            AnimatedStickerKind.SHIELD_DEFENSE,
+            AnimatedStickerKind.HANDCUFFS_ARREST,
+            AnimatedStickerKind.BREAKING_SIREN,
+            AnimatedStickerKind.INFLATION_TAG,
+            AnimatedStickerKind.ARMY_TANK,
+            AnimatedStickerKind.MISSILE_ROCKET,
+            AnimatedStickerKind.STORY_VEHICLE_COLLISION_NEWS,
+            AnimatedStickerKind.STORY_ROAD_ACCIDENT_SCENE
+        )
+        val producedKinds = storyboard.stickers.map { it.kind }.toSet()
+        val leaked = producedKinds.intersect(forbiddenNewsLeaks)
+        assertTrue(
+            "Story fable leaked modern newsroom stickers: $leaked (produced=$producedKinds)",
+            leaked.isEmpty()
+        )
+
+        // Verify key animated 2D story dioramas actually appear in the generated storyboard
+        val expectedStoryDioramas = listOf(
+            AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST,
+            AnimatedStickerKind.STORY_TREASURE_GOLD_FIND,
+            AnimatedStickerKind.STORY_GREED_SHADOW_THOUGHT,
+            AnimatedStickerKind.STORY_MARKET_FOOD_ERRAND,
+            AnimatedStickerKind.STORY_CONSPIRACY_WHISPER_PLOT,
+            AnimatedStickerKind.STORY_POISON_BOWL_BETRAYAL,
+            AnimatedStickerKind.STORY_TRAGIC_END_ABANDONED_GOLD,
+            AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL
+        )
+        for (expectedKind in expectedStoryDioramas) {
+            assertTrue(
+                "Expected animated 2D story diorama $expectedKind in 4-youths storyboard, got $producedKinds",
+                expectedKind in producedKinds
+            )
+        }
+
+        // Verify animated storybook backdrops are used
+        val storybookBgs = setOf(
+            "BG_STORYBOOK_FOREST_DAWN",
+            "BG_STORYBOOK_TWILIGHT_MYSTERY",
+            "BG_STORYBOOK_VILLAGE_WARM",
+            "BG_STORYBOOK_SKY_MEADOW",
+            "BG_STORYBOOK_MAGIC_AURORA",
+            "BG_STORYBOOK_RIVER_SUNSET"
+        )
+        val producedThemes = storyboard.sceneClips.map { it.sceneThemeId }.toSet()
+        assertTrue(
+            "Expected animated BG_STORYBOOK_* backdrops for fable story, got $producedThemes",
+            producedThemes.any { it in storybookBgs }
+        )
+
+        // 3. Verify Animals, Birds, Folk Tales, Village Stories, Islamic Stories, and Educational Stories match cleanly
+        val diverseStoryChecks = listOf(
+            "বনের রাজা সিংহ আর চালাক শিয়াল ও খরগোশ কচ্ছপের দৌড়" to AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE,
+            "তৃষ্ণার্ত কাক কলসিতে পাথর ফেলে পানি পান করল ও সোনার ডিম পাড়া হাঁস" to AnimatedStickerKind.STORY_BIRD_SKY_FABLE,
+            "এক দেশের রাজা ও রানীর রাজপ্রাসাদ আর রূপকথার গল্প" to AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE,
+            "নদীর পাড়ে সৎ কাঠুরে ও সোনার কুঠার আর বৃদ্ধ কৃষকের লাঠির আঁটি" to AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE
+        )
+        for ((sentence, expectedKind) in diverseStoryChecks) {
+            val hits = OfflineStoryboardEngine.matchStickersForText(sentence)
+            assertTrue("Expected $expectedKind for '$sentence', got $hits", expectedKind in hits)
+        }
+
+        // Verify catalog search coverage for Islamic & Educational story topics from Parts 76..77
+        val extraStoryQueries = listOf(
+            "তৃষ্ণার্ত কাক", "সৎ কাঠুরে", "আমানতদারিতা", "বাবা-মায়ের খেদমত",
+            "সৌরজগৎ", "জলচক্র", "বিজ্ঞানীর গল্প", "ভালো অভ্যাস"
+        )
+        for (q in extraStoryQueries) {
+            val found = StickerCatalogRegistry.searchEntries(allEntries, q.split(" "))
+            assertTrue("Expected catalog hits for story/Islamic/edu query '$q', got empty", found.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun dedicatedStorybook2dCategory_500kResources_andDiverseStoryScenes() {
+        // 1. Verify dedicated "গল্প" template, enum, and 500,000+ virtual story resources
+        val storyTemplate = NewsTemplateCatalog.getById("storybook_2d")
+        assertEquals("storybook_2d", storyTemplate.id)
+        assertEquals("গল্প", storyTemplate.category)
+        assertEquals("গল্প", AutoContentStyle.STORYBOOK_2D.bnLabel)
+
+        val megaStoryCount = StickerCatalogPart78.entries.size +
+            StickerCatalogPart79.entries.size +
+            StickerCatalogPart80.entries.size +
+            StickerCatalogPart81.entries.size
+        assertTrue("Expected >= 5000 concrete entries in Parts 78..81, got $megaStoryCount", megaStoryCount >= 5_000)
+
+        val storyCategoryEntries = StickerCatalogRegistry.entriesForCategory(StickerCategory.STORYBOOK_2D)
+        assertTrue("Expected >= 5000 concrete STORYBOOK_2D entries, got ${storyCategoryEntries.size}", storyCategoryEntries.size >= 5_000)
+        assertTrue(
+            "Expected >= 500,000 virtual storybook resources, got ${StickerCatalogRegistry.storybookVirtualResourceCount}",
+            StickerCatalogRegistry.storybookVirtualResourceCount >= 500_000L
+        )
+        assertTrue(
+            "Expected compact compoundFallbackEntries (<= 4500), got ${StickerCatalogRegistry.compoundFallbackEntries.size}",
+            StickerCatalogRegistry.compoundFallbackEntries.size <= 4_500
+        )
+
+        val sampleBase = storyCategoryEntries.first()
+        val virtualResolved = StickerCatalogRegistry.findById("${sampleBase.id}__sb42")
+        assertNotNull("Expected virtual __sb42 storybook entry resolution", virtualResolved)
+        assertEquals("${sampleBase.id}__sb42", virtualResolved?.id)
+        assertEquals(sampleBase.baseKind, virtualResolved?.baseKind)
+
+        // 2. Verify all 8 new animated 2D story dioramas match Bengali story sentences
+        val newDioramaChecks = listOf(
+            "জাদুর প্রদীপ আর জাদুকরী বনের পরী রাজকন্যা" to AnimatedStickerKind.STORY_MAGIC_FOREST_FANTASY,
+            "উত্তাল সমুদ্রে পালতোলা নৌকা আর মাঝির সমুদ্রযাত্রা" to AnimatedStickerKind.STORY_OCEAN_RIVER_VOYAGE,
+            "রহস্যময় পুরনো জমিদার বাড়িতে ভুতুড়ে রাত ও জোনাকি" to AnimatedStickerKind.STORY_HORROR_MYSTERY_NIGHT,
+            "স্নেহময়ী মা ও বাবার ভালোবাসায় অসহায় পরিবার" to AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION,
+            "গ্রাম্য বিদ্যালয়ের বিজ্ঞানী বালক ও মহাকাশের স্বপ্ন" to AnimatedStickerKind.STORY_SCHOOL_SCIENCE_KID,
+            "বর্ষা মৌসুমে সোনালি ধানের ফসল কাটার গল্প" to AnimatedStickerKind.STORY_FARM_HARVEST_SEASON,
+            "হিমালয়ের পাহাড়ি পথ পেরিয়ে ক্যাম্পফায়ার ও অভিযান" to AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP,
+            "গোপাল ভাঁড় ও বীরবলের বুদ্ধিমত্তায় ন্যায়বিচারের রায়" to AnimatedStickerKind.STORY_WISE_COURT_JUSTICE
+        )
+        for ((sentence, expectedKind) in newDioramaChecks) {
+            val hits = OfflineStoryboardEngine.matchStickersForText(sentence)
+            assertTrue("Expected new story diorama $expectedKind for '$sentence', got $hits", expectedKind in hits)
+        }
+
+        // 3. End-to-end STORYBOOK_2D storyboard generation on a multi-genre Bengali story script
+        val mixedStoryCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3_000L, text = "রূপকথার জাদুর বনে জাদুর প্রদীপ নিয়ে পরি ঘুরে বেড়াত"),
+            SubtitleCue(index = 2, startMs = 3_000L, endMs = 6_000L, text = "সাহসী মাঝি পালতোলা নৌকায় উত্তাল সমুদ্রে যাত্রা করল"),
+            SubtitleCue(index = 3, startMs = 6_000L, endMs = 9_000L, text = "অমাবস্যার রাতে পোড়ো জমিদার বাড়িতে ভুতের ছায়া দেখা গেল"),
+            SubtitleCue(index = 4, startMs = 9_000L, endMs = 12_000L, text = "বীরবল ও গোপাল ভাঁড়ের বুদ্ধিতে রাজদরবারে সত্য জয় হলো"),
+            SubtitleCue(index = 5, startMs = 12_000L, endMs = 15_000L, text = "মা ও বাবার ভালোবাসা ও পরিশ্রমে সোনালি ফসলের হাসি ফুটল")
+        )
+        val board = OfflineStoryboardEngine.generateStoryboard(
+            cues = mixedStoryCues,
+            transitionCycle = storyTemplate.defaultTransitionCycle,
+            contentStyle = AutoContentStyle.STORYBOOK_2D,
+            includeEndCard = false,
+            targetTotalDurationMs = 15_000L
+        )
+        assertEquals(AutoContentStyle.STORYBOOK_2D, board.detectedStyle)
+        assertEquals(15_000L, board.sceneClips.sumOf { it.durationMs })
+        assertTrue("Expected non-empty animated story stickers", board.stickers.isNotEmpty())
+        assertTrue(
+            "Expected storyboard scenes to contain STORY_* animated dioramas, got ${board.stickers.map { it.kind }}",
+            board.stickers.any { it.kind.category == StickerCategory.STORYBOOK_2D }
+        )
     }
 }
 

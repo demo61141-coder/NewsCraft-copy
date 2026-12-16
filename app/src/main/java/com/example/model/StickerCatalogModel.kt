@@ -181,19 +181,37 @@ object StickerCatalogRegistry {
             addAll(StickerCatalogPart71.entries)
             addAll(StickerCatalogPart72.entries)
             addAll(StickerCatalogPart73.entries)
+            addAll(StickerCatalogPart74.entries)
+            addAll(StickerCatalogPart75.entries)
+            addAll(StickerCatalogPart76.entries)
+            addAll(StickerCatalogPart77.entries)
+            addAll(StickerCatalogPart78.entries)
+            addAll(StickerCatalogPart79.entries)
+            addAll(StickerCatalogPart80.entries)
+            addAll(StickerCatalogPart81.entries)
         }
     }
 
     /**
      * Zero-RAM Virtual Mega Resource Atlas:
-     * Each concrete catalog entry (136,000+) maps deterministically onto 10 studio palette/motion
-     * presets on demand -> 1,360,000+ (1.36 Million+) uniquely addressable visual resources with
-     * ZERO extra heap memory allocation (safe for 1GB-2GB RAM phones).
+     * - Global catalog entries map onto 10 studio palette/motion presets on demand.
+     * - Dedicated "গল্প" (STORYBOOK_2D) category entries (5,376+ concrete story scenes) map onto
+     *   100 storybook mood/palette/motion/backdrop presets on demand -> 537,600+ (5 Lakh+)
+     *   uniquely addressable Story resources with ZERO extra heap memory allocation!
      */
     const val VIRTUAL_STYLE_MULTIPLIER: Int = 10
+    const val STORYBOOK_VIRTUAL_MULTIPLIER: Int = 100
+
+    val storybookVirtualResourceCount: Long
+        get() = entriesForCategory(StickerCategory.STORYBOOK_2D).size.toLong() * STORYBOOK_VIRTUAL_MULTIPLIER.toLong()
 
     val virtualTotalResourceCount: Long
-        get() = allEntries.size.toLong() * VIRTUAL_STYLE_MULTIPLIER.toLong()
+        get() {
+            val sbConcrete = entriesForCategory(StickerCategory.STORYBOOK_2D).size.toLong()
+            val nonSbConcrete = (allEntries.size.toLong() - sbConcrete).coerceAtLeast(0L)
+            return nonSbConcrete * VIRTUAL_STYLE_MULTIPLIER.toLong() +
+                sbConcrete * STORYBOOK_VIRTUAL_MULTIPLIER.toLong()
+        }
 
     private val virtualPalettes: Array<Pair<Long, Long>> = arrayOf(
         0xFF06B6D4L to 0xFFF59E0BL,
@@ -206,6 +224,15 @@ object StickerCatalogRegistry {
         0xFF14B8A6L to 0xFFFDE047L,
         0xFFDC2626L to 0xFFA7F3D0L,
         0xFF6366F1L to 0xFFFBBF24L
+    )
+
+    private val storybookVirtualBackdrops: Array<String> = arrayOf(
+        "BG_STORYBOOK_FOREST_DAWN",
+        "BG_STORYBOOK_TWILIGHT_MYSTERY",
+        "BG_STORYBOOK_VILLAGE_WARM",
+        "BG_STORYBOOK_SKY_MEADOW",
+        "BG_STORYBOOK_MAGIC_AURORA",
+        "BG_STORYBOOK_RIVER_SUNSET"
     )
 
     private val virtualMotions: Array<StickerMotion> = arrayOf(
@@ -230,6 +257,22 @@ object StickerCatalogRegistry {
             primaryArgb = pCol,
             accentArgb = aCol,
             motion = virtualMotions[safeSlot]
+        )
+    }
+
+    fun resolveStorybookVirtualResource(base: StickerCatalogEntry, slot: Int): StickerCatalogEntry {
+        val safeSlot = ((slot % STORYBOOK_VIRTUAL_MULTIPLIER) + STORYBOOK_VIRTUAL_MULTIPLIER) % STORYBOOK_VIRTUAL_MULTIPLIER
+        if (safeSlot == 0) return base
+        val paletteIdx = safeSlot % virtualPalettes.size
+        val motionIdx = (safeSlot / virtualPalettes.size) % virtualMotions.size
+        val bgIdx = (safeSlot / 17) % storybookVirtualBackdrops.size
+        val (pCol, aCol) = virtualPalettes[paletteIdx]
+        return base.copy(
+            id = "${base.id}__sb$safeSlot",
+            primaryArgb = pCol,
+            accentArgb = aCol,
+            motion = virtualMotions[motionIdx],
+            sceneBgTheme = if (safeSlot < 20) base.sceneBgTheme else storybookVirtualBackdrops[bgIdx]
         )
     }
 
@@ -458,7 +501,7 @@ object StickerCatalogRegistry {
                 entry.keywords.none { it.length >= 5 }
             ) continue
             val kindCount = perKindCounts[entry.baseKind] ?: 0
-            if (kindCount >= 16) continue
+            if (kindCount >= 14) continue
             val firstKw = foldBengaliChars(entry.keywords.firstOrNull().orEmpty())
             if (seenSeedKeys.add(entry.baseKind to firstKw)) {
                 perKindCounts[entry.baseKind] = kindCount + 1
@@ -470,6 +513,13 @@ object StickerCatalogRegistry {
 
     fun findById(id: String): StickerCatalogEntry? {
         byIdMap[id]?.let { return it }
+        val sbIdx = id.lastIndexOf("__sb")
+        if (sbIdx > 0) {
+            val baseId = id.substring(0, sbIdx)
+            val slot = id.substring(sbIdx + 4).toIntOrNull() ?: return null
+            val base = byIdMap[baseId] ?: return null
+            return resolveStorybookVirtualResource(base, slot)
+        }
         val vIdx = id.lastIndexOf("__v")
         if (vIdx > 0) {
             val baseId = id.substring(0, vIdx)

@@ -340,6 +340,34 @@ object NewsTemplateCatalog {
             defaultBgmPresetId = "morning_synth"
         ),
         NewsTemplate(
+            id = "storybook_2d",
+            name = "গল্প (Storybook 2D)",
+            category = "গল্প",
+            description = "Dedicated animated 2D storybook video mode for Bengali moral fables, animal tales, folk tales, mystery, adventure & family stories with 500,000+ story visuals.",
+            aspectRatio = AspectRatioOption.RATIO_9_16,
+            primaryColorHex = 0xFFD97706L,
+            accentColorHex = 0xFF10B981L,
+            lowerThirdStyle = LowerThirdStyle.MINIMAL_GLASS,
+            defaultBadgeLabel = "গল্প",
+            defaultMotionCycle = listOf(
+                PhotoMotionPreset.ZOOM_IN,
+                PhotoMotionPreset.PAN_RIGHT,
+                PhotoMotionPreset.TILT_DRIFT,
+                PhotoMotionPreset.ZOOM_OUT
+            ),
+            defaultTransitionCycle = listOf(
+                NewsTransition.CROSSFADE,
+                NewsTransition.DIP_BLACK,
+                NewsTransition.SLIDE_LEFT,
+                NewsTransition.CROSSFADE
+            ),
+            defaultClipDurationMs = 2800L,
+            defaultFilter = NewsFilter.NONE,
+            sampleHeadline = "চার যুবক ও স্বর্ণের টুকরো — নৈতিক গল্প",
+            sampleTicker = "গল্পের আসর • এনিমেটেড স্টোরি ভিডিও ও সুন্দর শিক্ষা • ",
+            defaultBgmPresetId = "studio_ambient"
+        ),
+        NewsTemplate(
             id = "islamic_moral_story",
             name = "Islamic & Moral 2D",
             category = "Moral 2D",

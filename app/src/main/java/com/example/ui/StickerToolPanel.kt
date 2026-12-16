@@ -237,9 +237,15 @@ fun StickerToolPanel(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        val catalogBadgeCount = if (allCatalog.isNotEmpty()) "${allCatalog.size}+" else "84,000+"
+                        val totalVirtual = StickerCatalogRegistry.virtualTotalResourceCount
+                        val storyVirtual = StickerCatalogRegistry.storybookVirtualResourceCount
+                        val catalogBadgeCount = if (allCatalog.isNotEmpty()) {
+                            "${totalVirtual / 1000}K+ (গল্প ${storyVirtual / 1000}K+)"
+                        } else {
+                            "1,400K+"
+                        }
                         Text(
-                            "Offline Auto Visuals ($catalogBadgeCount Elements)",
+                            "Offline Auto Visuals ($catalogBadgeCount)",
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary,
                             maxLines = 1,
@@ -247,7 +253,7 @@ fun StickerToolPanel(
                         )
                     }
                     Text(
-                        text = "স্ক্রিপ্ট বা অডিও অনুযায়ী ডকুমেন্টারি, তথ্যবহুল, ফানি/মিম বা রোস্টিং নিউজ স্টাইলে অটো মোশন কার্ড, কাইনেটিক টেক্সট ও ব্যাকগ্রাউন্ড তৈরি হবে।",
+                        text = "গল্প, ডকুমেন্টারি, তথ্যবহুল, ফানি/মিম বা রোস্টিং স্টাইলে ৫ লক্ষ+ গল্প ও ভেক্টর রিসোর্স থেকে অটো এনিমেটেড দৃশ্য তৈরি হবে।",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -802,8 +808,14 @@ fun StickerToolPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val packHeaderLabel = if (selectedCategory == StickerCategory.STORYBOOK_2D) {
+                        val storyCount = StickerCatalogRegistry.storybookVirtualResourceCount
+                        "গল্প প্যাক (${filteredEntries.size} বেস / ${storyCount / 1000}K+ ভ্যারিয়েন্ট)"
+                    } else {
+                        "Pack (${filteredEntries.size}/${allCatalog.size})"
+                    }
                     Text(
-                        "Pack (${filteredEntries.size}/${allCatalog.size})",
+                        packHeaderLabel,
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary
                     )
@@ -851,6 +863,7 @@ fun StickerToolPanel(
 
                 val quickTopics = remember {
                     listOf(
+                        "গল্প", "স্বর্ণ", "চতুর শিয়াল", "রূপকথা", "নদী ও নৌকা", "ভুত", "জাদু", "রাজা", "পরিবার",
                         "ফ্ল্যাট ২ডি", "অ্যাডভান্স ২ডি", "Funnel", "KPI", "Domino", "Timeline", "Before", "Risk", "AI",
                         "ELI5", "দিবাস্বপ্ন", "পডিয়াম", "সিনেমা", "চায়ের দোকান",
                         "পেশা", "খাদ্য", "পত্র", "বস্ত্র", "আবাসস্থান", "যানজট", "জলবায়ু", "বইমেলা", "রেমিট্যান্স", "প্রতারণা",

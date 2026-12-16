@@ -62,6 +62,9 @@ object SocialAndCatalogRenderer {
         if (Eli5DioramaRenderer.drawEli5Backdrop(canvas, w, h, themeId, progress, localMs, alpha)) {
             return true
         }
+        if (StoryFableDioramaShapes.drawStorybookBackdrop(canvas, w, h, themeId, progress, localMs, alpha)) {
+            return true
+        }
         val t = localMs / 1000f
         val minDim = minOf(w, h).toFloat()
 

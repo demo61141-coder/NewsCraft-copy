@@ -76,6 +76,7 @@ object AnimatedStickerCanvasRenderer {
             StickerCategory.BUSINESS_CORP -> Color.rgb(10, 44, 42) to Color.rgb(8, 18, 28)
             StickerCategory.ISLAMIC_CULTURE -> Color.rgb(8, 48, 40) to Color.rgb(6, 20, 22)
             StickerCategory.MORAL_STORY_2D -> Color.rgb(22, 34, 62) to Color.rgb(12, 46, 38)
+            StickerCategory.STORYBOOK_2D -> Color.rgb(26, 28, 56) to Color.rgb(14, 42, 34)
             StickerCategory.FACT_EXPLAINER_2D -> Color.rgb(8, 18, 28) to Color.rgb(4, 9, 14)
             StickerCategory.POLITICAL_EXPLAINER_2D -> Color.rgb(220, 235, 255) to Color.rgb(206, 236, 216)
             StickerCategory.DEFENSE_AVIATION_2D -> Color.rgb(7, 22, 38) to Color.rgb(4, 11, 20)
@@ -574,6 +575,7 @@ object AnimatedStickerCanvasRenderer {
             else -> {
                 if (!StorytellingDioramaShapes.drawStoryDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !NewsExpandedDioramaShapes.drawExpandedDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
+                    !StoryFableDioramaShapes.drawStoryFableDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !AnimatedStickerDefenseShapes.drawDefenseShape(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !AnimatedStickerEli5Shapes.drawEli5Shape(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !AnimatedStickerFactExplainerShapesA.drawFactShapeA(canvas, kind, r, t, alpha, labelText, typeface ?: Typeface.DEFAULT_BOLD) &&

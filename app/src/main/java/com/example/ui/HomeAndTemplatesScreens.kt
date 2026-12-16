@@ -1386,14 +1386,34 @@ fun AutoVideoStudioDialog(
                     Text("কনটেন্ট ক্যাটাগরি (Category)", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(AutoContentStyle.entries) { style ->
+                            val isStoryChip = style == AutoContentStyle.STORYBOOK_2D
                             FilterChip(
                                 selected = selectedStyle == style,
                                 onClick = { selectedStyle = style },
-                                label = { Text(style.bnLabel, maxLines = 1) },
+                                label = {
+                                    Text(
+                                        text = if (isStoryChip) "📖 ${style.bnLabel} (৫ লক্ষ+)" else style.bnLabel,
+                                        maxLines = 1
+                                    )
+                                },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = BroadcastCyan,
+                                    selectedContainerColor = if (isStoryChip) BreakingAmber else BroadcastCyan,
                                     selectedLabelColor = StudioBlack
                                 )
+                            )
+                        }
+                    }
+                    if (selectedStyle == AutoContentStyle.STORYBOOK_2D) {
+                        Surface(
+                            color = Color(0xFF1F1608),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, BreakingAmber.copy(alpha = 0.65f))
+                        ) {
+                            Text(
+                                text = "গল্প মোড চালু: ৫,৩৭,৬০০+ গল্পের এনিমেটেড ২ডি দৃশ্য (পশু-পাখি, রূপকথা, নৈতিক গল্প, ভুত/রহস্য, নদী-বন, পরিবার ও শিক্ষামূলক) অটো তৈরি হবে।",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFFDE68A),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                             )
                         }
                     }

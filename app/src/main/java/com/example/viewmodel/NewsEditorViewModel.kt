@@ -220,8 +220,9 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     private fun createDefaultProject(template: NewsTemplate): NewsProject {
         val settings = studioSettings.value
         val isEli5 = template.id == "eli5_explainer_2d"
-        val baseSub = if (isEli5) {
-            SubtitleStyleConfig(
+        val isStorybook = template.id == "storybook_2d"
+        val baseSub = when {
+            isEli5 -> SubtitleStyleConfig(
                 enabled = true,
                 preset = SubtitlePresetStyle.ELI5_HIGHLIGHT_BOX,
                 animation = SubtitleAnimation.WORD_HIGHLIGHT,
@@ -231,8 +232,17 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 highlightColorArgb = SubtitlePresetStyle.ELI5_HIGHLIGHT_BOX.defaultHighlightArgb,
                 strokeColorArgb = SubtitlePresetStyle.ELI5_HIGHLIGHT_BOX.defaultStrokeArgb
             )
-        } else {
-            SubtitleStyleConfig()
+            isStorybook -> SubtitleStyleConfig(
+                enabled = true,
+                preset = SubtitlePresetStyle.CREAM_STORY_PILL,
+                animation = SubtitleAnimation.WORD_HIGHLIGHT,
+                lineMode = SubtitleLineMode.MULTILINE,
+                yNorm = 0.80f,
+                textColorArgb = SubtitlePresetStyle.CREAM_STORY_PILL.defaultTextArgb,
+                highlightColorArgb = SubtitlePresetStyle.CREAM_STORY_PILL.defaultHighlightArgb,
+                strokeColorArgb = SubtitlePresetStyle.CREAM_STORY_PILL.defaultStrokeArgb
+            )
+            else -> SubtitleStyleConfig()
         }
         return NewsProject(
             title = template.name,
@@ -244,10 +254,14 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             liveBadgeLabel = settings.globalBreakingBadgeText.trim().ifBlank { template.defaultBadgeLabel },
             headlineText = settings.globalHeadlineText.trim().ifBlank { template.sampleHeadline },
             tickerText = settings.globalTickerText.trim().ifBlank { template.sampleTicker },
-            contentStyle = if (isEli5) AutoContentStyle.ELI5_EXPLAINER_2D else AutoContentStyle.AUTO_DETECT,
-            showLiveBadge = settings.globalNewsOverlayEnabled && settings.globalBreakingBoxEnabled,
-            showLowerThird = settings.globalNewsOverlayEnabled && settings.globalHeadlineBoxEnabled,
-            showTicker = settings.globalNewsOverlayEnabled && settings.globalTickerEnabled,
+            contentStyle = when {
+                isStorybook -> AutoContentStyle.STORYBOOK_2D
+                isEli5 -> AutoContentStyle.ELI5_EXPLAINER_2D
+                else -> AutoContentStyle.AUTO_DETECT
+            },
+            showLiveBadge = if (isStorybook) false else (settings.globalNewsOverlayEnabled && settings.globalBreakingBoxEnabled),
+            showLowerThird = if (isStorybook) false else (settings.globalNewsOverlayEnabled && settings.globalHeadlineBoxEnabled),
+            showTicker = if (isStorybook) false else (settings.globalNewsOverlayEnabled && settings.globalTickerEnabled),
             showProgressBar = true,
             subtitles = baseSub,
             audio = settings.toAudioConfig(template.defaultBgmPresetId),
@@ -1372,6 +1386,8 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     ?.take(64)
                     ?: generated.detectedStyle.label
 
+                val isCleanStorybook = generated.detectedStyle == AutoContentStyle.STORYBOOK_2D ||
+                    generated.detectedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
                 val builtProject = NewsProject(
                     title = firstHeadline.take(30).ifBlank { generated.detectedStyle.label },
                     templateId = template.id,
@@ -1389,9 +1405,9 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     scriptText = scriptBody,
                     contentStyle = generated.detectedStyle,
                     visualMode = visualMode,
-                    showLiveBadge = settingsSnapshot.globalNewsOverlayEnabled && settingsSnapshot.globalBreakingBoxEnabled,
-                    showLowerThird = settingsSnapshot.globalNewsOverlayEnabled && settingsSnapshot.globalHeadlineBoxEnabled,
-                    showTicker = settingsSnapshot.globalNewsOverlayEnabled && settingsSnapshot.globalTickerEnabled,
+                    showLiveBadge = if (isCleanStorybook) false else (settingsSnapshot.globalNewsOverlayEnabled && settingsSnapshot.globalBreakingBoxEnabled),
+                    showLowerThird = if (isCleanStorybook) false else (settingsSnapshot.globalNewsOverlayEnabled && settingsSnapshot.globalHeadlineBoxEnabled),
+                    showTicker = if (isCleanStorybook) false else (settingsSnapshot.globalNewsOverlayEnabled && settingsSnapshot.globalTickerEnabled),
                     showProgressBar = true,
                     clips = autoEditedClips,
                     animatedStickers = finalStickers,
@@ -1452,6 +1468,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     )
 
     private fun templateIdForStyle(style: AutoContentStyle): String = when (style) {
+        AutoContentStyle.STORYBOOK_2D -> "storybook_2d"
         AutoContentStyle.SPORTS -> "sports_highlight"
         AutoContentStyle.MOTIVATIONAL -> "motivation_story"
         AutoContentStyle.BUSINESS -> "business_market"
@@ -1467,6 +1484,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private fun starterScriptForStyle(style: AutoContentStyle): String = when (style) {
+        AutoContentStyle.STORYBOOK_2D -> "অনেক দিন আগের কথা। চারজন যুবক একদিন গুপ্তধনের সন্ধানে গহীন বনে যাত্রা শুরু করে। পথের শেষে তারা চারটি সোনার টুকরো খুঁজে পায়, কিন্তু লোভ তাদের বন্ধুত্ব নষ্ট করে দেয়। গল্পের শিক্ষা হলো—লোভ নয়, সততা ও বিশ্বাসই প্রকৃত সম্পদ।"
         AutoContentStyle.SPORTS -> "মাঠে দুর্দান্ত খেলায় শেষ মুহূর্তে গোল ও চ্যাম্পিয়ন শিরোপা জয়। গ্যালারি জুড়ে দর্শকদের উল্লাস ও নতুন রেকর্ড অর্জন।"
         AutoContentStyle.MOTIVATIONAL -> "সফলতা একদিনে আসে না, ধৈর্য ও অধ্যবসায় ধরে এগিয়ে চলুন। আজকের ছোট পদক্ষেপই আগামী দিনের বড় স্বপ্ন পূরণ করবে।"
         AutoContentStyle.BUSINESS -> "নতুন স্টার্টআপ ও ব্যবসায় বিনিয়োগের আগে বাজার বিশ্লেষণ জরুরি। সঠিক পরিকল্পনা ও অর্থনৈতিক কৌশলে মুনাফা দ্বিগুণ হয়।"
@@ -1537,6 +1555,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             }
             val targetPreset = generated.recommendedSubPreset
             val isCleanExplainer = generated.detectedStyle in setOf(
+                AutoContentStyle.STORYBOOK_2D,
                 AutoContentStyle.DOCUMENTARY,
                 AutoContentStyle.FACT_EXPLAINER_2D,
                 AutoContentStyle.POLITICAL_EXPLAINER_2D,
@@ -2074,14 +2093,24 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             project.subtitles.cues.isEmpty() &&
             project.scriptText.isBlank()
         ) {
-            val sampleScript = """
-                00:00 - 00:03 মহাসড়কে সড়ক দুর্ঘটনায় আহত ও নিহতের ঘটনায় শোক
-                00:03 - 00:06 বিদ্যুৎ ও গ্যাস সরবরাহ স্বাভাবিক করতে সরকারের নতুন নির্দেশ
-                00:06 - 00:09 বাজারে নিত্যপণ্য ও শেয়ারের চার্ট নিয়ে নতুন প্রতিবেদন
-                00:09 - 00:12 সরকারি চাকরি নিয়োগ ও স্মার্ট এনআইডি কার্ড বিতরণ শুরু
-                00:12 - 00:15 ইসলামিক ফাউন্ডেশন ও মসজিদে বিশেষ দোয়া মাহফিল
-                00:15 - 00:18 স্থানীয় পর্যায়ক্রমিক সমীক্ষার বিশেষ অধ্যায় উন্মোচন
-            """.trimIndent()
+            val sampleScript = if (project.contentStyle == AutoContentStyle.STORYBOOK_2D || project.templateId == "storybook_2d") {
+                """
+                    00:00 - 00:03 অনেক দিন আগের কথা, চারজন যুবক গুপ্তধনের সন্ধানে বের হলো
+                    00:03 - 00:06 গহীন বনের নির্জন পথ পেরিয়ে তারা চারটি সোনার টুকরো খুঁজে পেল
+                    00:06 - 00:09 খাবারের লোভে বন্ধুদের মনে ষড়যন্ত্র ও অবিশ্বাস জন্ম নিল
+                    00:09 - 00:12 নদীর তীরে চতুর শেয়াল ও খরগোশের গল্প সবাইকে অবাক করল
+                    00:12 - 00:15 গল্পের শিক্ষা হলো লোভ নয়, সততা ও বন্ধুত্বই প্রকৃত সম্পদ
+                """.trimIndent()
+            } else {
+                """
+                    00:00 - 00:03 মহাসড়কে সড়ক দুর্ঘটনায় আহত ও নিহতের ঘটনায় শোক
+                    00:03 - 00:06 বিদ্যুৎ ও গ্যাস সরবরাহ স্বাভাবিক করতে সরকারের নতুন নির্দেশ
+                    00:06 - 00:09 বাজারে নিত্যপণ্য ও শেয়ারের চার্ট নিয়ে নতুন প্রতিবেদন
+                    00:09 - 00:12 সরকারি চাকরি নিয়োগ ও স্মার্ট এনআইডি কার্ড বিতরণ শুরু
+                    00:12 - 00:15 ইসলামিক ফাউন্ডেশন ও মসজিদে বিশেষ দোয়া মাহফিল
+                    00:15 - 00:18 স্থানীয় পর্যায়ক্রমিক সমীক্ষার বিশেষ অধ্যায় উন্মোচন
+                """.trimIndent()
+            }
             project.copy(scriptText = sampleScript)
         } else {
             project
@@ -2195,13 +2224,23 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val template = NewsTemplateCatalog.getById(project.templateId)
 
         val workingProject = if (project.subtitles.cues.isEmpty() && project.scriptText.isBlank()) {
-            val docScript = """
-                00:00 - 00:03 বান্দরবানের সীমান্তে সশস্ত্র গোষ্ঠীর সঙ্গে গোলাগুলি ও ম্যাপ রুট বিশ্লেষণ
-                00:03 - 00:06 হেলিকপ্টারে মরদেহ গ্রামে পৌঁছানোর পর স্বজনদের আহাজারি ও শোক
-                00:06 - 00:09 সীমান্ত সড়ক নির্মাণ প্রকল্পে অতর্কিত হামলা পূর্বপরিকল্পিত ছিল
-                00:09 - 00:12 হামলাকারীর পরিচয় এখনো জানা যায়নি তবে সেনাবাহিনী ও বিজিবি টহল চলছে
-                00:12 - 00:15 দেশের সার্বভৌমত্ব ও ন্যায়বিচারের দাবিতে রাষ্ট্রীয় মর্যাদায় শ্রদ্ধাঞ্জলি
-            """.trimIndent()
+            val docScript = if (project.contentStyle == AutoContentStyle.STORYBOOK_2D || project.templateId == "storybook_2d") {
+                """
+                    00:00 - 00:03 অনেক দিন আগের কথা, দূর গ্রামে চারজন যুবক গুপ্তধনের খোঁজে বের হলো
+                    00:03 - 00:06 গহীন জঙ্গল ও পাহাড়ের বাঁকে তারা চারটি উজ্জ্বল স্বর্ণের টুকরো পেল
+                    00:06 - 00:09 নদীর পাড়ে তাঁবু খাটিয়ে রাতে লোভ ও ষড়যন্ত্রের বীজ বপন হলো
+                    00:09 - 00:12 রাজদরবারে সত্যের বিচারে শেষ পর্যন্ত ভালো মানুষেরই জয় হলো
+                    00:12 - 00:15 গল্পের মূল শিক্ষা—অর্থ নয়, মানবিকতা ও সততাই চিরস্থায়ী সম্পদ
+                """.trimIndent()
+            } else {
+                """
+                    00:00 - 00:03 বান্দরবানের সীমান্তে সশস্ত্র গোষ্ঠীর সঙ্গে গোলাগুলি ও ম্যাপ রুট বিশ্লেষণ
+                    00:03 - 00:06 হেলিকপ্টারে মরদেহ গ্রামে পৌঁছানোর পর স্বজনদের আহাজারি ও শোক
+                    00:06 - 00:09 সীমান্ত সড়ক নির্মাণ প্রকল্পে অতর্কিত হামলা পূর্বপরিকল্পিত ছিল
+                    00:09 - 00:12 হামলাকারীর পরিচয় এখনো জানা যায়নি তবে সেনাবাহিনী ও বিজিবি টহল চলছে
+                    00:12 - 00:15 দেশের সার্বভৌমত্ব ও ন্যায়বিচারের দাবিতে রাষ্ট্রীয় মর্যাদায় শ্রদ্ধাঞ্জলি
+                """.trimIndent()
+            }
             project.copy(scriptText = docScript)
         } else {
             project

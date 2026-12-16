@@ -749,7 +749,7 @@ fun AudioToolPanel(
                         FilterChip(
                             selected = project.contentStyle == style,
                             onClick = { onSelectContentStyle(style) },
-                            label = { Text(style.label, maxLines = 1) },
+                            label = { Text(style.bnLabel, maxLines = 1) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = BroadcastCyan,
                                 selectedLabelColor = StudioBlack

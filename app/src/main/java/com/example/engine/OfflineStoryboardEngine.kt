@@ -217,13 +217,25 @@ object OfflineStoryboardEngine {
         "profession", "occupation", "food", "ration", "letter", "petition", "clothing", "textile", "housing", "shelter"
     )
 
+    private val storybookSignals = listOf(
+        "অনেক দিন আগের কথা", "গল্পের শিক্ষা", "নৈতিক শিক্ষা", "গুপ্তধন", "স্বর্ণের টুকরো", "সোনা-সম্পদ",
+        "লোভ", "লোভী", "বিষ মিশিয়ে", "খাবারের মধ্যে বিষ", "বিবেক", "বন্ধুত্ব", "রাজপ্রাসাদ", "রূপকথা",
+        "লোককথা", "উপকথা", "ঠাকুরমার ঝুলি", "সৎ কাঠুরে", "সোনার কুঠার", "রাখাল বালক", "তৃষ্ণার্ত কাক",
+        "খরগোশ ও কচ্ছপ", "চতুর শিয়াল", "সিংহ ও ইঁদুর", "সোনার ডিম পাড়া হাঁস", "বনের রাজা", "পশু-পাখি",
+        "বীরবল", "গোপাল ভাঁড়", "নাসিরুদ্দিন হোজ্জা", "আলাদিনের চেরাগ", "জমিদার বাড়ি", "দাদির গল্প",
+        "নানির গল্প", "মায়ের ভালোবাসা", "বাবার ত্যাগ", "শিশুদের গল্প", "ছোটদের গল্প", "ভূতের গল্প",
+        "বাস্তব গল্প", "হৃদয়ছোঁয়া গল্প", "গল্পের আসর", "চারজন যুবক", "চার যুবক", "কেউই বেঁচে রইল না",
+        "once upon a time", "moral of the story", "fable", "folk tale", "fairy tale", "treasure quest", "bedtime story"
+    )
+
     private val islamicMoralSignals = listOf(
         "নামাজ", "নামায", "সিজদা", "সেজদা", "রাকাত", "দোয়া", "মোনাজাত", "হাদিস", "বুখারী", "সহীহ বুখারী",
         "কুরআন", "আল-কুরআন", "আলহামদুলিল্লাহ", "সুবহানাল্লাহ", "আস্তাগফিরুল্লাহ", "ইস্তেগফার", "ইবলিশ",
         "শয়তান", "জায়নামাজ", "তওবা", "শোকরিয়া", "সন্তুষ্টি", "পাঁচ ওয়াক্ত", "ফজর", "যোহর", "আসর", "মাগরিব",
-        "এশা", "তাহাজ্জুদ", "সবর", "তাওয়াক্কুল", "আখিরাত", "দেশপ্রেম", "নৈতিক গল্প", "কাল্পনিক গল্প",
-        "মা-বাবা", "জুতো", "নেয়ামত", "জান্নাত", "সদকা", "রমজান", "আমলনামা", "গীবত", "আখলাক",
-        "salah", "namaz", "sujood", "rakat", "hadith", "bukhari", "alhamdulillah", "moral story", "islamic reminder"
+        "এশা", "তাহাজ্জুদ", "সবর", "তাওয়াক্কুল", "আখিরাত", "জান্নাত", "সদকা", "রমজান", "আমলনামা", "গীবত", "আখলাক",
+        "সীরাত", "নবীর গল্প", "সাহাবি", "খলিফা ওমর", "ইসলামিক গল্প",
+        "salah", "namaz", "sujood", "rakat", "hadith", "bukhari", "alhamdulillah", "moral story",
+        "islamic reminder"
     )
 
     private val factExplainerSignals = listOf(
@@ -522,6 +534,7 @@ object OfflineStoryboardEngine {
 
     fun detectContentStyle(text: String): AutoContentStyle {
         val lower = foldBnText(text)
+        val storybookHits = storybookSignals.count { lower.contains(foldBnText(it)) }
         val islamicMoralHits = islamicMoralSignals.count { lower.contains(foldBnText(it)) }
         val eli5Hits = eli5ExplainerSignals.count { lower.contains(foldBnText(it)) }
         val politicalHits = politicalExplainerSignals.count { lower.contains(foldBnText(it)) }
@@ -540,13 +553,14 @@ object OfflineStoryboardEngine {
         val docHits = documentarySignals.count { lower.contains(foldBnText(it)) }
 
         val topScore = maxOf(
-            islamicMoralHits, eli5Hits, politicalHits, factHits, defenseHits,
+            storybookHits, islamicMoralHits, eli5Hits, politicalHits, factHits, defenseHits,
             roastHits, funnyHits, sportsHits, motivationHits, businessHits,
             accidentHits, warHits, educationHits, infoHits, lifestyleHits, docHits
         )
         if (topScore == 0) return AutoContentStyle.BREAKING_NEWS
 
         return when {
+            storybookHits == topScore -> AutoContentStyle.STORYBOOK_2D
             islamicMoralHits == topScore -> AutoContentStyle.ISLAMIC_MORAL_STORY
             eli5Hits == topScore -> AutoContentStyle.ELI5_EXPLAINER_2D
             defenseHits == topScore && defenseHits >= 2 -> AutoContentStyle.DEFENSE_GEO_2D
@@ -719,7 +733,8 @@ object OfflineStoryboardEngine {
         semanticIntent: BeatSemanticIntent = BeatSemanticIntent.NONE,
         parentContextText: String = "",
         preferredCategories: Set<StickerCategory> = emptySet(),
-        requiredCategories: Set<StickerCategory>? = null
+        requiredCategories: Set<StickerCategory>? = null,
+        isStoryFableContext: Boolean = false
     ): List<StickerCatalogEntry> {
         val rawLower = foldBnText(text)
         val parentLower = if (parentContextText.isNotBlank() && parentContextText != text) {
@@ -823,6 +838,100 @@ object OfflineStoryboardEngine {
                 }
             }
         }
+
+        // Story / Fable / Animal / Bird / Folk Tale Narrative Intelligence:
+        // Precompute once per beat (O(1)) and seed exact 2D animated story dioramas even on short poetic lines.
+        val hasModernNewsAnchor = listOf(
+            "পুলিশ", "র‍্যাব", "ডিবি", "থানা", "হাইকোর্ট", "সুপ্রিম কোর্ট", "মহাসড়ক", "বাস সংঘর্ষ",
+            "বিএসএফ", "বিজিবি", "সংসদ", "নির্বাচন", "মন্ত্রণালয়", "আইএসপিআর", "প্রেস ব্রিফিং",
+            "police", "high court", "highway", "parliament", "election", "ministry", "stock market"
+        ).any { combinedContextLower.contains(foldBnText(it)) }
+        val hasLocalStorySignal = listOf(
+            "অনেক দিন আগের", "চারজন যুবক", "চার যুবক", "দুজন যুবক", "একজন যুবক", "গুপ্তধন",
+            "স্বর্ণের টুকরো", "চার টুকরো সোনা", "সোনা-সম্পদ", "লোভ", "লোভী", "বিষ মিশিয়ে",
+            "খাবারের মধ্যে বিষ", "বিষের প্রতিক্রিয়া", "বিষ মেশানো", "গল্পের শিক্ষা", "বিবেক",
+            "বন্ধুত্ব", "মৃত্যুর কোলে", "কেউই বেঁচে রইল না", "ভোগ করতে পারল না", "রাজা", "রানী",
+            "রাজপ্রাসাদ", "রূপকথা", "লোককথা", "কাঠুরে", "রাখাল বালক", "তৃষ্ণার্ত কাক",
+            "খরগোশ", "কচ্ছপ", "শিয়াল", "সিংহ", "বানর", "কবুতর", "ময়ূর", "টুনটুনি",
+            "পরী", "আলাদিনের চেরাগ", "জাদুর বন", "জমিদার বাড়ি", "ভূতের গল্প", "মায়ের ভালোবাসা",
+            "বাবার ত্যাগ", "দাদির গল্প", "বীরবল", "গোপাল ভাঁড়", "সিন্দবাদ", "ধানক্ষেত", "নবান্ন",
+            "once upon a time", "moral of the story", "fable", "folk tale", "fairy tale", "treasure"
+        ).any { combinedContextLower.contains(foldBnText(it)) }
+        val effectiveStoryMode = (isStoryFableContext || hasLocalStorySignal) && !hasModernNewsAnchor
+
+        val isJourneyStoryBeat = listOf("অনেক দিন আগের", "চারজন যুবক", "গুপ্তধনের সন্ধানে", "অনেক পথ পাড়ি", "নির্জন জায়গায়", "যাত্রা শুরু", "দুই বন্ধু", "সওদাগর", "কাফেলা", "once upon a time", "treasure quest")
+            .any { combinedContextLower.contains(foldBnText(it)) }
+        val isGoldTreasureBeat = listOf("স্বর্ণের টুকরো", "মূল্যবান স্বর্ণ", "স্বর্ণ দেখে", "গুপ্তধন খুঁজে", "সোনা-সম্পদ", "এই সোনা দিয়ে", "সোনার মোহর", "ধনরত্ন", "সোনার চাবি", "সোনার আংটি", "মাটির ব্যাংক", "gold treasure", "four gold")
+            .any { combinedContextLower.contains(foldBnText(it)) } &&
+            !combinedContextLower.contains(foldBnText("পড়ে রইল")) &&
+            !combinedContextLower.contains(foldBnText("ভোগ করতে পারল না"))
+        val isGreedShadowBeat = listOf("জন্ম নিতে শুরু করল লোভ", "লোভে পড়ল", "লোভে অন্ধ", "লোভী মানুষ", "লোভই তার মালিক", "সম্পদের লোভ", "হিংসা", "স্বার্থপরতা", "greed", "selfishness")
+            .any { combinedContextLower.contains(foldBnText(it)) } &&
+            !combinedContextLower.contains(foldBnText("বিষ")) &&
+            !combinedContextLower.contains(foldBnText("পড়ে রইল"))
+        val isMarketFoodStoryBeat = effectiveStoryMode && listOf("খাবার সংগ্রহ", "বাজারে পাঠানো", "খাবার কেনার", "খাবার নিয়ে ফিরে", "খাবার খেতে শুরু", "অপেক্ষা করতে লাগল", "গ্রাম্য হাট", "ভোজন")
+            .any { combinedContextLower.contains(foldBnText(it)) } &&
+            !combinedContextLower.contains(foldBnText("বিষ"))
+        val isConspiracyStoryBeat = effectiveStoryMode && listOf("ভয়ংকর এক চিন্তা", "ভয়ংকর চিন্তা", "বাকি দুজনকে হত্যা", "সমস্ত সোনা শুধু তাদের", "পরিকল্পনা অনুযায়ী", "আক্রমণ করল", "তাকে হত্যা করে", "গোপন পরিকল্পনা", "ষড়যন্ত্র", "ফন্দি", "বিশ্বাসঘাতকতা")
+            .any { combinedContextLower.contains(foldBnText(it)) } &&
+            !combinedContextLower.contains(foldBnText("বিষ"))
+        val isPoisonStoryBeat = listOf("বিষ মিশিয়ে", "খাবারের মধ্যে বিষ", "বিষ মেশানো", "বিষের প্রতিক্রিয়া", "গোপনে বিষ", "বিষাক্ত খাবার", "poisoned food", "poison")
+            .any { combinedContextLower.contains(foldBnText(it)) }
+        val isTragicEndGoldBeat = effectiveStoryMode && listOf("মৃত্যুর কোলে", "কেউই বেঁচে রইল না", "সোনা সেখানেই পড়ে রইল", "চার টুকরো সোনা", "ভোগ করতে পারল না", "ধ্বংসের কারণ", "শূন্য হাত", "করুণ পরিণতি")
+            .any { combinedContextLower.contains(foldBnText(it)) }
+        val isMoralLessonBeat = listOf("গল্পের শিক্ষা", "নৈতিক শিক্ষা", "বিবেক", "বন্ধুত্ব", "বিশ্বাস", "মনে রাখবেন", "অন্যায়ের পথ", "জীবনের শিক্ষা", "আমানতদারিতা", "moral of the story", "conscience")
+            .any { combinedContextLower.contains(foldBnText(it)) }
+        val isAnimalFableBeat = listOf("সিংহ", "বাঘ", "শিয়াল", "খরগোশ", "কচ্ছপ", "হাতি", "হরিণ", "বানর", "ভালুক", "নেকড়ে", "পিঁপড়া", "কুকুর", "বিড়াল", "বনের রাজা", "পশুর গল্প", "lion", "fox", "rabbit", "tortoise", "elephant")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isBirdFableBeat = listOf("কাক", "তৃষ্ণার্ত কাক", "কবুতর", "ঘুঘু", "চড়ুই", "টুনটুনি", "দোয়েল", "ঈগল", "ময়ূর", "পেঁচা", "হাঁস", "সোনার ডিম", "টিয়া পাখি", "পাখির বাসা", "পাখির গল্প", "crow", "pigeon", "eagle", "sparrow", "peacock")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isKingPalaceBeat = listOf("রাজা", "রানী", "রাজপুত্র", "রাজকন্যা", "বাদশাহ", "রাজপ্রাসাদ", "সিংহাসন", "উজির", "রাজদরবার", "ঠাকুরমার ঝুলি", "king palace", "royal court")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isVillageStoryBeat = listOf("সৎ কাঠুরে", "কাঠুরে", "সোনার কুঠার", "রাখাল বালক", "বৃদ্ধ কৃষক", "লাঠির আঁটি", "একতাই বল", "ছোট্ট গ্রাম", "গ্রামের গল্প", "জেলের গল্প", "honest woodcutter", "shepherd boy", "village story")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isMagicFantasyBeat = (listOf("পরীর দেশ", "পরীর গল্প", "পরী রাজকন্যা", "জাদুর পরী", "জাদুর বন", "জাদুর প্রদীপ", "জাদুর কাঠি", "জাদু", "আলাদিন", "চেরাগ", "দৈত্য", "জাদুকর", "মায়াবী জঙ্গল", "উড়ন্ত গালিচা", "জোনাকি", "রূপকথা", "fairy tale", "magic lamp", "enchanted")
+            .any { combinedContextLower.contains(foldBnText(it)) } ||
+            Regex("""(?:^|\s)পর[ীি](?:র|দের)?(?:\s|$)""").containsMatchIn(combinedContextLower)) && !hasModernNewsAnchor
+        val isOceanRiverBeat = listOf("সিন্দবাদ", "সমুদ্র যাত্রা", "সমুদ্রযাত্রা", "অজানা দ্বীপ", "মাঝি", "পালতোলা নৌকা", "জেলের নৌকা", "বাতিঘর", "জ্যোৎস্না রাত", "নদীর ঘাট", "নদীর গল্প", "সোনার মাছ", "ocean voyage", "sailboat", "river story")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isMysteryNightBeat = listOf("জমিদার বাড়ি", "ভূতের গল্প", "ভৌতিক গল্প", "ভুতুড়ে", "ভুতের ছায়া", "ভূতের ছায়া", "গা ছমছমে", "কুয়াশাচ্ছন্ন পথ", "গভীর রাত", "অমাবস্যার রাত", "পুরনো বটতলা", "রহস্যময় রাত", "রাতের ট্রেন", "haunted mansion", "mystery night", "spooky")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isFamilyLoveBeat = listOf("মায়ের ভালোবাসা", "মায়ের দোয়া", "বাবার ত্যাগ", "বাবার ভালোবাসা", "পরিবারের গল্প", "ভাই বোন", "বৃদ্ধ মা-বাবা", "দাদির গল্প", "নানির গল্প", "এতিম শিশু", "হৃদয়ছোঁয়া গল্প", "অসহায় পরিবার", "mother love", "family story")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isSchoolScienceKidBeat = (listOf("শিশুদের গল্প", "ছোটদের গল্প", "স্কুলের গল্প", "গ্রাম্য বিদ্যালয়", "বিদ্যালয়ের গল্প", "বিজ্ঞানী বালক", "ছোট বিজ্ঞানী", "পাঠশালা", "প্রিয় শিক্ষক", "বিজ্ঞানীর গল্প", "চাঁদের দেশ", "সৌরজগৎ", "ভালো অভ্যাস", "সময়ের মূল্য", "বই পড়া", "kids story", "school story")
+            .any { combinedContextLower.contains(foldBnText(it)) } ||
+            (effectiveStoryMode && listOf("বিদ্যালয়", "বিজ্ঞানী", "শিক্ষক", "পাঠ্যবই", "ছাত্র").any { combinedContextLower.contains(foldBnText(it)) })) && !hasModernNewsAnchor
+        val isFarmHarvestBeat = listOf("ধানক্ষেত", "সোনার ফসল", "সোনালি ধান", "নবান্ন উৎসব", "বর্ষাকাল", "বর্ষা মৌসুম", "বৃষ্টির দিন", "শীতের সকাল", "শরৎকাল", "কাশফুল", "বসন্তকাল", "জলচক্র", "harvest", "monsoon story", "paddy field")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isAdventureCampBeat = listOf("পাহাড় অভিযান", "পাহাড়ি পথ", "ক্যাম্পফায়ার", "গুহার রহস্য", "আলী বাবা", "চিচিং ফাঁক", "মরূদ্যান", "মরুভূমি", "বরফের পাহাড়", "ড্রাগন", "হাল ছেড়ো না", "mountain adventure", "campfire", "secret cave")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+        val isWiseWitBeat = listOf("বীরবল", "গোপাল ভাঁড়", "নাসিরুদ্দিন হোজ্জা", "জ্ঞানী বিচারক", "বিচারকের রায়", "বুদ্ধির গল্প", "ধাঁধার সমাধান", "গোয়েন্দা গল্প", "খলিফা ওমর", "wise judge", "birbal", "gopal bhar")
+            .any { combinedContextLower.contains(foldBnText(it)) } && !hasModernNewsAnchor
+
+        fun seedStoryKind(kind: AnimatedStickerKind) {
+            val catEntry = StickerCatalogRegistry.defaultForKind(kind)
+            hitScores[catEntry] = maxOf(hitScores[catEntry] ?: 0, 12)
+        }
+        if (isJourneyStoryBeat) seedStoryKind(AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST)
+        if (isGoldTreasureBeat) seedStoryKind(AnimatedStickerKind.STORY_TREASURE_GOLD_FIND)
+        if (isGreedShadowBeat) seedStoryKind(AnimatedStickerKind.STORY_GREED_SHADOW_THOUGHT)
+        if (isMarketFoodStoryBeat) seedStoryKind(AnimatedStickerKind.STORY_MARKET_FOOD_ERRAND)
+        if (isConspiracyStoryBeat) seedStoryKind(AnimatedStickerKind.STORY_CONSPIRACY_WHISPER_PLOT)
+        if (isPoisonStoryBeat) seedStoryKind(AnimatedStickerKind.STORY_POISON_BOWL_BETRAYAL)
+        if (isTragicEndGoldBeat) seedStoryKind(AnimatedStickerKind.STORY_TRAGIC_END_ABANDONED_GOLD)
+        if (isMoralLessonBeat) seedStoryKind(AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL)
+        if (isAnimalFableBeat) seedStoryKind(AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE)
+        if (isBirdFableBeat) seedStoryKind(AnimatedStickerKind.STORY_BIRD_SKY_FABLE)
+        if (isKingPalaceBeat) seedStoryKind(AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE)
+        if (isVillageStoryBeat) seedStoryKind(AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE)
+        if (isMagicFantasyBeat) seedStoryKind(AnimatedStickerKind.STORY_MAGIC_FOREST_FANTASY)
+        if (isOceanRiverBeat) seedStoryKind(AnimatedStickerKind.STORY_OCEAN_RIVER_VOYAGE)
+        if (isMysteryNightBeat) seedStoryKind(AnimatedStickerKind.STORY_HORROR_MYSTERY_NIGHT)
+        if (isFamilyLoveBeat) seedStoryKind(AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION)
+        if (isSchoolScienceKidBeat) seedStoryKind(AnimatedStickerKind.STORY_SCHOOL_SCIENCE_KID)
+        if (isFarmHarvestBeat) seedStoryKind(AnimatedStickerKind.STORY_FARM_HARVEST_SEASON)
+        if (isAdventureCampBeat) seedStoryKind(AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP)
+        if (isWiseWitBeat) seedStoryKind(AnimatedStickerKind.STORY_WISE_COURT_JUSTICE)
 
         if (hitScores.isEmpty()) return emptyList()
 
@@ -1127,6 +1236,52 @@ object OfflineStoryboardEngine {
                 if (hasElectricOrSnake && entry.baseKind == AnimatedStickerKind.STORY_HAZARD_ELECTRIC_SNAKE) {
                     adjusted += 34
                 }
+
+                // Story / Fable / Animal / Bird / Folk Tale Narrative Intelligence:
+                // Prevent modern newsroom sirens/police-tape/stock-charts from hijacking stories & boost exact 2D story dioramas.
+                if (effectiveStoryMode) {
+                    if (entry.baseKind == AnimatedStickerKind.STORY_CRIME_CLASH_ALERT ||
+                        entry.baseKind == AnimatedStickerKind.SHIELD_DEFENSE ||
+                        entry.baseKind == AnimatedStickerKind.HANDCUFFS_ARREST ||
+                        entry.baseKind == AnimatedStickerKind.BREAKING_SIREN ||
+                        entry.baseKind == AnimatedStickerKind.INFLATION_TAG ||
+                        entry.baseKind == AnimatedStickerKind.CHART_UP ||
+                        entry.baseKind == AnimatedStickerKind.PRICE_DROP_CHART ||
+                        entry.baseKind == AnimatedStickerKind.GOODS_MARKET ||
+                        entry.baseKind == AnimatedStickerKind.ARMY_TANK ||
+                        entry.baseKind == AnimatedStickerKind.MISSILE_ROCKET ||
+                        entry.baseKind == AnimatedStickerKind.STORY_ROAD_ACCIDENT_SCENE ||
+                        entry.baseKind == AnimatedStickerKind.STORY_VEHICLE_COLLISION_NEWS ||
+                        entry.baseKind == AnimatedStickerKind.STORY_FIRE_GAS_EXPLOSION ||
+                        entry.baseKind == AnimatedStickerKind.STORY_BORDER_CLASH_ALERT ||
+                        entry.baseKind == AnimatedStickerKind.KNIFE_DAGGER ||
+                        entry.baseKind == AnimatedStickerKind.TERROR_DANGER
+                    ) {
+                        adjusted -= 220
+                    }
+                }
+
+                if (isJourneyStoryBeat && entry.baseKind == AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST) adjusted += 42
+                if (isGoldTreasureBeat && entry.baseKind == AnimatedStickerKind.STORY_TREASURE_GOLD_FIND) adjusted += 44
+                if (isGreedShadowBeat && entry.baseKind == AnimatedStickerKind.STORY_GREED_SHADOW_THOUGHT) adjusted += 44
+                if (isMarketFoodStoryBeat && entry.baseKind == AnimatedStickerKind.STORY_MARKET_FOOD_ERRAND) adjusted += 46
+                if (isConspiracyStoryBeat && entry.baseKind == AnimatedStickerKind.STORY_CONSPIRACY_WHISPER_PLOT) adjusted += 48
+                if (isPoisonStoryBeat && entry.baseKind == AnimatedStickerKind.STORY_POISON_BOWL_BETRAYAL) adjusted += 52
+                if (isTragicEndGoldBeat && entry.baseKind == AnimatedStickerKind.STORY_TRAGIC_END_ABANDONED_GOLD) adjusted += 50
+                if (isMoralLessonBeat && entry.baseKind == AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL) adjusted += 48
+                if (isAnimalFableBeat && entry.baseKind == AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE) adjusted += 42
+                if (isBirdFableBeat && entry.baseKind == AnimatedStickerKind.STORY_BIRD_SKY_FABLE) adjusted += 44
+                if (isKingPalaceBeat && entry.baseKind == AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE) adjusted += 44
+                if (isVillageStoryBeat && entry.baseKind == AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE) adjusted += 44
+                if (isMagicFantasyBeat && entry.baseKind == AnimatedStickerKind.STORY_MAGIC_FOREST_FANTASY) adjusted += 48
+                if (isOceanRiverBeat && entry.baseKind == AnimatedStickerKind.STORY_OCEAN_RIVER_VOYAGE) adjusted += 48
+                if (isMysteryNightBeat && entry.baseKind == AnimatedStickerKind.STORY_HORROR_MYSTERY_NIGHT) adjusted += 48
+                if (isFamilyLoveBeat && entry.baseKind == AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION) adjusted += 48
+                if (isSchoolScienceKidBeat && entry.baseKind == AnimatedStickerKind.STORY_SCHOOL_SCIENCE_KID) adjusted += 46
+                if (isFarmHarvestBeat && entry.baseKind == AnimatedStickerKind.STORY_FARM_HARVEST_SEASON) adjusted += 46
+                if (isAdventureCampBeat && entry.baseKind == AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP) adjusted += 46
+                if (isWiseWitBeat && entry.baseKind == AnimatedStickerKind.STORY_WISE_COURT_JUSTICE) adjusted += 48
+
                 if (entry.id in recentIds) adjusted -= 60
                 if (entry.baseKind == lastPrimaryKind) {
                     adjusted -= if (hasNonRepeatingKind) 120 else 35
@@ -1381,7 +1536,7 @@ object OfflineStoryboardEngine {
             AutoContentStyle.BUSINESS -> 1650L
             AutoContentStyle.SOCIAL_LIFESTYLE -> 1650L
             AutoContentStyle.WAR_CONFLICT, AutoContentStyle.MOTIVATIONAL -> 1800L
-            AutoContentStyle.ISLAMIC_MORAL_STORY -> 1900L
+            AutoContentStyle.STORYBOOK_2D, AutoContentStyle.ISLAMIC_MORAL_STORY -> 1900L
             AutoContentStyle.FACT_EXPLAINER_2D -> 1550L
             AutoContentStyle.POLITICAL_EXPLAINER_2D -> 1700L
             AutoContentStyle.DEFENSE_GEO_2D -> 1600L
@@ -1409,7 +1564,9 @@ object OfflineStoryboardEngine {
                 PhotoMotionPreset.ZOOM_OUT,
                 PhotoMotionPreset.PAN_LEFT
             )
-            AutoContentStyle.ISLAMIC_MORAL_STORY, AutoContentStyle.MOTIVATIONAL -> listOf(
+            AutoContentStyle.STORYBOOK_2D,
+            AutoContentStyle.ISLAMIC_MORAL_STORY,
+            AutoContentStyle.MOTIVATIONAL -> listOf(
                 PhotoMotionPreset.ZOOM_IN,
                 PhotoMotionPreset.TILT_DRIFT,
                 PhotoMotionPreset.PAN_RIGHT,
@@ -1467,7 +1624,9 @@ object OfflineStoryboardEngine {
                 NewsTransition.ZOOM_CUT,
                 NewsTransition.CROSSFADE
             )
-            AutoContentStyle.ISLAMIC_MORAL_STORY, AutoContentStyle.MOTIVATIONAL -> listOf(
+            AutoContentStyle.STORYBOOK_2D,
+            AutoContentStyle.ISLAMIC_MORAL_STORY,
+            AutoContentStyle.MOTIVATIONAL -> listOf(
                 NewsTransition.FLASH_GOLD_GLOW,
                 NewsTransition.CROSSFADE,
                 NewsTransition.DIP_BLACK,
@@ -1507,7 +1666,7 @@ object OfflineStoryboardEngine {
         val beatFilter = when (resolvedStyle) {
             AutoContentStyle.ROASTING_NEWS, AutoContentStyle.ACCIDENT_CRIME -> NewsFilter.ROAST_HIGH_CONTRAST
             AutoContentStyle.FUNNY_MEME -> NewsFilter.COMEDY_POP
-            AutoContentStyle.ISLAMIC_MORAL_STORY, AutoContentStyle.MOTIVATIONAL -> NewsFilter.ISLAMIC_WARM_GOLD
+            AutoContentStyle.STORYBOOK_2D, AutoContentStyle.ISLAMIC_MORAL_STORY, AutoContentStyle.MOTIVATIONAL -> NewsFilter.ISLAMIC_WARM_GOLD
             AutoContentStyle.DEFENSE_GEO_2D, AutoContentStyle.WAR_CONFLICT -> NewsFilter.FIELD_REPORT_RAW
             AutoContentStyle.DOCUMENTARY -> NewsFilter.CINEMA_DRAMA
             AutoContentStyle.INFORMATIVE, AutoContentStyle.FACT_EXPLAINER_2D, AutoContentStyle.SPORTS -> NewsFilter.VIRAL_PUNCH
@@ -1573,6 +1732,7 @@ object OfflineStoryboardEngine {
                 MotionCardStyle.DOC_CHRONICLE_CARD,
                 MotionCardStyle.LUXURY_GOLD_CARD
             )
+            AutoContentStyle.STORYBOOK_2D,
             AutoContentStyle.ISLAMIC_MORAL_STORY -> listOf(
                 MotionCardStyle.CREAM_STORY_CARD,
                 MotionCardStyle.DOC_EDITORIAL_CLEAN
@@ -1640,6 +1800,14 @@ object OfflineStoryboardEngine {
             "BG_STORY_CROWD_INQUIRY",
             "BG_DOC_ARCHIVE_SEPIA",
             "BG_LUXURY_GOLD_OBSIDIAN"
+        )
+        val storybookBgPool = listOf(
+            "BG_STORYBOOK_FOREST_DAWN",
+            "BG_STORYBOOK_TWILIGHT_MYSTERY",
+            "BG_STORYBOOK_VILLAGE_WARM",
+            "BG_STORYBOOK_SKY_MEADOW",
+            "BG_STORYBOOK_MAGIC_AURORA",
+            "BG_STORYBOOK_RIVER_SUNSET"
         )
         val islamicMoralBgPool = listOf(
             "BG_STORY_MOSQUE_LANTERNS_DUSK",
@@ -1834,6 +2002,7 @@ object OfflineStoryboardEngine {
             AutoVisualMode.PURE_VECTOR -> vectorBgPool
             AutoVisualMode.ANIMATION_2D -> (vectorBgPool + infoBgPool + eli5BgPool).distinct()
             AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
+                AutoContentStyle.STORYBOOK_2D -> storybookBgPool
                 AutoContentStyle.ISLAMIC_MORAL_STORY -> islamicMoralBgPool
                 AutoContentStyle.FACT_EXPLAINER_2D -> factExplainerBgPool
                 AutoContentStyle.POLITICAL_EXPLAINER_2D -> politicalExplainerBgPool
@@ -1866,6 +2035,7 @@ object OfflineStoryboardEngine {
         var timelineCursorMs = 0L
 
         val overlayStyle = when (resolvedStyle) {
+            AutoContentStyle.STORYBOOK_2D,
             AutoContentStyle.ISLAMIC_MORAL_STORY,
             AutoContentStyle.FACT_EXPLAINER_2D,
             AutoContentStyle.POLITICAL_EXPLAINER_2D,
@@ -1923,6 +2093,7 @@ object OfflineStoryboardEngine {
                 AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
                 AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
                 AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
+                    AutoContentStyle.STORYBOOK_2D -> StickerCategory.STORYBOOK_2D
                     AutoContentStyle.DEFENSE_GEO_2D -> StickerCategory.DEFENSE_AVIATION_2D
                     AutoContentStyle.POLITICAL_EXPLAINER_2D -> StickerCategory.POLITICAL_EXPLAINER_2D
                     AutoContentStyle.FACT_EXPLAINER_2D -> StickerCategory.FACT_EXPLAINER_2D
@@ -1939,7 +2110,8 @@ object OfflineStoryboardEngine {
                     StickerCategory.POLITICAL_EXPLAINER_2D,
                     StickerCategory.ELI5_EXPLAINER_2D,
                     StickerCategory.DEFENSE_AVIATION_2D,
-                    StickerCategory.MORAL_STORY_2D
+                    StickerCategory.MORAL_STORY_2D,
+                    StickerCategory.STORYBOOK_2D
                 )
                 AutoVisualMode.ANIMATION_2D -> setOf(
                     StickerCategory.ADVANCED_2D,
@@ -1947,6 +2119,7 @@ object OfflineStoryboardEngine {
                     StickerCategory.ELI5_EXPLAINER_2D,
                     StickerCategory.DEFENSE_AVIATION_2D,
                     StickerCategory.MORAL_STORY_2D,
+                    StickerCategory.STORYBOOK_2D,
                     StickerCategory.FACT_EXPLAINER_2D,
                     StickerCategory.POLITICAL_EXPLAINER_2D
                 )
@@ -1969,6 +2142,8 @@ object OfflineStoryboardEngine {
             } else {
                 parentProfile.intent
             }
+            val storyContextActive = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
+                resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
             var matchedEntries = matchCatalogForBeat(
                 text = beat.text,
                 recentIds = recentCatalogIds,
@@ -1981,7 +2156,8 @@ object OfflineStoryboardEngine {
                 semanticIntent = beatProfile.intent,
                 parentContextText = beat.parentCueText,
                 preferredCategories = modePreferredCategories,
-                requiredCategories = modeRequiredCategories
+                requiredCategories = modeRequiredCategories,
+                isStoryFableContext = storyContextActive
             )
             // If sliced sub-beat had no direct keywords (e.g., verb tail), inspect parent cue with strict anti-repeat
             if (matchedEntries.isEmpty() && beat.parentCueText != beat.text) {
@@ -1997,7 +2173,8 @@ object OfflineStoryboardEngine {
                     semanticIntent = parentProfile.intent,
                     parentContextText = beat.parentCueText,
                     preferredCategories = modePreferredCategories,
-                    requiredCategories = modeRequiredCategories
+                    requiredCategories = modeRequiredCategories,
+                    isStoryFableContext = storyContextActive
                 )
             }
 
@@ -2012,7 +2189,8 @@ object OfflineStoryboardEngine {
             val lastBg = recentBgs.lastOrNull()
             val storyPreferredBg = if (visualMode == AutoVisualMode.STICKER_TEXT) {
                 val inferred = inferDocumentaryDioramaBg(beat.text, beat.parentCueText, resolvedStyle)
-                val isDocumentaryFamily = resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
+                val isDocumentaryFamily = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
+                    resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
                     resolvedStyle == AutoContentStyle.FACT_EXPLAINER_2D ||
                     resolvedStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D ||
                     resolvedStyle == AutoContentStyle.DEFENSE_GEO_2D ||
@@ -2040,7 +2218,8 @@ object OfflineStoryboardEngine {
                         ?: bgRotationPool.first { it != lastBg }
                 storyPreferredBg != null && storyPreferredBg != lastBg && storyPreferredBg !in recentBgs ->
                     storyPreferredBg
-                resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
+                resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
+                    resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
                     resolvedStyle == AutoContentStyle.FACT_EXPLAINER_2D ||
                     resolvedStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D ||
                     resolvedStyle == AutoContentStyle.DEFENSE_GEO_2D ||
@@ -2407,11 +2586,27 @@ object OfflineStoryboardEngine {
                     AnimatedStickerKind.ELI5_CITIZENS_SOLIDARITY,
                     AnimatedStickerKind.ELI5_MYTH_BUBBLE_DENIED
                 )
+                val storybookFallbacks = listOf(
+                    AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST,
+                    AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE,
+                    AnimatedStickerKind.STORY_BIRD_SKY_FABLE,
+                    AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE,
+                    AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE,
+                    AnimatedStickerKind.STORY_MAGIC_FOREST_FANTASY,
+                    AnimatedStickerKind.STORY_OCEAN_RIVER_VOYAGE,
+                    AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION,
+                    AnimatedStickerKind.STORY_SCHOOL_SCIENCE_KID,
+                    AnimatedStickerKind.STORY_FARM_HARVEST_SEASON,
+                    AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP,
+                    AnimatedStickerKind.STORY_WISE_COURT_JUSTICE,
+                    AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL
+                )
                 val fallbackKind = when (visualMode) {
                     AutoVisualMode.SVG_SCENE -> inferSvgKindForBeat(beat.text, beat.parentCueText, resolvedSemanticIntent)
                     AutoVisualMode.PURE_VECTOR, AutoVisualMode.ANIMATION_2D ->
                         inferFlatVectorFallbackKind(beat.text, resolvedSemanticIntent, idx)
                     AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
+                        AutoContentStyle.STORYBOOK_2D -> storybookFallbacks[idx % storybookFallbacks.size]
                         AutoContentStyle.ISLAMIC_MORAL_STORY -> AnimatedStickerKind.MORAL_DUA_HANDS_CHARACTER
                         AutoContentStyle.FACT_EXPLAINER_2D -> factFallbacks[idx % factFallbacks.size]
                         AutoContentStyle.POLITICAL_EXPLAINER_2D -> polFallbacks[idx % polFallbacks.size]
@@ -2474,6 +2669,7 @@ object OfflineStoryboardEngine {
             // Editorial documentary & explainer-comic staggered headline + starburst + stamp + leader-callout overlays
             // Kept strictly off in PURE_VECTOR / ANIMATION_2D / SVG_SCENE (which display exact numbers on clean visual stages)
             val isExplainerComicStyle = resolvedStyle == AutoContentStyle.DOCUMENTARY ||
+                resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
                 resolvedStyle == AutoContentStyle.DEFENSE_GEO_2D ||
                 resolvedStyle == AutoContentStyle.FACT_EXPLAINER_2D ||
                 resolvedStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D ||
@@ -2701,6 +2897,7 @@ object OfflineStoryboardEngine {
 
         val allCueTextLower = cues.joinToString(" ") { it.text }.lowercase()
         val (subPreset, subAnim) = when (resolvedStyle) {
+            AutoContentStyle.STORYBOOK_2D,
             AutoContentStyle.ISLAMIC_MORAL_STORY -> SubtitlePresetStyle.CREAM_STORY_PILL to SubtitleAnimation.WORD_HIGHLIGHT
             AutoContentStyle.FACT_EXPLAINER_2D -> {
                 val isArchiveTone = factArchiveToneSignals.count { allCueTextLower.contains(it) } >= 2
@@ -2729,6 +2926,7 @@ object OfflineStoryboardEngine {
             AutoContentStyle.MOTIVATIONAL -> "motivation_inspire"
             AutoContentStyle.BUSINESS -> "business_corporate_pulse"
             AutoContentStyle.WAR_CONFLICT, AutoContentStyle.DEFENSE_GEO_2D -> "war_tactical_tension"
+            AutoContentStyle.STORYBOOK_2D -> "studio_ambient"
             AutoContentStyle.ISLAMIC_MORAL_STORY -> "islamic_nasheed_pad"
             AutoContentStyle.INFORMATIVE, AutoContentStyle.FACT_EXPLAINER_2D,
             AutoContentStyle.EDUCATION, AutoContentStyle.ELI5_EXPLAINER_2D -> "studio_ambient"
@@ -2740,6 +2938,7 @@ object OfflineStoryboardEngine {
 
         val finalCues = if (
             resolvedStyle == AutoContentStyle.DOCUMENTARY ||
+            resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
             resolvedStyle == AutoContentStyle.ELI5_EXPLAINER_2D ||
             resolvedStyle == AutoContentStyle.FACT_EXPLAINER_2D ||
             resolvedStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D ||
@@ -3000,15 +3199,38 @@ object OfflineStoryboardEngine {
                 else -> "BG_FACT_TACTICAL_GRID_MINT"
             }
         }
+        if (style == AutoContentStyle.STORYBOOK_2D) {
+            return when {
+                listOf("পরী", "জাদুর বন", "আলাদিনের চেরাগ", "দৈত্য", "জাদুকর", "রূপকথা", "জোনাকি", "fairy", "magic lamp", "enchanted").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_MAGIC_AURORA"
+                listOf("নদী", "মাঝি", "নৌকা", "সমুদ্র", "সিন্দবাদ", "দ্বীপ", "বাতিঘর", "বর্ষাকাল", "মায়ের ভালোবাসা", "বাবার ত্যাগ", "দাদির গল্প", "boat", "river", "ocean").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_RIVER_SUNSET"
+                listOf("বিষ", "ষড়যন্ত্র", "ভয়ংকর চিন্তা", "ভয়ংকর এক চিন্তা", "আক্রমণ", "মৃত্যুর কোলে", "বেঁচে রইল না", "পড়ে রইল", "ধ্বংস", "গোপনে", "লোভে অন্ধ", "লোভ", "জমিদার বাড়ি", "ভূতের গল্প", "গভীর রাত", "poison", "conspiracy", "greed", "horror").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_TWILIGHT_MYSTERY"
+                listOf("গুপ্তধন", "নির্জন জায়গা", "অনেক পথ", "চারজন যুবক", "স্বর্ণ", "সোনা", "জঙ্গল", "বনের", "গহীন বন", "অরণ্য", "সিংহ", "বাঘ", "শিয়াল", "হরিণ", "হাতি", "কাঠুরে", "পাহাড় অভিযান", "forest", "treasure", "journey").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_FOREST_DAWN"
+                listOf("পাখি", "কাক", "কবুতর", "খরগোশ", "কচ্ছপ", "ঈগল", "আকাশ", "হাঁস", "রাখাল", "শিশুদের গল্প", "স্কুলের গল্প", "bird", "crow", "sky", "meadow").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_SKY_MEADOW"
+                else -> "BG_STORYBOOK_VILLAGE_WARM"
+            }
+        }
         if (style == AutoContentStyle.ISLAMIC_MORAL_STORY) {
             return when {
+                listOf("বিষ", "ষড়যন্ত্র", "ভয়ংকর চিন্তা", "ভয়ংকর এক চিন্তা", "আক্রমণ", "মৃত্যুর কোলে", "বেঁচে রইল না", "পড়ে রইল", "ধ্বংস", "গোপনে", "লোভে অন্ধ", "লোভ", "রাক্ষস", "poison", "conspiracy", "greed").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_TWILIGHT_MYSTERY"
+                listOf("গুপ্তধন", "নির্জন জায়গা", "অনেক পথ", "চারজন যুবক", "স্বর্ণ", "সোনা", "জঙ্গল", "বনের", "গহীন বন", "অরণ্য", "সিংহ", "বাঘ", "শিয়াল", "হরিণ", "হাতি", "কাঠুরে", "forest", "treasure", "journey").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_FOREST_DAWN"
+                listOf("পাখি", "কাক", "কবুতর", "খরগোশ", "কচ্ছপ", "ঈগল", "আকাশ", "হাঁস", "রাখাল", "bird", "crow", "sky", "meadow").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_SKY_MEADOW"
+                listOf("গল্পের শিক্ষা", "বিবেক", "বন্ধুত্ব", "বিশ্বাস", "রাজা", "রাজপ্রাসাদ", "বাজারে", "খাবার", "ছোট্ট গ্রাম", "গ্রামের", "কৃষক", "মনে রাখবেন", "moral", "palace", "village", "bazaar").any { combined.contains(it) } ->
+                    "BG_STORYBOOK_VILLAGE_WARM"
                 listOf("৯৬", "খাতা", "হিসাব", "আমলনামা", "বাকি সেজদা", "হারানো সেজদা", "পরীক্ষা", "কাজা", "sujood grid", "notebook").any { combined.contains(it) } ->
                     "BG_STORY_NOTEBOOK_PARCHMENT_GRID"
                 listOf("পাঁচ ওয়াক্ত", "৪৮", "রাকাত", "ফজর", "যোহর", "আসর", "এশা", "five waqt", "rakat").any { combined.contains(it) } ->
                     "BG_STORY_FIVE_WAQT_NIGHT"
                 listOf("ইবলিশ", "শয়তান", "তওবা", "অনুতাপ", "আস্তাগফিরুল্লাহ", "অহংকার", "গুনাহ", "একটি সেজদা", "iblis", "taubah").any { combined.contains(it) } ->
                     "BG_STORY_SPOTLIGHT_REPENTANCE"
-                listOf("দেশপ্রেম", "বাজার", "বই বনাম লাঠি", "প্রতিবেশী", "লোভ", "হিংসা", "কথোপকথন", "কাল্পনিক গল্প", "নৈতিক গল্প", "bazaar", "parable").any { combined.contains(it) } ->
+                listOf("দেশপ্রেম", "বই বনাম লাঠি", "প্রতিবেশী", "হিংসা", "কথোপকথন", "কাল্পনিক গল্প", "নৈতিক গল্প", "parable").any { combined.contains(it) } ->
                     "BG_STORY_MORAL_BAZAAR"
                 listOf("আলহামদুলিল্লাহ", "শোকরিয়া", "সন্তুষ্টি", "সম্পদ", "কৃতজ্ঞতা", "জুতো", "দুঃখ", "হতাশা", "সূর্যোদয়", "নেয়ামত", "alhamdulillah", "gratitude").any { combined.contains(it) } ->
                     "BG_STORY_SUNRISE_GRATITUDE_VILLAGE"
@@ -3098,6 +3320,7 @@ object OfflineStoryboardEngine {
     }
 
     private fun styleSubtextTag(style: AutoContentStyle, category: StickerCategory): String = when (style) {
+        AutoContentStyle.STORYBOOK_2D -> "গল্পের আসর • STORY 2D"
         AutoContentStyle.ISLAMIC_MORAL_STORY -> "ইসলামিক গল্প"
         AutoContentStyle.FACT_EXPLAINER_2D -> "01  ফ্যাক্ট বিশ্লেষণ"
         AutoContentStyle.POLITICAL_EXPLAINER_2D -> "আজকের প্রসঙ্গ"
@@ -3125,7 +3348,8 @@ object OfflineStoryboardEngine {
         contentStyle: AutoContentStyle = AutoContentStyle.BREAKING_NEWS
     ): MotionCardStyle {
         val preferred = when {
-            contentStyle == AutoContentStyle.ISLAMIC_MORAL_STORY -> MotionCardStyle.CREAM_STORY_CARD
+            contentStyle == AutoContentStyle.STORYBOOK_2D ||
+                contentStyle == AutoContentStyle.ISLAMIC_MORAL_STORY -> MotionCardStyle.CREAM_STORY_CARD
             contentStyle == AutoContentStyle.FACT_EXPLAINER_2D -> MotionCardStyle.FACT_HUD_CARD
             contentStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D -> MotionCardStyle.POLITICAL_EDITORIAL_CARD
             contentStyle == AutoContentStyle.DEFENSE_GEO_2D || contentStyle == AutoContentStyle.WAR_CONFLICT -> MotionCardStyle.DEFENSE_RADAR_HUD
@@ -3176,6 +3400,7 @@ object OfflineStoryboardEngine {
         StickerCategory.BUSINESS_CORP -> "ECONOMY & TRADE"
         StickerCategory.TECH_MONEY -> "TECH & DATA"
         StickerCategory.ISLAMIC_CULTURE -> "CULTURE & FAITH"
+        StickerCategory.STORYBOOK_2D -> "গল্প ও রূপকথা ২ডি"
         StickerCategory.MORAL_STORY_2D -> "ইসলামিক ও নৈতিক গল্প"
         StickerCategory.FACT_EXPLAINER_2D -> "ফ্যাক্ট এক্সপ্লেইনার ২ডি"
         StickerCategory.POLITICAL_EXPLAINER_2D -> "নিউজ রাজনীতি"
@@ -3578,6 +3803,20 @@ object OfflineStoryboardEngine {
                 return AnimatedStickerKind.STORY_EDU_EXAMPLE_STEP
             listOf("আকাশসীমা", "ভূরাজনীতি", "এয়ার ডিফেন্স", "ড্রোন হামলা", "যুদ্ধ পরিস্থিতি", "সীমান্ত উত্তেজনা", "airspace", "geopolitics", "missile shield").any { combined.contains(foldBnText(it)) } ->
                 return AnimatedStickerKind.STORY_GEO_WAR_BRIEFING
+            listOf("বিষ মিশিয়ে", "খাবারের মধ্যে বিষ", "বিষের প্রতিক্রিয়া", "বিষ মেশানো", "poison").any { combined.contains(foldBnText(it)) } ->
+                return AnimatedStickerKind.STORY_POISON_BOWL_BETRAYAL
+            listOf("গল্পের শিক্ষা", "বিবেক", "বন্ধুত্ব", "moral of the story").any { combined.contains(foldBnText(it)) } ->
+                return AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL
+            listOf("গুপ্তধন", "স্বর্ণের টুকরো", "চার টুকরো সোনা", "সোনা-সম্পদ", "gold treasure").any { combined.contains(foldBnText(it)) } ->
+                return AnimatedStickerKind.STORY_TREASURE_GOLD_FIND
+            listOf("লোভ", "লোভী", "হিংসা", "greed").any { combined.contains(foldBnText(it)) } ->
+                return AnimatedStickerKind.STORY_GREED_SHADOW_THOUGHT
+            listOf("সিংহ", "শিয়াল", "খরগোশ", "কচ্ছপ", "হাতি", "হরিণ", "বানর", "lion", "fox", "rabbit").any { combined.contains(foldBnText(it)) } ->
+                return AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE
+            listOf("কাক", "কবুতর", "ময়ূর", "টুনটুনি", "ঈগল", "হাঁস", "crow", "pigeon", "eagle").any { combined.contains(foldBnText(it)) } ->
+                return AnimatedStickerKind.STORY_BIRD_SKY_FABLE
+            listOf("রাজা", "রানী", "রাজপ্রাসাদ", "রূপকথা", "লোককথা", "king palace").any { combined.contains(foldBnText(it)) } ->
+                return AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE
         }
         if (intent != BeatSemanticIntent.NONE && intent.preferredKinds.isNotEmpty()) {
             return intent.preferredKinds[idx % intent.preferredKinds.size]
@@ -3666,6 +3905,17 @@ object OfflineStoryboardEngine {
                         "BG_STORY_SPOTLIGHT_REPENTANCE"
                     )
                 )
+            StickerCategory.STORYBOOK_2D ->
+                list.addAll(
+                    listOf(
+                        "BG_STORYBOOK_FOREST_DAWN",
+                        "BG_STORYBOOK_TWILIGHT_MYSTERY",
+                        "BG_STORYBOOK_VILLAGE_WARM",
+                        "BG_STORYBOOK_SKY_MEADOW",
+                        "BG_STORYBOOK_MAGIC_AURORA",
+                        "BG_STORYBOOK_RIVER_SUNSET"
+                    )
+                )
             StickerCategory.FACT_EXPLAINER_2D ->
                 list.addAll(
                     listOf(
@@ -3730,7 +3980,17 @@ object OfflineStoryboardEngine {
             StickerCategory.CITY_ROAD ->
                 list.addAll(listOf("BG_HIGHWAY_NIGHT", "BG_HIGHWAY_CONVOY", "BG_CITY_SUNSET", "BG_CONSTRUCTION"))
             StickerCategory.HOUSE_NATURE, StickerCategory.ANIMALS ->
-                list.addAll(listOf("BG_SUNRISE_HORIZON_VILLAGE", "BG_HILLS_MIST", "BG_MOUNTAIN_NIGHT", "BG_VILLAGE_DAWN"))
+                list.addAll(
+                    listOf(
+                        "BG_STORYBOOK_FOREST_DAWN",
+                        "BG_STORYBOOK_SKY_MEADOW",
+                        "BG_STORYBOOK_VILLAGE_WARM",
+                        "BG_SUNRISE_HORIZON_VILLAGE",
+                        "BG_HILLS_MIST",
+                        "BG_MOUNTAIN_NIGHT",
+                        "BG_VILLAGE_DAWN"
+                    )
+                )
             StickerCategory.PEOPLE_NEWS ->
                 list.addAll(listOf("BG_NEWS_CLIPPING_DARK", "BG_CINEMA_NOIR_SPOTLIGHT", "BG_PODCAST_STUDIO_NEON", "BG_COSMOS_NEBULA", "BG_PEOPLE_COMMUNITY", "BG_PRESS_DESK", "BG_GLASS_NAVY_RAYS"))
             StickerCategory.TECH_MONEY ->
@@ -3768,6 +4028,7 @@ object OfflineStoryboardEngine {
         StickerCategory.BUSINESS_CORP -> "Business, Corporate & Trade Backdrop"
         StickerCategory.WATER_SKY -> "Water, Flood, Sky & Cosmos Backdrop"
         StickerCategory.ISLAMIC_CULTURE -> "Islamic & Cultural Backdrop"
+        StickerCategory.STORYBOOK_2D -> "Dedicated Storybook 2D Animated Backdrop"
         StickerCategory.MORAL_STORY_2D -> "Islamic & Moral 2D Flat-Vector Backdrop"
         StickerCategory.FACT_EXPLAINER_2D -> "Dark Dotted-Grid Fact Explainer 2D Backdrop"
         StickerCategory.POLITICAL_EXPLAINER_2D -> "Pastel Flat-Vector Political News 2D Backdrop"

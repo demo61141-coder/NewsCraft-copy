@@ -1,0 +1,50 @@
+package com.example.model
+
+import com.example.model.StickerCatalogFlat2DShared.SeedSpec
+
+/**
+ * Dedicated "গল্প" (STORYBOOK_2D) Mega Pack — Part 78:
+ * Moral Fables, Treasure & Greed Tales, Folk Tales, Royal Courts & Wisdom Stories.
+ * 32 rich Bengali+English archetypes × 42 studio variants = 1,344 concrete entries
+ * (134,400+ addressable zero-RAM storybook resources with STORYBOOK_VIRTUAL_MULTIPLIER).
+ */
+internal object StickerCatalogPart78 {
+    private val seeds: List<SeedSpec> = listOf(
+        SeedSpec("sb78_four_youths_quest", "Four Youths Treasure Journey", "চার যুবকের গুপ্তধন যাত্রা", AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST, "QST", "BG_STORYBOOK_FOREST_DAWN", listOf("চারজন যুবক", "অনেক দিন আগের কথা", "গুপ্তধনের সন্ধানে", "অনেক পথ পাড়ি", "নির্জন জায়গায়", "যাত্রা শুরু", "চার বন্ধু", "once upon a time", "treasure quest")),
+        SeedSpec("sb78_gold_chest_find", "Four Gold Bars Discovery", "চার টুকরো স্বর্ণ ও গুপ্তধন", AnimatedStickerKind.STORY_TREASURE_GOLD_FIND, "GOLD", "BG_STORYBOOK_FOREST_DAWN", listOf("স্বর্ণের টুকরো", "চারটি মূল্যবান স্বর্ণ", "সোনা-সম্পদ", "গুপ্তধন খুঁজে পেল", "স্বর্ণ দেখে", "সোনার মোহর", "ধনরত্ন", "gold treasure")),
+        SeedSpec("sb78_greed_blindness", "Greed & Selfish Shadow", "লোভ, মোহ ও অন্ধ চিন্তা", AnimatedStickerKind.STORY_GREED_SHADOW_THOUGHT, "GRD", "BG_STORYBOOK_TWILIGHT_MYSTERY", listOf("লোভ", "লোভে অন্ধ", "লোভী মানুষ", "আনন্দের আড়ালে লোভ", "অতিরিক্ত লোভ", "স্বার্থপরতা", "হিংসা", "greed", "selfishness")),
+        SeedSpec("sb78_village_bazaar_food", "Village Bazaar & Food Basket", "বাজারে খাবার সংগ্রহ ও ভোজন", AnimatedStickerKind.STORY_MARKET_FOOD_ERRAND, "FOOD", "BG_STORYBOOK_VILLAGE_WARM", listOf("খাবার সংগ্রহ", "বাজারে পাঠানো", "খাবার কেনার", "খাবার নিয়ে ফিরে", "খাবার খেতে শুরু", "গ্রাম্য হাট", "ভোজন", "village market food")),
+        SeedSpec("sb78_secret_conspiracy", "Whispering Plot & Betrayal", "গোপন ষড়যন্ত্র ও ভয়ংকর চিন্তা", AnimatedStickerKind.STORY_CONSPIRACY_WHISPER_PLOT, "PLOT", "BG_STORYBOOK_TWILIGHT_MYSTERY", listOf("ভয়ংকর চিন্তা", "গোপন পরিকল্পনা", "পরিকল্পনা অনুযায়ী", "বাকি দুজনকে", "আক্রমণ করল", "ষড়যন্ত্র", "ফন্দি আঁটল", "বিশ্বাসঘাতকতা", "secret conspiracy")),
+        SeedSpec("sb78_poison_bowl_trap", "Hidden Poison in Meal", "খাবারে গোপনে বিষ ও প্রতিক্রিয়া", AnimatedStickerKind.STORY_POISON_BOWL_BETRAYAL, "POIS", "BG_STORYBOOK_TWILIGHT_MYSTERY", listOf("বিষ মিশিয়ে", "খাবারের মধ্যে বিষ", "বিষের প্রতিক্রিয়া", "বিষ মেশানো", "গোপনে বিষ", "বিষাক্ত খাবার", "poisoned meal")),
+        SeedSpec("sb78_abandoned_gold_end", "Fateful End & Untouched Gold", "মৃত্যুর কোলে ও পড়ে থাকা সোনা", AnimatedStickerKind.STORY_TRAGIC_END_ABANDONED_GOLD, "END", "BG_STORYBOOK_TWILIGHT_MYSTERY", listOf("মৃত্যুর কোলে", "কেউই বেঁচে রইল না", "সোনা সেখানেই পড়ে রইল", "ভোগ করতে পারল না", "ধ্বংসের কারণ", "করুণ পরিণতি", "abandoned gold")),
+        SeedSpec("sb78_moral_conscience", "Moral Lesson & Conscience", "গল্পের শিক্ষা, বিবেক ও বন্ধুত্ব", AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL, "MORL", "BG_STORYBOOK_VILLAGE_WARM", listOf("গল্পের শিক্ষা", "নৈতিক শিক্ষা", "বিবেক", "বন্ধুত্ব", "বিশ্বাস", "মনে রাখবেন", "সৎপথ", "অন্যায়ের পথ", "moral of the story")),
+        SeedSpec("sb78_birbal_wit", "Birbal & Emperor Akbar Wit", "বীরবল ও সম্রাট আকবরের বুদ্ধি", AnimatedStickerKind.STORY_WISE_COURT_JUSTICE, "BRBL", "BG_STORYBOOK_VILLAGE_WARM", listOf("বীরবল", "আকবর বীরবল", "বুদ্ধির গল্প", "দরবারের ধাঁধা", "বুদ্ধির পরীক্ষা", "birbal story")),
+        SeedSpec("sb78_gopal_bhar_humor", "Gopal Bhar & Raja Krishnachandra", "গোপাল ভাঁড় ও রাজা কৃষ্ণচন্দ্র", AnimatedStickerKind.STORY_WISE_COURT_JUSTICE, "GOPL", "BG_STORYBOOK_VILLAGE_WARM", listOf("গোপাল ভাঁড়", "রাজা কৃষ্ণচন্দ্র", "রসিকতা", "হাসির গল্প", "উপস্থিত বুদ্ধি", "gopal bhar")),
+        SeedSpec("sb78_nasiruddin_hodja", "Nasiruddin Hodja Wisdom", "মোল্লা নাসিরুদ্দিন হোজ্জার গল্প", AnimatedStickerKind.STORY_WISE_COURT_JUSTICE, "HODJ", "BG_STORYBOOK_VILLAGE_WARM", listOf("নাসিরুদ্দিন হোজ্জা", "মোল্লা নাসিরুদ্দিন", "হোজ্জার বুদ্ধি", "মজার শিক্ষা", "nasiruddin hodja")),
+        SeedSpec("sb78_honest_woodcutter", "Honest Woodcutter & Gold Axe", "সৎ কাঠুরে ও সোনার কুঠার", AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE, "AXE", "BG_STORYBOOK_FOREST_DAWN", listOf("সৎ কাঠুরে", "কাঠুরে", "সোনার কুঠার", "লোহার কুঠার", "জলপরী", "সততার পুরস্কার", "honest woodcutter")),
+        SeedSpec("sb78_shepherd_boy", "Shepherd Boy Who Cried Wolf", "মিথ্যাবাদী রাখাল বালকের গল্প", AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE, "SHP", "BG_STORYBOOK_SKY_MEADOW", listOf("রাখাল বালক", "মিথ্যাবাদী রাখাল", "বাঘ এল", "ভেড়ার পাল", "মিথ্যা বলার শাস্তি", "shepherd boy")),
+        SeedSpec("sb78_bundle_of_sticks", "Old Farmer & Bundle of Sticks", "বৃদ্ধ কৃষক ও লাঠির আঁটি ঐক্য", AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE, "UNTY", "BG_STORYBOOK_VILLAGE_WARM", listOf("বৃদ্ধ কৃষক", "লাঠির আঁটি", "একতাই বল", "তিন ছেলে", "ঐক্যের শক্তি", "bundle of sticks")),
+        SeedSpec("sb78_wise_judge_verdict", "Wise Judge & Fair Justice", "জ্ঞানী বিচারক ও ন্যায়বিচার", AnimatedStickerKind.STORY_WISE_COURT_JUSTICE, "JUDG", "BG_STORYBOOK_VILLAGE_WARM", listOf("বিচারকের রায়", "জ্ঞানী বিচারক", "ন্যায়বিচার", "আসল মা", "সত্যের জয়", "wise judge")),
+        SeedSpec("sb78_king_royal_palace", "King, Queen & Royal Palace", "রাজা, রানী ও রাজপ্রাসাদের গল্প", AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE, "KING", "BG_STORYBOOK_VILLAGE_WARM", listOf("রাজা", "রানী", "রাজপুত্র", "রাজকন্যা", "রাজপ্রাসাদ", "সিংহাসন", "বাদশাহ", "রাজ্য", "king palace")),
+        SeedSpec("sb78_arrogant_king_fall", "Pride Goes Before a Fall", "অহংকারী রাজা ও পতনের শিক্ষা", AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE, "PRID", "BG_STORYBOOK_TWILIGHT_MYSTERY", listOf("অহংকারী রাজা", "অহংকার পতনের মূল", "দম্ভ", "বিনয়ী", "গর্ব চূর্ণ", "arrogant king")),
+        SeedSpec("sb78_humble_beggar_lesson", "Humble Beggar & True Richness", "দরিদ্র ভিখারি ও সত্যিকারের ধনী", AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL, "HMBL", "BG_STORYBOOK_VILLAGE_WARM", listOf("দরিদ্র মানুষ", "ভিখারি", "মানবতা", "মনের বড়ত্ব", "দয়া", "সত্যিকারের ধনী", "humble beggar")),
+        SeedSpec("sb78_merchant_caravan", "Ancient Merchant & Caravan", "সওদাগর, বণিক ও মরু কাফেলা", AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST, "CRVN", "BG_STORYBOOK_VILLAGE_WARM", listOf("সওদাগর", "বণিক", "মরুভূমির কাফেলা", "উটের বহর", "বাণিজ্য যাত্রা", "merchant caravan")),
+        SeedSpec("sb78_miser_buried_gold", "Miser & Buried Treasure", "কৃপণ লোক ও মাটির নিচে সোনা", AnimatedStickerKind.STORY_TREASURE_GOLD_FIND, "MISR", "BG_STORYBOOK_TWILIGHT_MYSTERY", listOf("কৃপণ", "কৃপণের ধন", "মাটির নিচে সোনা", "সম্পদ জমিয়ে রাখা", "miser gold")),
+        SeedSpec("sb78_broken_promise", "Broken Promise & Trust Lost", "প্রতিশ্রুতি ভঙ্গ ও বিশ্বাস হারানো", AnimatedStickerKind.STORY_CONSPIRACY_WHISPER_PLOT, "TRST", "BG_STORYBOOK_TWILIGHT_MYSTERY", listOf("প্রতিশ্রুতি", "কথা দেওয়া", "বিশ্বাস ভঙ্গ", "ধোঁকা", "প্রতারণার ফল", "broken promise")),
+        SeedSpec("sb78_patience_reward", "Patience & Sweet Fruit", "ধৈর্যের ফল ও সুখের দিন", AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL, "PATN", "BG_STORYBOOK_SKY_MEADOW", listOf("ধৈর্যের ফল", "কঠিন সময়", "অপেক্ষা", "সাফল্যের গল্প", "মনের জোর", "patience story")),
+        SeedSpec("sb78_thief_honest_change", "Reformed Thief & Honesty", "চোরের পরিবর্তন ও সৎ জীবন", AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL, "RFM", "BG_STORYBOOK_VILLAGE_WARM", listOf("চোরের গল্প", "অনুশোচনা", "ভালো মানুষ", "সৎ পথে ফেরা", "পরিবর্তন", "reformed thief")),
+        SeedSpec("sb78_generous_traveler", "Kind Traveler & Hospitality", "দয়ালু পথিক ও অতিথি আপ্যায়ন", AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST, "HOST", "BG_STORYBOOK_VILLAGE_WARM", listOf("পথিক", "অতিথি", "আশ্রয়", "আতিথেয়তা", "উপকার", "kind traveler")),
+        SeedSpec("sb78_two_brothers_land", "Two Brothers & Family Bond", "দুই ভাই ও সম্পত্তির গল্প", AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION, "BROS", "BG_STORYBOOK_RIVER_SUNSET", listOf("দুই ভাই", "ভাইয়ের ভালোবাসা", "সম্পত্তি ভাগাভাগি", "মিলমিশ", "two brothers")),
+        SeedSpec("sb78_truth_vs_lie", "Bitter Truth vs Sweet Lie", "সত্যের শক্তি বনাম মিথ্যার পতন", AnimatedStickerKind.STORY_WISE_COURT_JUSTICE, "TRTH", "BG_STORYBOOK_SKY_MEADOW", listOf("সত্যের জয়", "মিথ্যাবাদী", "সত্য কথা", "সততা", "truth triumphs")),
+        SeedSpec("sb78_lost_diamond_ring", "Lost Ring & Honest Servant", "হারানো আংটি ও সৎ কর্মচারী", AnimatedStickerKind.STORY_TREASURE_GOLD_FIND, "RING", "BG_STORYBOOK_VILLAGE_WARM", listOf("সোনার আংটি", "হীরার আংটি", "সৎ কর্মচারী", "পুরস্কার", "lost ring")),
+        SeedSpec("sb78_mirror_of_heart", "Mirror of Truth & Character", "চরিত্রের আয়না ও আত্মশুদ্ধি", AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL, "MRRR", "BG_STORYBOOK_MAGIC_AURORA", listOf("আয়না", "নিজের দোষ", "চরিত্র", "উত্তম আচরণ", "সুন্দর মন", "mirror truth")),
+        SeedSpec("sb78_angry_boy_nails", "Boy, Fence & Nails of Anger", "রাগ নিয়ন্ত্রণ ও বেড়ার পেরেক", AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL, "ANGR", "BG_STORYBOOK_VILLAGE_WARM", listOf("রাগ", "রাগের ক্ষতি", "পেরেক", "মনের ক্ষত", "ক্ষমা চাওয়া", "anger nails fable")),
+        SeedSpec("sb78_cracked_pot_water", "Cracked Pot & Roadside Flowers", "ভাঙা কলসি ও পথের ফুল", AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE, "POT", "BG_STORYBOOK_FOREST_DAWN", listOf("ভাঙা কলসি", "পানির কলসি", "ফুল ফোটা", "নিজের মূল্য", "cracked pot story")),
+        SeedSpec("sb78_elephant_rope_mind", "Elephant & Belief Rope", "হাতি ও বিশ্বাসের দড়ি", AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE, "ROPE", "BG_STORYBOOK_SKY_MEADOW", listOf("হাতির দড়ি", "মানসিক বাধা", "আত্মবিশ্বাস", "চেষ্টা করলে সম্ভব", "elephant rope")),
+        SeedSpec("sb78_grandma_bedtime", "Grandmother's Bedtime Stories", "দাদির মুখের গল্প ও রাতের আসর", AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION, "GRND", "BG_STORYBOOK_RIVER_SUNSET", listOf("দাদির গল্প", "নানির গল্প", "ঘুমপাড়ানি গল্প", "গল্পের আসর", "ছোটবেলার গল্প", "bedtime story"))
+    )
+
+    val entries: List<StickerCatalogEntry> by lazy {
+        StickerCatalogFlat2DShared.expandSeeds("sb78", seeds, StickerCategory.STORYBOOK_2D)
+    }
+}
