@@ -394,6 +394,7 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
                         put("motionCardStyle", st.motionCardStyle.name)
                         put("showLabelOnVideo", st.showLabelOnVideo)
                         put("isNegated", st.isNegated)
+                        put("entityCount", st.entityCount)
                         put("sfxKind", st.sfxKind.name)
                         put("startMs", st.startMs)
                         put("endMs", st.endMs)
@@ -585,6 +586,7 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
                         motionCardStyle = enumOrDefault(o.optString("motionCardStyle"), MotionCardStyle.NONE),
                         showLabelOnVideo = o.optBoolean("showLabelOnVideo", true),
                         isNegated = o.optBoolean("isNegated", false),
+                        entityCount = o.optInt("entityCount", 0).coerceIn(0, 30),
                         sfxKind = enumOrDefault(o.optString("sfxKind"), AutoSfxKind.AUTO),
                         startMs = o.optLong("startMs", 0L),
                         endMs = o.optLong("endMs", 4000L),

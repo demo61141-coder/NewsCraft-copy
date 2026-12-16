@@ -186,12 +186,16 @@ object OfflineStoryboardEngine {
     )
     private val accidentCrimeSignals = listOf(
         "সড়ক দুর্ঘটনা", "দুর্ঘটনা", "দুর্ঘটনায়", "অগ্নিকাণ্ড", "ফায়ার সার্ভিস", "সংঘর্ষ", "অ্যাম্বুলেন্স", "অনিয়ম",
-        "দুর্নীতি", "ঘুষ", "সিন্ডিকেট", "গ্রেপ্তার", "ছিনতাই", "প্রতারণা", "রাস্তা অবরোধ", "মাদক", "ক্রাইম", "পুলিশ",
-        "accident", "crash", "road accident", "fire", "corruption", "bribe", "crime", "arrest", "fraud", "scam"
+        "দুর্নীতি", "ঘুষ", "সিন্ডিকেট", "গ্রেপ্তার", "গ্রেফতার", "ছিনতাই", "প্রতারণা", "রাস্তা অবরোধ", "মাদক", "ক্রাইম", "পুলিশ",
+        "অপহরণ", "অপহৃত", "জিম্মি", "শিশু নির্যাতন", "শিশু অপব্যবহার", "ডাকাতি", "ডাকাত", "খুনাখুনি", "সন্ত্রাসী কর্মকাণ্ড",
+        "ভেজাল খাদ্য", "অপব্যবহার", "ভুল চিকিৎসা", "গুলিবিদ্ধ",
+        "accident", "crash", "road accident", "fire", "corruption", "bribe", "crime", "arrest", "fraud", "scam",
+        "kidnapping", "robbery", "child abuse"
     )
     private val warConflictSignals = listOf(
         "যুদ্ধ", "যুদ্ধবিরতি", "রণাঙ্গন", "সামরিক সংঘাত", "বোমা হামলা", "গোলাবর্ষণ", "আগ্রাসন", "সেনা অভিযান",
         "আন্তর্জাতিক সংঘাত", "নিষেধাজ্ঞা", "ক্ষেপণাস্ত্র হামলা", "যুদ্ধবিমান হামলা", "সশস্ত্র সংঘাত",
+        "যৌথ বাহিনী", "কেএনএফ", "সীমান্ত বাঙ্কার", "গুলি বিনিময়",
         "war", "conflict", "ceasefire", "airstrike", "bombing", "battlefield", "invasion", "sanctions", "frontline", "artillery"
     )
     private val educationSignals = listOf(
@@ -205,7 +209,8 @@ object OfflineStoryboardEngine {
         "থানা", "ভারপ্রাপ্ত", "আতংক", "আতঙ্ক", "রহস্য", "উদঘাটন", "গ্রাম", "ফটক", "পুতুল", "আলামত",
         "বিস্ফোরণ", "বিস্ফোরক", "সামরিক কারখানা", "স্বরাষ্ট্র মন্ত্রণালয়", "জরুরি বিভাগ", "উদ্ধারকর্মী", "তল্লাশি",
         "আবাসিক এলাকা", "নাশকতা", "ক্ষতিগ্রস্ত", "নিরাপত্তা ব্যবস্থা", "জানমাল", "আন্তঃবাহিনী", "সংবাদ বিজ্ঞপ্তি",
-        "শরণার্থী", "শরণার্থীশিবির", "প্রাণ হারিয়েছেন",
+        "শরণার্থী", "শরণার্থীশিবির", "প্রাণ হারিয়েছেন", "রাঙ্গামাটি", "বিলাইছড়ি", "বান্দরবান", "রুমা",
+        "সামরিক হাসপাতাল", "সুস্থতা কামনা", "শিকড় উপড়ে", "কোনো আপস হবে না",
         "documentary", "archive", "border", "investigation", "verdict", "geopolitics", "chronicle", "tragedy", "explosion", "rescue",
         "refugee", "casualty"
     )
@@ -530,6 +535,112 @@ object OfflineStoryboardEngine {
         val m = dynamicMetricRegex.find(text)?.value?.trim()
         if (m != null && m.any { it.isDigit() || it in '০'..'৯' }) return m.take(20)
         return extractBengaliWordNumber(text)
+    }
+
+    private val bnEntityNumberWords: List<Pair<String, Int>> by lazy {
+        listOf(
+            "একজন" to 1, "একমাত্র" to 1, "একটি" to 1, "একটা" to 1,
+            "দুজন" to 2, "দুজনে" to 2, "দুইজন" to 2, "দুটি" to 2, "দুটো" to 2,
+            "তিনজন" to 3, "তিনটি" to 3,
+            "চারজন" to 4, "চারটি" to 4,
+            "পাঁচজন" to 5, "পাঁচটি" to 5,
+            "ছয়জন" to 6, "ছয়জন" to 6, "ছয়টি" to 6,
+            "সাতজন" to 7, "সাতটি" to 7,
+            "আটজন" to 8, "আটটি" to 8,
+            "নয়জন" to 9, "নয়জন" to 9, "নয়টি" to 9,
+            "দশজন" to 10, "দশটি" to 10,
+            "এগারোজন" to 11, "বারোজন" to 12, "তেরোজন" to 13, "চৌদ্দজন" to 14,
+            "পনেরোজন" to 15, "ষোলোজন" to 16, "সতেরোজন" to 17, "আঠারোজন" to 18,
+            "উনিশজন" to 19, "বিশজন" to 20, "কুড়িজন" to 20
+        ).map { (k, v) -> foldBnText(k) to v }
+    }
+
+    private val bnCountContextUnits: Set<String> by lazy {
+        listOf(
+            "জন", "সদস্য", "সদস্যের", "টি", "টা", "জঙ্গি", "আসামি", "সৈন্য", "সেনা", "সেনাসদস্য",
+            "বিজিবি", "পুলিশ", "র‍্যাব", "শিশু", "নারী", "পুরুষ", "ভুক্তভোগী", "ডাকাত",
+            "সন্ত্রাসী", "চোর", "আহত", "নিহত", "আটক", "গ্রেপ্তার", "গ্রেফতার", "নিখোঁজ",
+            "পিন", "মানুষ", "নেতা", "যুবক", "ব্যক্তি", "রোগী", "অপহৃত", "জিম্মি",
+            "member", "members", "people", "suspect", "suspects", "person", "persons", "soldier", "soldiers", "pin", "pins"
+        ).map { foldBnText(it) }.toSet()
+    }
+
+    /**
+     * Extracts exact spoken count (`1..20`) so `একজন`/`১` draws 1 figure, `৫ সদস্য` draws 5,
+     * `দশজন`/`১০` draws 10, etc. Ignores 4-digit years and emergency codes like 999.
+     */
+    internal fun extractEntityCountForBeat(text: String): Int {
+        if (text.isBlank()) return 0
+        val folded = foldBnText(text)
+        val asciiDigits = buildString(folded.length) {
+            for (ch in folded) {
+                when (ch) {
+                    in '০'..'৯' -> append(('0'.code + (ch.code - '০'.code)).toChar())
+                    else -> append(ch)
+                }
+            }
+        }
+        val tokens = asciiDigits.split(Regex("""[\s,।.!?;:'"()\[\]{}\-–—/]+""")).filter { it.isNotBlank() }
+
+        // 1. Check explicit numeric digits paired with people/pin/unit context
+        for (i in tokens.indices) {
+            val tok = tokens[i]
+            val attachedMatch = Regex("""^(\d{1,2})([a-z\u0980-\u09FF]+)?$""").find(tok)
+            if (attachedMatch != null) {
+                val n = attachedMatch.groupValues[1].toIntOrNull() ?: 0
+                val attachedUnit = attachedMatch.groupValues[2]
+                if (n in 1..20) {
+                    val nextTok = tokens.getOrNull(i + 1).orEmpty()
+                    val prevTok = tokens.getOrNull(i - 1).orEmpty()
+                    val hasUnitContext = (attachedUnit.isNotBlank() && bnCountContextUnits.any { attachedUnit.startsWith(it) }) ||
+                        bnCountContextUnits.any { nextTok.startsWith(it) || prevTok == it }
+                    if (hasUnitContext) return n
+                }
+            }
+        }
+
+        // 2. Check attached Bengali count words like "একজন", "পাঁচজন", "দশজন"
+        for (tok in tokens) {
+            for ((kw, value) in bnEntityNumberWords) {
+                if (tok == kw || tok.startsWith(kw)) return value
+            }
+        }
+
+        // 3. Check separated Bengali number word + unit word (e.g., "পাঁচ সদস্য", "দশ জন", "দুই শিশু")
+        for (i in tokens.indices) {
+            val wordVal = bnUnitWordValues[tokens[i]]?.toInt()
+            if (wordVal != null && wordVal in 1..20) {
+                val nextTok = tokens.getOrNull(i + 1).orEmpty()
+                val prevTok = tokens.getOrNull(i - 1).orEmpty()
+                if (bnCountContextUnits.any { nextTok.startsWith(it) || prevTok == it }) {
+                    return wordVal
+                }
+            }
+        }
+        return 0
+    }
+
+    internal fun toBnNum(n: Int): String {
+        val s = n.toString()
+        val sb = StringBuilder(s.length)
+        for (ch in s) {
+            sb.append(
+                when (ch) {
+                    '0' -> '০'
+                    '1' -> '১'
+                    '2' -> '২'
+                    '3' -> '৩'
+                    '4' -> '৪'
+                    '5' -> '৫'
+                    '6' -> '৬'
+                    '7' -> '৭'
+                    '8' -> '৮'
+                    '9' -> '৯'
+                    else -> ch
+                }
+            )
+        }
+        return sb.toString()
     }
 
     fun detectContentStyle(text: String): AutoContentStyle {
@@ -933,6 +1044,98 @@ object OfflineStoryboardEngine {
         if (isAdventureCampBeat) seedStoryKind(AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP)
         if (isWiseWitBeat) seedStoryKind(AnimatedStickerKind.STORY_WISE_COURT_JUSTICE)
 
+        // Tactical Fact-News 2D Scenario Detection (Reference Video Style + All Requested News Domains)
+        val beatEntityCount = extractEntityCountForBeat(text)
+        val hasBunkerClashSignal = !effectiveStoryMode &&
+            listOf("বিজিবি", "সেনাবাহিনী", "যৌথ বাহিনী", "সীমান্ত বাঙ্কার", "সীমান্তে", "কেএনএফ", "bgb", "bunker").any {
+                combinedContextLower.contains(foldBnText(it))
+            } &&
+            listOf("গোলাগুলি", "গুলি বিনিময়", "বাঙ্কার", "কেএনএফ", "অভিযান", "সংঘর্ষ", "হামলা", "মর্টার").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasLineupCountSignal = !effectiveStoryMode && beatEntityCount in 1..20 &&
+            (listOf("সদস্য", "আটক", "গ্রেপ্তার", "গ্রেফতার", "আসামি", "জঙ্গি", "ভুক্তভোগী", "ডাকাত", "সন্ত্রাসী", "অপহৃত", "জিম্মি").any {
+                combinedContextLower.contains(foldBnText(it))
+            } || (listOf("জন", "মানুষ", "নিখোঁজ", "আহত").any { combinedContextLower.contains(foldBnText(it)) } &&
+                listOf("নিহত", "মারা", "মৃত্যু", "প্রাণহানি", "শহীদ").none { combinedContextLower.contains(foldBnText(it)) }))
+        val hasWoundedTargetSignal = !effectiveStoryMode &&
+            listOf("গুলিবিদ্ধ", "ল্যান্স নায়েক", "কাঁধে গুলি", "আহত বিজিবি", "আহত সেনা", "wounded soldier", "gunshot target").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasMapAttackSignal = !effectiveStoryMode &&
+            (listOf("রাঙ্গামাটি", "বিলাইছড়ি", "বান্দরবান", "রুমা", "থানচি", "হাতিছড়া", "মিয়ানমার সীমান্ত", "হামলার পথ", "তুমব্রু", "টেকনাফ").any {
+                combinedContextLower.contains(foldBnText(it))
+            } || (listOf("ম্যাপ", "মানচিত্র", "করিডোর").any { combinedContextLower.contains(foldBnText(it)) } &&
+                listOf("হামলা", "আক্রমণ", "পাল্টা অভিযান", "ক্ষেপণাস্ত্র", "অনুপ্রবেশ").any {
+                    combinedContextLower.contains(foldBnText(it))
+                })) && !combinedContextLower.contains(foldBnText("হেলিকপ্টার"))
+        val hasHeliMedevacSignal = !effectiveStoryMode &&
+            (combinedContextLower.contains(foldBnText("সামরিক হাসপাতাল")) ||
+                combinedContextLower.contains(foldBnText("এয়ার অ্যাম্বুলেন্স")) ||
+                (combinedContextLower.contains(foldBnText("হেলিকপ্টার")) &&
+                    listOf("হাসপাতাল", "উদ্ধার", "স্থানান্তর", "চিকিৎসা", "চট্টগ্রাম", "সিএমএইচ").any {
+                        combinedContextLower.contains(foldBnText(it))
+                    }))
+        val hasRadarPinSignal = !effectiveStoryMode &&
+            listOf("পাহাড়ি আস্তানা", "অবস্থান শনাক্ত", "আস্তানায় অভিযান", "নম্বরযুক্ত পিন", "ক্রাইম স্পট", "একাধিক স্থানে অভিযান", "রাডার পিন").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasNightDroneSignal = !effectiveStoryMode &&
+            listOf("ওয়াচটাওয়ার", "সার্চলাইট", "নজরদারি ড্রোন", "রাতের টহল", "চেকপোস্ট", "যৌথ বাহিনী টহল", "সাঁড়াশি অভিযান").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasNoCompromiseSignal = !effectiveStoryMode &&
+            listOf("এক ইঞ্চি মাটি", "কোনো আপস হবে না", "আপস নয়", "আপসহীন", "সার্বভৌমত্ব রক্ষা", "এক ইঞ্চি জমি").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasUprootSignal = !effectiveStoryMode &&
+            listOf("শিকড় উপড়ে", "মূলোৎপাটন", "জঙ্গিবাদ নির্মূল", "দুর্নীতির শিকড়", "অপরাধের শিকড়", "সন্ত্রাসের মূল").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasHospitalEcgSignal = !effectiveStoryMode &&
+            (listOf("সুস্থতা কামনা", "দ্রুত সুস্থতা", "ইসিজি", "হৃদস্পন্দন", "আইসিইউ", "চিকিৎসাধীন").any {
+                combinedContextLower.contains(foldBnText(it))
+            } || (combinedContextLower.contains(foldBnText("হাসপাতালে ভর্তি")) &&
+                !combinedContextLower.contains(foldBnText("অনেক মানুষ আহত"))))
+        val hasKidnapSignal = !effectiveStoryMode &&
+            listOf("অপহরণ", "অপহৃত", "কিডন্যাপ", "মুক্তিপণ", "জিম্মি উদ্ধার", "গুম", "kidnapping", "hostage").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasChildAbuseSignal = !effectiveStoryMode &&
+            listOf("শিশু নির্যাতন", "শিশু অপব্যবহার", "শিশু শ্রম", "শিশু পাচার", "শিশু সুরক্ষা", "হেল্পলাইন ১০৯৮", "child abuse", "child protection").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasFoodInspectionSignal = !effectiveStoryMode &&
+            (listOf("ভেজাল খাদ্য", "খাদ্যে ভেজাল", "খাদ্য সংকট", "খাদ্য বিতরণ", "খাদ্য নিরাপত্তা", "খাদ্যপণ্য", "খাদ্যগুদাম", "নিরাপদ খাদ্য", "food crisis", "food adulteration").any {
+                combinedContextLower.contains(foldBnText(it))
+            } || (combinedContextLower.contains(foldBnText("খাদ্য")) &&
+                listOf("সংকট", "দাম", "মজুত", "বিতরণ", "রেশন", "তদারকি", "অভিযান", "সিন্ডিকেট").any {
+                    combinedContextLower.contains(foldBnText(it))
+                }))
+        val hasRobberyTerrorCrimeSignal = !effectiveStoryMode &&
+            listOf("ডাকাতি", "ডাকাত দল", "সন্ত্রাসী কর্মকাণ্ড", "খুনাখুনি", "হত্যাকাণ্ড", "ক্ষমতার অপব্যবহার", "অপব্যবহার", "ভুল তদন্ত", "ভুল চিকিৎসা", "robbery").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+
+        fun seedNewsKind(kind: AnimatedStickerKind, baseScore: Int = 12) {
+            val catEntry = StickerCatalogRegistry.defaultForKind(kind)
+            hitScores[catEntry] = maxOf(hitScores[catEntry] ?: 0, baseScore)
+        }
+        if (hasBunkerClashSignal) seedNewsKind(AnimatedStickerKind.NEWS_BORDER_CLASH_BUNKER, 14)
+        if (hasLineupCountSignal) seedNewsKind(AnimatedStickerKind.NEWS_NUMBERED_SUSPECT_LINEUP, 14)
+        if (hasWoundedTargetSignal) seedNewsKind(AnimatedStickerKind.NEWS_WOUNDED_TARGET_HUD, 16)
+        if (hasMapAttackSignal) seedNewsKind(AnimatedStickerKind.NEWS_MAP_ATTACK_ROUTE, 14)
+        if (hasHeliMedevacSignal) seedNewsKind(AnimatedStickerKind.NEWS_MAP_HELI_EVAC, 16)
+        if (hasRadarPinSignal) seedNewsKind(AnimatedStickerKind.NEWS_RADAR_PIN_CLUSTER, 14)
+        if (hasNightDroneSignal) seedNewsKind(AnimatedStickerKind.NEWS_NIGHT_DRONE_SEARCHLIGHT, 14)
+        if (hasNoCompromiseSignal) seedNewsKind(AnimatedStickerKind.NEWS_MAP_RULER_NO_COMPROMISE, 16)
+        if (hasUprootSignal) seedNewsKind(AnimatedStickerKind.NEWS_UNDERGROUND_ROOT_UPROOT, 16)
+        if (hasHospitalEcgSignal) seedNewsKind(AnimatedStickerKind.NEWS_HOSPITAL_ECG_RECOVERY, 16)
+        if (hasKidnapSignal) seedNewsKind(AnimatedStickerKind.NEWS_KIDNAPPING_RESCUE_ALERT, 16)
+        if (hasChildAbuseSignal) seedNewsKind(AnimatedStickerKind.NEWS_CHILD_PROTECTION_ABUSE, 16)
+        if (hasFoodInspectionSignal) seedNewsKind(AnimatedStickerKind.NEWS_FOOD_CRISIS_INSPECTION, 15)
+        if (hasRobberyTerrorCrimeSignal) seedNewsKind(AnimatedStickerKind.NEWS_ROBBERY_TERROR_CRIME, 12)
+
         if (hitScores.isEmpty()) return emptyList()
 
         // Award strong phrase-match bonus to multi-word keywords (e.g., "বাংলাদেশ বিমান বাহিনী", "অজ্ঞাত উড়ন্ত বস্তু")
@@ -1281,6 +1484,21 @@ object OfflineStoryboardEngine {
                 if (isFarmHarvestBeat && entry.baseKind == AnimatedStickerKind.STORY_FARM_HARVEST_SEASON) adjusted += 46
                 if (isAdventureCampBeat && entry.baseKind == AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP) adjusted += 46
                 if (isWiseWitBeat && entry.baseKind == AnimatedStickerKind.STORY_WISE_COURT_JUSTICE) adjusted += 48
+
+                if (hasBunkerClashSignal && entry.baseKind == AnimatedStickerKind.NEWS_BORDER_CLASH_BUNKER) adjusted += 24
+                if (hasLineupCountSignal && entry.baseKind == AnimatedStickerKind.NEWS_NUMBERED_SUSPECT_LINEUP) adjusted += 28
+                if (hasWoundedTargetSignal && entry.baseKind == AnimatedStickerKind.NEWS_WOUNDED_TARGET_HUD) adjusted += 34
+                if (hasMapAttackSignal && entry.baseKind == AnimatedStickerKind.NEWS_MAP_ATTACK_ROUTE) adjusted += 16
+                if (hasHeliMedevacSignal && entry.baseKind == AnimatedStickerKind.NEWS_MAP_HELI_EVAC) adjusted += 36
+                if (hasRadarPinSignal && entry.baseKind == AnimatedStickerKind.NEWS_RADAR_PIN_CLUSTER) adjusted += 30
+                if (hasNightDroneSignal && entry.baseKind == AnimatedStickerKind.NEWS_NIGHT_DRONE_SEARCHLIGHT) adjusted += 28
+                if (hasNoCompromiseSignal && entry.baseKind == AnimatedStickerKind.NEWS_MAP_RULER_NO_COMPROMISE) adjusted += 36
+                if (hasUprootSignal && entry.baseKind == AnimatedStickerKind.NEWS_UNDERGROUND_ROOT_UPROOT) adjusted += 36
+                if (hasHospitalEcgSignal && entry.baseKind == AnimatedStickerKind.NEWS_HOSPITAL_ECG_RECOVERY) adjusted += 34
+                if (hasKidnapSignal && entry.baseKind == AnimatedStickerKind.NEWS_KIDNAPPING_RESCUE_ALERT) adjusted += 36
+                if (hasChildAbuseSignal && entry.baseKind == AnimatedStickerKind.NEWS_CHILD_PROTECTION_ABUSE) adjusted += 38
+                if (hasFoodInspectionSignal && entry.baseKind == AnimatedStickerKind.NEWS_FOOD_CRISIS_INSPECTION) adjusted += 32
+                if (hasRobberyTerrorCrimeSignal && entry.baseKind == AnimatedStickerKind.NEWS_ROBBERY_TERROR_CRIME) adjusted += 18
 
                 if (entry.id in recentIds) adjusted -= 60
                 if (entry.baseKind == lastPrimaryKind) {
@@ -1872,6 +2090,10 @@ object OfflineStoryboardEngine {
             "BG_STORY_DIGITAL_FRAUD_LAB"
         )
         val documentaryBgPool = storyDioramaPool + listOf(
+            "BG_NEWS_TAC_NIGHT_WATCH",
+            "BG_NEWS_TAC_CRIMSON_SPOTLIGHT",
+            "BG_NEWS_TAC_BD_MAP_DARK",
+            "BG_NEWS_TAC_HOSPITAL_PULSE",
             "BG_DOC_ARCHIVE_SEPIA",
             "BG_DOC_ARCHIVE_ROYAL",
             "BG_CINEMA_NOIR_SPOTLIGHT",
@@ -2349,7 +2571,11 @@ object OfflineStoryboardEngine {
                 StickerMotion.GLIDE_RISE
             )
             val isNonStickerTextMode = visualMode != AutoVisualMode.STICKER_TEXT
+            val beatEntityCount = extractEntityCountForBeat(beat.text).let {
+                if (it > 0) it else extractEntityCountForBeat(beat.parentCueText)
+            }
             val dynamicMetric = beatProfile.metric ?: parentProfile.metric
+                ?: if (beatEntityCount > 0) "${toBnNum(beatEntityCount)} জন" else null
             val subtextTag = if (isNonStickerTextMode) {
                 ""
             } else {
@@ -2523,6 +2749,7 @@ object OfflineStoryboardEngine {
                             cardSubtext = if (isCardSlot && !isNonStickerTextMode) subtextTag else "",
                             motionCardStyle = if (isCardSlot) cardStyle else MotionCardStyle.NONE,
                             isNegated = beatNegated && isCardSlot,
+                            entityCount = beatEntityCount,
                             sfxKind = if (isCardSlot) inferBeatSfxKind(resolvedKind, beatNegated, idx == 0, beat.text) else AutoSfxKind.NONE,
                             startMs = visualStartMs,
                             endMs = beat.endMs,
@@ -2648,6 +2875,7 @@ object OfflineStoryboardEngine {
                         cardSubtext = if (isNonStickerTextMode) "" else subtextTag,
                         motionCardStyle = cardStyle,
                         isNegated = beatNegated,
+                        entityCount = beatEntityCount,
                         sfxKind = inferBeatSfxKind(fallbackKind, beatNegated, idx == 0, beat.text),
                         startMs = visualStartMs,
                         endMs = beat.endMs,
@@ -3284,8 +3512,14 @@ object OfflineStoryboardEngine {
                 "BG_STORY_SCHEMATIC_MAP"
             listOf("বাসিন্দা", "নাগরিক", "ফোরাম", "জনতা", "উদঘাটন", "প্রতিবাদ", "crowd", "forum", "resident").any { combined.contains(it) } ->
                 "BG_STORY_CROWD_INQUIRY"
-            listOf("খতিয়ে", "জড়িত", "পেছনে কারা", "তদন্ত", "অনুসন্ধান", "রহস্যজনক", "searchlight", "investigat").any { combined.contains(it) } ->
-                "BG_STORY_NIGHT_SEARCHLIGHT"
+            listOf("খতিয়ে", "জড়িত", "পেছনে কারা", "তদন্ত", "অনুসন্ধান", "রহস্যজনক", "সার্চলাইট", "ওয়াচটাওয়ার", "ড্রোন", "searchlight", "investigat").any { combined.contains(it) } ->
+                "BG_NEWS_TAC_NIGHT_WATCH"
+            listOf("হাসপাতাল", "ইসিজি", "সুস্থতা", "আইসিইউ", "চিকিৎসাধীন", "রোগী", "hospital", "ecg", "recovery").any { combined.contains(it) } ->
+                "BG_NEWS_TAC_HOSPITAL_PULSE"
+            listOf("আটক", "গ্রেপ্তার", "আসামি", "জঙ্গি", "শিকড় উপড়ে", "গুলিবিদ্ধ", "ডাকাতি", "সন্ত্রাসী", "খুনাখুনি", "অপহরণ").any { combined.contains(it) } ->
+                "BG_NEWS_TAC_CRIMSON_SPOTLIGHT"
+            listOf("মানচিত্র", "ম্যাপ", "রাঙ্গামাটি", "বিলাইছড়ি", "বান্দরবান", "সীমান্ত", "এক ইঞ্চি মাটি", "রাডার").any { combined.contains(it) } ->
+                "BG_NEWS_TAC_BD_MAP_DARK"
             listOf("সকাল", "সকালে", "রোববার", "ভোর", "morning", "sunrise", "witness").any { combined.contains(it) } ->
                 "BG_STORY_VILLAGE_MORNING"
             else -> "BG_STORY_VILLAGE_DUSK"
@@ -3721,6 +3955,26 @@ object OfflineStoryboardEngine {
 
             AnimatedStickerKind.VECTOR_MORPH_SHAPE,
             AnimatedStickerKind.PEN_MOTION_PATH -> AutoSfxKind.VIRAL_RISER
+
+            AnimatedStickerKind.NEWS_BORDER_CLASH_BUNKER,
+            AnimatedStickerKind.NEWS_KIDNAPPING_RESCUE_ALERT,
+            AnimatedStickerKind.NEWS_ROBBERY_TERROR_CRIME -> AutoSfxKind.TENSION_PULSE
+
+            AnimatedStickerKind.NEWS_MAP_ATTACK_ROUTE,
+            AnimatedStickerKind.NEWS_RADAR_PIN_CLUSTER -> AutoSfxKind.RADAR_PING
+
+            AnimatedStickerKind.NEWS_MAP_HELI_EVAC,
+            AnimatedStickerKind.NEWS_NIGHT_DRONE_SEARCHLIGHT -> AutoSfxKind.WHOOSH_SWIPE
+
+            AnimatedStickerKind.NEWS_MAP_RULER_NO_COMPROMISE,
+            AnimatedStickerKind.NEWS_UNDERGROUND_ROOT_UPROOT -> AutoSfxKind.IMPACT_BOOM
+
+            AnimatedStickerKind.NEWS_NUMBERED_SUSPECT_LINEUP,
+            AnimatedStickerKind.NEWS_HOSPITAL_ECG_RECOVERY,
+            AnimatedStickerKind.NEWS_FOOD_CRISIS_INSPECTION -> AutoSfxKind.DATA_TICK
+
+            AnimatedStickerKind.NEWS_CHILD_PROTECTION_ABUSE,
+            AnimatedStickerKind.NEWS_WOUNDED_TARGET_HUD -> AutoSfxKind.ALERT_BUZZ
 
             else -> AutoSfxKind.POP_BUBBLE
         }

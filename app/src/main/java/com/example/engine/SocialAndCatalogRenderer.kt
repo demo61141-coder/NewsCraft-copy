@@ -65,6 +65,9 @@ object SocialAndCatalogRenderer {
         if (StoryFableDioramaShapes.drawStorybookBackdrop(canvas, w, h, themeId, progress, localMs, alpha)) {
             return true
         }
+        if (FactNewsDioramaShapes.drawFactNewsBackdrop(canvas, w, h, themeId, progress, localMs, alpha)) {
+            return true
+        }
         val t = localMs / 1000f
         val minDim = minOf(w, h).toFloat()
 
@@ -695,7 +698,8 @@ object SocialAndCatalogRenderer {
         t: Float,
         alpha: Int,
         labelText: String,
-        typeface: Typeface?
+        typeface: Typeface?,
+        entityCount: Int = 0
     ) {
         when (entry.badgeStyle) {
             StickerBadgeStyle.SOCIAL_BRAND -> drawSocialBrandSticker(canvas, entry, r, t, alpha, typeface)
@@ -708,7 +712,8 @@ object SocialAndCatalogRenderer {
                     t = t,
                     alpha = alpha,
                     labelText = labelText,
-                    typeface = typeface
+                    typeface = typeface,
+                    entityCount = entityCount
                 )
             }
             StickerBadgeStyle.HUD_EMBLEM -> {
@@ -727,7 +732,8 @@ object SocialAndCatalogRenderer {
                     t = t,
                     alpha = alpha,
                     labelText = labelText,
-                    typeface = typeface
+                    typeface = typeface,
+                    entityCount = entityCount
                 )
                 canvas.restore()
             }

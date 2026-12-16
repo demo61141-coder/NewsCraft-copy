@@ -862,6 +862,22 @@ enum class AnimatedStickerKind(
     STORY_ADVENTURE_MOUNTAIN_CAMP("Mountain Quest & Campfire", "পাহাড় অভিযান, গুহা ও ক্যাম্পফায়ার", StickerCategory.STORYBOOK_2D, StickerMotion.BOUNCE, listOf("mountain adventure", "campfire tale", "cave exploration", "পাহাড় অভিযান", "রোমাঞ্চকর অভিযান", "গুহার রহস্য", "ক্যাম্পফায়ার", "পর্বতারোহণ", "ট্রেকিং গল্প", "দুঃসাহসিক যাত্রা", "মরুভূমির অভিযান")),
     STORY_WISE_COURT_JUSTICE("Wise Judge, Birbal & Wit Tale", "বুদ্ধির গল্প, বীরবল ও গোপাল ভাঁড়", StickerCategory.STORYBOOK_2D, StickerMotion.POP_SPRING, listOf("wise judge", "birbal gopal bhar", "clever riddle", "বুদ্ধির গল্প", "গোপাল ভাঁড়", "বীরবল", "নাসিরুদ্দিন হোজ্জা", "বিচারকের রায়", "বুদ্ধিমান ছেলে", "ধাঁধার সমাধান", "পণ্ডিত ও মূর্খ")),
 
+    // 14 Fact-News Tactical 2D Animated Dioramas (Reference Video Style: Dynamic Counts 1..20, Border, Crime, Kidnap, Child Protection, Food, Hospital ECG, Politics)
+    NEWS_BORDER_CLASH_BUNKER("Border Bunker & Forces Clash", "সীমান্ত বাঙ্কার, সেনা-বিজিবি ও গোলাগুলি", StickerCategory.MILITARY_BORDER, StickerMotion.SHAKE, listOf("border clash", "bgb army bunker", "knf firing", "সীমান্ত বাঙ্কার", "বিজিবি ও সেনাবাহিনী", "সেনাবাহিনী অভিযান", "কেএনএফ", "পাহাড়ি সন্ত্রাসী", "গুলি বিনিময়", "যৌথ বাহিনী")),
+    NEWS_NUMBERED_SUSPECT_LINEUP("Numbered Suspect & Force Lineup", "সংখ্যাভিত্তিক আটক, সদস্য ও আসামি সারি", StickerCategory.CRIME_CONFLICT, StickerMotion.POP_SPRING, listOf("suspect lineup", "arrested group", "numbered count", "আটক সদস্য", "গ্রেপ্তার আসামি", "জঙ্গি আটক", "হাতকড়া", "জন সদস্য", "একজন দশজন", "স্পটলাইট আসামি")),
+    NEWS_WOUNDED_TARGET_HUD("Wounded Soldier & Target HUD", "গুলিবিদ্ধ ও আহত সদস্য টার্গেট দৃশ্য", StickerCategory.HEALTH_RESCUE, StickerMotion.PULSE, listOf("wounded hud", "gunshot target", "injured soldier", "গুলিবিদ্ধ", "আহত সদস্য", "ল্যান্স নায়েক", "কাঁধে গুলি", "আহত সৈন্য", "গুলি লেগেছে")),
+    NEWS_MAP_ATTACK_ROUTE("Tactical Border Map & Attack Arc", "মানচিত্র, লাল সীমান্ত ও হামলার রুট", StickerCategory.MILITARY_BORDER, StickerMotion.PULSE, listOf("tactical border map", "attack route", "rangamati bandarban map", "মানচিত্র রুট", "রাঙ্গামাটি", "বান্দরবান", "বিলাইছড়ি", "হামলার পথ", "লাল সীমান্ত", "মিয়ানমার সীমান্ত")),
+    NEWS_MAP_HELI_EVAC("Medical Helicopter Map Evac", "মানচিত্র ও হেলিকপ্টারে জরুরি উদ্ধার", StickerCategory.HEALTH_RESCUE, StickerMotion.FLY_ACROSS, listOf("heli medevac", "air evacuation map", "সামরিক হাসপাতাল", "হেলিকপ্টার উদ্ধার", "চট্টগ্রাম হাসপাতাল", "আকাশপথে স্থানান্তর", "জরুরি হেলিকপ্টার")),
+    NEWS_RADAR_PIN_CLUSTER("Radar Sweep & Numbered Pins", "রাডার স্ক্যান ও নম্বরযুক্ত অবস্থান পিন", StickerCategory.MILITARY_BORDER, StickerMotion.SPIN_ORBIT, listOf("radar pins", "numbered hotspots", "রাডার পিন", "অবস্থান শনাক্ত", "আটক অভিযান", "অঞ্চল পিন", "পাহাড়ি আস্তানা")),
+    NEWS_NIGHT_DRONE_SEARCHLIGHT("Night Watchtower, Drone & Patrol", "রাতের সার্চলাইট, ড্রোন ও যৌথ টহল", StickerCategory.MILITARY_BORDER, StickerMotion.FLOAT, listOf("night drone searchlight", "watchtower patrol", "রাতের টহল", "সার্চলাইট", "নজরদারি ড্রোন", "যৌথ বাহিনী টহল", "চেকপোস্ট")),
+    NEWS_MAP_RULER_NO_COMPROMISE("BD Sovereignty & No Compromise", "এক ইঞ্চি মাটি ও কোনো আপস নয়", StickerCategory.GOV_CARD, StickerMotion.ZOOM_SLAM, listOf("no compromise", "one inch land", "বাংলাদেশ মানচিত্র", "এক ইঞ্চি মাটি", "কোনো আপস হবে না", "সার্বভৌমত্ব রক্ষা", "আপসহীন অবস্থান")),
+    NEWS_UNDERGROUND_ROOT_UPROOT("Uprooting Terror & Corruption Roots", "অন্ধকার শিকড় ও সন্ত্রাস উপড়ে ফেলা", StickerCategory.CRIME_CONFLICT, StickerMotion.SHAKE, listOf("uproot terror", "underground roots", "শিকড় উপড়ে ফেলা", "জঙ্গিবাদ নির্মূল", "সন্ত্রাসের শিকড়", "অপরাধের মূল", "নির্মূল অভিযান")),
+    NEWS_HOSPITAL_ECG_RECOVERY("Night Hospital & Green ECG Pulse", "হাসপাতাল, হৃদস্পন্দন ও সুস্থতা কামনা", StickerCategory.HEALTH_RESCUE, StickerMotion.HEARTBEAT_DOUBLE, listOf("hospital ecg", "heartbeat monitor", "সুস্থতা কামনা", "ইসিজি হার্টবিট", "চিকিৎসাধীন", "জরুরি ওয়ার্ড", "হাসপাতালে ভর্তি")),
+    NEWS_KIDNAPPING_RESCUE_ALERT("Kidnapping Alert & Search Rescue", "অপহরণ সতর্কতা ও জিম্মি উদ্ধার অভিযান", StickerCategory.CRIME_CONFLICT, StickerMotion.SHAKE, listOf("kidnapping rescue", "hostage alert", "অপহরণ", "অপহৃত", "মুক্তিপণ", "জিম্মি উদ্ধার", "নিখোঁজ সন্ধান", "গুম ও অপহরণ")),
+    NEWS_CHILD_PROTECTION_ABUSE("Child Protection & Abuse Shield", "শিশু নির্যাতন প্রতিরোধ ও সুরক্ষা বর্ম", StickerCategory.FAMILY_LIFE, StickerMotion.PULSE, listOf("child protection", "child abuse shield", "শিশু নির্যাতন", "শিশু অপব্যবহার", "শিশু শ্রম", "শিশু সুরক্ষা", "হেল্পলাইন ১০৯৮", "অসহায় শিশু")),
+    NEWS_FOOD_CRISIS_INSPECTION("Food Crisis, Ration & Adulteration Check", "খাদ্য সংকট, ভেজাল অভিযান ও বাজার তদারকি", StickerCategory.BUSINESS_CORP, StickerMotion.BOUNCE, listOf("food crisis inspection", "food adulteration", "খাদ্য", "খাদ্য সংকট", "ভেজাল খাদ্য", "রেশন বিতরণ", "বাজার তদারকি", "চাল ডাল মজুত", "নিরাপদ খাদ্য")),
+    NEWS_ROBBERY_TERROR_CRIME("Robbery, Terror & Homicide Investigation", "ডাকাতি, সন্ত্রাস, খুনাখুনি ও অপরাধ তদন্ত", StickerCategory.CRIME_CONFLICT, StickerMotion.SHAKE, listOf("robbery terror crime", "homicide investigation", "ডাকাত", "ডাকাতি", "সন্ত্রাসী কর্মকাণ্ড", "খুনাখুনি", "মারামারি", "অপব্যবহার", "ভুল তদন্ত", "অপরাধ দমন")),
+
     VECTOR_MORPH_SHAPE("2D Vector Morph", "ভেক্টর মর্ফ শেপ", StickerCategory.ADVANCED_2D, StickerMotion.PULSE, listOf("morph", "shape morph", "vector morph", "pen shape", "মর্ফ", "শেপ অ্যানিমেশন")),
     PEN_MOTION_PATH("Pen Curve Path", "পেন কার্ভ পাথ", StickerCategory.DOODLE_VFX, StickerMotion.FLOAT, listOf("pen tool", "bezier", "curve path", "পেন টুল", "কার্ভ পাথ")),
     DYNAMIC_KEYWORD_CARD("Keyword Badge", "র‍্যান্ডম কিওয়ার্ড কার্ড", StickerCategory.ALERT_SOCIAL, StickerMotion.PULSE, emptyList())
@@ -880,6 +896,7 @@ data class AnimatedStickerItem(
     val motionCardStyle: MotionCardStyle = MotionCardStyle.NONE,
     val showLabelOnVideo: Boolean = true,
     val isNegated: Boolean = false,
+    val entityCount: Int = 0,
     val sfxKind: AutoSfxKind = AutoSfxKind.AUTO,
     val startMs: Long = 0L,
     val endMs: Long = 4000L,

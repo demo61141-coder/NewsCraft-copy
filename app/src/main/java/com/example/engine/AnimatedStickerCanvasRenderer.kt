@@ -229,7 +229,8 @@ object AnimatedStickerCanvasRenderer {
         applyMotion: Boolean = true,
         labelText: String = kind.bnTitle,
         typeface: Typeface? = null,
-        catalogId: String = ""
+        catalogId: String = "",
+        entityCount: Int = 0
     ) {
         val t = (timeMs % 60_000L) / 1000f
         var offX = 0f
@@ -330,10 +331,11 @@ object AnimatedStickerCanvasRenderer {
                 t = t,
                 alpha = alpha,
                 labelText = labelText,
-                typeface = typeface
+                typeface = typeface,
+                entityCount = entityCount
             )
         } else {
-            drawStickerCoreOnly(canvas, kind, r, t, alpha, labelText, typeface)
+            drawStickerCoreOnly(canvas, kind, r, t, alpha, labelText, typeface, entityCount)
         }
 
         canvas.restore()
@@ -346,7 +348,8 @@ object AnimatedStickerCanvasRenderer {
         t: Float,
         alpha: Int,
         labelText: String = kind.bnTitle,
-        typeface: Typeface? = null
+        typeface: Typeface? = null,
+        entityCount: Int = 0
     ) {
         when (kind) {
             AnimatedStickerKind.EXPLOSION -> drawExplosion(canvas, r, t, alpha)
@@ -573,7 +576,8 @@ object AnimatedStickerCanvasRenderer {
             )
             AnimatedStickerKind.PEN_MOTION_PATH -> drawPenMotionBadge(canvas, r, t, alpha)
             else -> {
-                if (!StorytellingDioramaShapes.drawStoryDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
+                if (!FactNewsDioramaShapes.drawFactNewsDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&
+                    !StorytellingDioramaShapes.drawStoryDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !NewsExpandedDioramaShapes.drawExpandedDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !StoryFableDioramaShapes.drawStoryFableDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !AnimatedStickerDefenseShapes.drawDefenseShape(canvas, kind, r, t, alpha, labelText, typeface) &&

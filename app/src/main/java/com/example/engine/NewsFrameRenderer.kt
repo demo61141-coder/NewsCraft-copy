@@ -1653,7 +1653,8 @@ class NewsFrameRenderer(
                             applyMotion = true,
                             labelText = if (effectiveItem.showLabelOnVideo) effectiveItem.label else "",
                             typeface = resolveTypeface(effectiveItem.label, headlineTypeface),
-                            catalogId = effectiveItem.catalogId
+                            catalogId = effectiveItem.catalogId,
+                            entityCount = effectiveItem.entityCount
                         )
                     }
                     layerCanvas.restore()
@@ -1719,7 +1720,8 @@ class NewsFrameRenderer(
                         applyMotion = true,
                         labelText = if (effectiveItem.showLabelOnVideo) effectiveItem.label else "",
                         typeface = resolveTypeface(effectiveItem.label, headlineTypeface),
-                        catalogId = effectiveItem.catalogId
+                        catalogId = effectiveItem.catalogId,
+                        entityCount = effectiveItem.entityCount
                     )
                 }
                 layerCanvas.restore()

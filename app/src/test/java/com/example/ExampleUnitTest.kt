@@ -71,6 +71,10 @@ import com.example.model.StickerCatalogPart78
 import com.example.model.StickerCatalogPart79
 import com.example.model.StickerCatalogPart80
 import com.example.model.StickerCatalogPart81
+import com.example.model.StickerCatalogPart82
+import com.example.model.StickerCatalogPart83
+import com.example.model.StickerCatalogPart84
+import com.example.model.StickerCatalogPart85
 import com.example.model.StickerCatalogRegistry
 import com.example.model.StickerCategory
 import com.example.model.StickerMotion
@@ -2326,6 +2330,112 @@ class ExampleUnitTest {
             "Expected storyboard scenes to contain STORY_* animated dioramas, got ${board.stickers.map { it.kind }}",
             board.stickers.any { it.kind.category == StickerCategory.STORYBOOK_2D }
         )
+    }
+
+    @Test
+    fun factNewsTacticalDioramas_exactEntityCount_andMegaCatalog82to85() {
+        // 1. Verify Parts 82..85 expansion volume, zero duplicate IDs, and compact compoundFallbackEntries cap
+        val tacticalNewsCount = StickerCatalogPart82.entries.size +
+            StickerCatalogPart83.entries.size +
+            StickerCatalogPart84.entries.size +
+            StickerCatalogPart85.entries.size
+        assertTrue(
+            "Expected >= 5,000 concrete entries in Parts 82..85, got $tacticalNewsCount",
+            tacticalNewsCount >= 5_000
+        )
+
+        val allEntries = StickerCatalogRegistry.allEntries
+        val uniqueIds = HashSet<String>(allEntries.size * 2)
+        val duplicates = allEntries.mapNotNull { if (!uniqueIds.add(it.id)) it.id else null }
+        assertTrue("Duplicate catalog IDs found after Parts 82..85: ${duplicates.take(10)}", duplicates.isEmpty())
+
+        assertTrue(
+            "Expected compact compoundFallbackEntries (<= 4500), got ${StickerCatalogRegistry.compoundFallbackEntries.size}",
+            StickerCatalogRegistry.compoundFallbackEntries.size <= 4_500
+        )
+
+        val bgThemes = StickerCatalogRegistry.entriesForCategory(StickerCategory.BACKGROUNDS)
+            .map { it.sceneBgTheme }.toSet()
+        for (expectedBg in listOf(
+            "BG_NEWS_TAC_NIGHT_WATCH",
+            "BG_NEWS_TAC_CRIMSON_SPOTLIGHT",
+            "BG_NEWS_TAC_BD_MAP_DARK",
+            "BG_NEWS_TAC_HOSPITAL_PULSE"
+        )) {
+            assertTrue("Expected $expectedBg in BACKGROUNDS catalog", expectedBg in bgThemes)
+        }
+
+        // 2. Verify exact spoken entityCount extraction & Bengali numeral conversion
+        assertEquals(1, OfflineStoryboardEngine.extractEntityCountForBeat("একজন সদস্য আটক"))
+        assertEquals(5, OfflineStoryboardEngine.extractEntityCountForBeat("৫ সদস্যের জঙ্গি দল"))
+        assertEquals(10, OfflineStoryboardEngine.extractEntityCountForBeat("দশজন ডাকাত গ্রেপ্তার"))
+        assertEquals(3, OfflineStoryboardEngine.extractEntityCountForBeat("৩ জন আহত হয়েছে"))
+        assertEquals(20, OfflineStoryboardEngine.extractEntityCountForBeat("২০ জন সন্ত্রাসী আটক"))
+        assertEquals(0, OfflineStoryboardEngine.extractEntityCountForBeat("২০২৫ সালে সীমান্তে টহল"))
+        assertEquals(0, OfflineStoryboardEngine.extractEntityCountForBeat("জরুরি প্রয়োজনে ৯৯৯ এ কল করুন"))
+        assertEquals("১০", OfflineStoryboardEngine.toBnNum(10))
+
+        // 3. Verify all 14 NEWS_* animated tactical dioramas match real Bengali news sentences
+        val newsChecks = listOf(
+            "বাংলাদেশ বর্ডার গার্ড বিজিবি সীমান্তে কেএনএফ বাঙ্কার সংঘর্ষ" to AnimatedStickerKind.NEWS_BORDER_CLASH_BUNKER,
+            "রাঙ্গামাটি বিলাইছড়ি এলাকায় ৫ সদস্যের সশস্ত্র দলের আটক" to AnimatedStickerKind.NEWS_NUMBERED_SUSPECT_LINEUP,
+            "অভিযানে গুলিবিদ্ধ ল্যান্স নায়েক আহত" to AnimatedStickerKind.NEWS_WOUNDED_TARGET_HUD,
+            "ম্যাপ ও মানচিত্র রুট ধরে সশস্ত্র হামলা ও পাল্টা অভিযান" to AnimatedStickerKind.NEWS_MAP_ATTACK_ROUTE,
+            "সামরিক হাসপাতালে জরুরি হেলিকপ্টারে উদ্ধার ও ইভাকুয়েশন" to AnimatedStickerKind.NEWS_MAP_HELI_EVAC,
+            "পাহাড়ি আস্তানায় রাডার পিন ও লোকেশন ক্লাস্টার" to AnimatedStickerKind.NEWS_RADAR_PIN_CLUSTER,
+            "রাতের অন্ধকারে ওয়াচটাওয়ার সার্চলাইট ও নজরদারি ড্রোন টহল" to AnimatedStickerKind.NEWS_NIGHT_DRONE_SEARCHLIGHT,
+            "দেশের সার্বভৌমত্ব ও এক ইঞ্চি মাটিও কোনো আপস হবে না" to AnimatedStickerKind.NEWS_MAP_RULER_NO_COMPROMISE,
+            "জঙ্গিবাদ ও দুর্নীতির শিকড় উপড়ে ফেলা হবে" to AnimatedStickerKind.NEWS_UNDERGROUND_ROOT_UPROOT,
+            "গুরুতর আহত অবস্থায় হাসপাতালে ভর্তি দ্রুত সুস্থতা কামনা" to AnimatedStickerKind.NEWS_HOSPITAL_ECG_RECOVERY,
+            "অপহরণ ও জিম্মি উদ্ধার করে নিরাপদ হেফাজতে নেয়া হয়েছে" to AnimatedStickerKind.NEWS_KIDNAPPING_RESCUE_ALERT,
+            "শিশু নির্যাতন প্রতিরোধ ও শিশু সুরক্ষা হেল্পলাইন সতর্কতা" to AnimatedStickerKind.NEWS_CHILD_PROTECTION_ABUSE,
+            "ভেজাল খাদ্য ও খাদ্য সংকট রোধে বাজার অভিযান ও রেশন" to AnimatedStickerKind.NEWS_FOOD_CRISIS_INSPECTION,
+            "রাতে ডাকাতি সন্ত্রাসী কর্মকাণ্ড খুনাখুনি ও মারামারি প্রতিরোধ" to AnimatedStickerKind.NEWS_ROBBERY_TERROR_CRIME
+        )
+        for ((sentence, expectedKind) in newsChecks) {
+            val hits = OfflineStoryboardEngine.matchStickersForText(sentence)
+            assertTrue("Expected $expectedKind for '$sentence', got $hits", expectedKind in hits)
+        }
+
+        // 4. End-to-end storyboard generation with exact entityCount propagation & BG_NEWS_TAC_* backdrop selection
+        val tacticalCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3_500L, text = "বান্দরবান সীমান্তে বিজিবি বাঙ্কার ঘিরে কেএনএফ সশস্ত্র গোলাগুলি"),
+            SubtitleCue(index = 2, startMs = 3_500L, endMs = 7_000L, text = "অভিযানে ৫ সদস্যের সশস্ত্র দলকে চিহ্নিত করে আটক করা হয়"),
+            SubtitleCue(index = 3, startMs = 7_000L, endMs = 10_500L, text = "এতে একজন ল্যান্স নায়েক গুলিবিদ্ধ হয়ে আহত হন"),
+            SubtitleCue(index = 4, startMs = 10_500L, endMs = 14_000L, text = "তাকে জরুরি হেলিকপ্টারে উদ্ধার করে সামরিক হাসপাতালে ভর্তি করা হয়"),
+            SubtitleCue(index = 5, startMs = 14_000L, endMs = 17_500L, text = "অপর অভিযানে দশজন ডাকাত গ্রেফতার ও সন্ত্রাসের শিকড় উপড়ে ফেলা হবে"),
+            SubtitleCue(index = 6, startMs = 17_500L, endMs = 21_000L, text = "দেশের সার্বভৌমত্ব রক্ষায় এক ইঞ্চি মাটিও কোনো আপস হবে না")
+        )
+        val generated = OfflineStoryboardEngine.generateStoryboard(
+            cues = tacticalCues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE, NewsTransition.FLASH_WHITE),
+            contentStyle = AutoContentStyle.AUTO_DETECT,
+            includeEndCard = false,
+            targetTotalDurationMs = 21_000L
+        )
+        assertEquals(21_000L, generated.sceneClips.sumOf { it.durationMs })
+        val stickerCounts = generated.stickers.map { it.entityCount }.toSet()
+        assertTrue("Expected entityCount 5 propagated to storyboard sticker, got $stickerCounts", 5 in stickerCounts)
+        assertTrue("Expected entityCount 1 propagated to storyboard sticker, got $stickerCounts", 1 in stickerCounts)
+        assertTrue("Expected entityCount 10 propagated to storyboard sticker, got $stickerCounts", 10 in stickerCounts)
+        assertTrue(
+            "Expected tactical BG_NEWS_TAC_* scene themes, got ${generated.sceneClips.map { it.sceneThemeId }}",
+            generated.sceneClips.any { it.sceneThemeId.startsWith("BG_NEWS_TAC_") }
+        )
+
+        // 5. Verify STORYBOOK_2D strictly never receives NEWS_* modern tactical dioramas
+        val storyBoard = OfflineStoryboardEngine.generateStoryboard(
+            cues = listOf(
+                SubtitleCue(index = 1, startMs = 0L, endMs = 3_000L, text = "অনেক দিন আগের কথা এক দেশে একজন সৎ কাঠুরে বসবাস করত"),
+                SubtitleCue(index = 2, startMs = 3_000L, endMs = 6_000L, text = "বনের ভেতর নদীর ধারে সে ৫ টুকরো সোনা ও জাদুর প্রদীপ খুঁজে পেল")
+            ),
+            transitionCycle = listOf(NewsTransition.CROSSFADE),
+            contentStyle = AutoContentStyle.STORYBOOK_2D,
+            includeEndCard = false,
+            targetTotalDurationMs = 6_000L
+        )
+        val newsKindsInStory = storyBoard.stickers.filter { it.kind.name.startsWith("NEWS_") && it.kind != AnimatedStickerKind.NEWS_PRESENTER && it.kind != AnimatedStickerKind.NEWS_CLIPPING_3D }
+        assertTrue("STORYBOOK_2D must not leak modern NEWS_* dioramas: $newsKindsInStory", newsKindsInStory.isEmpty())
     }
 }
 
