@@ -80,6 +80,30 @@ object NewsExpandedDioramaShapes {
                 drawGeoWarBriefing(c, r, t, alpha, labelText)
                 return true
             }
+            AnimatedStickerKind.STORY_VEHICLE_COLLISION_NEWS -> {
+                drawVehicleCollisionNews(c, r, t, alpha, labelText)
+                return true
+            }
+            AnimatedStickerKind.STORY_FIRE_GAS_EXPLOSION -> {
+                drawFireGasExplosion(c, r, t, alpha, labelText)
+                return true
+            }
+            AnimatedStickerKind.STORY_LAUNCH_WATER_RESCUE -> {
+                drawLaunchWaterRescue(c, r, t, alpha, labelText)
+                return true
+            }
+            AnimatedStickerKind.STORY_AVIATION_CRASH_ALERT -> {
+                drawAviationCrashAlert(c, r, t, alpha, labelText)
+                return true
+            }
+            AnimatedStickerKind.STORY_BORDER_CLASH_ALERT -> {
+                drawBorderClashAlert(c, r, t, alpha, labelText)
+                return true
+            }
+            AnimatedStickerKind.STORY_HAZARD_ELECTRIC_SNAKE -> {
+                drawHazardElectricSnake(c, r, t, alpha, labelText)
+                return true
+            }
             else -> return false
         }
     }
@@ -536,6 +560,337 @@ object NewsExpandedDioramaShapes {
         c.drawRoundRect(rect, r * 0.09f, r * 0.09f, stroke)
         text.color = aColor(Color.WHITE, alpha)
         text.textSize = r * 0.135f
+        c.drawText(tag, 0f, r * 0.61f, text)
+    }
+
+    /** 7. STORY_VEHICLE_COLLISION_NEWS: Bus + Motorcycle highway impact burst + emergency siren. */
+    private fun drawVehicleCollisionNews(c: Canvas, r: Float, t: Float, alpha: Int, labelText: String) {
+        rect.set(-r * 0.98f, -r * 0.80f, r * 0.98f, r * 0.80f)
+        fill.color = aColor(Color.rgb(18, 22, 32), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, fill)
+        stroke.color = aColor(Color.rgb(239, 68, 68), alpha, 0.72f)
+        stroke.strokeWidth = r * 0.024f
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, stroke)
+
+        // Asphalt highway band + dashed center lane
+        rect.set(-r * 0.92f, r * 0.04f, r * 0.92f, r * 0.36f)
+        fill.color = aColor(Color.rgb(38, 44, 58), alpha, 0.95f)
+        c.drawRect(rect, fill)
+        stroke.color = aColor(Color.rgb(250, 204, 21), alpha, 0.85f)
+        stroke.strokeWidth = r * 0.022f
+        stroke.pathEffect = dashEffect
+        c.drawLine(-r * 0.86f, r * 0.20f, r * 0.86f, r * 0.20f, stroke)
+        stroke.pathEffect = null
+
+        val shake = sin(t * 20f) * r * 0.018f
+        // Left: Bus silhouette
+        rect.set(-r * 0.84f + shake, -r * 0.30f, -r * 0.10f + shake, r * 0.12f)
+        fill.color = aColor(Color.rgb(220, 38, 38), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.07f, r * 0.07f, fill)
+        // Bus windows
+        fill.color = aColor(Color.rgb(186, 230, 253), alpha, 0.92f)
+        rect.set(-r * 0.76f + shake, -r * 0.23f, -r * 0.56f + shake, -r * 0.05f)
+        c.drawRoundRect(rect, r * 0.03f, r * 0.03f, fill)
+        rect.set(-r * 0.50f + shake, -r * 0.23f, -r * 0.30f + shake, -r * 0.05f)
+        c.drawRoundRect(rect, r * 0.03f, r * 0.03f, fill)
+        rect.set(-r * 0.24f + shake, -r * 0.23f, -r * 0.13f + shake, -r * 0.02f)
+        c.drawRoundRect(rect, r * 0.03f, r * 0.03f, fill)
+        // Bus wheels
+        fill.color = aColor(Color.rgb(15, 23, 42), alpha)
+        c.drawCircle(-r * 0.66f + shake, r * 0.14f, r * 0.09f, fill)
+        c.drawCircle(-r * 0.24f + shake, r * 0.14f, r * 0.09f, fill)
+
+        // Right: Motorcycle silhouette
+        val mx = r * 0.36f - shake
+        fill.color = aColor(Color.rgb(15, 23, 42), alpha)
+        c.drawCircle(mx - r * 0.18f, r * 0.15f, r * 0.095f, fill)
+        c.drawCircle(mx + r * 0.24f, r * 0.15f, r * 0.095f, fill)
+        stroke.color = aColor(Color.rgb(245, 158, 11), alpha, 0.95f)
+        stroke.strokeWidth = r * 0.055f
+        c.drawLine(mx - r * 0.16f, r * 0.12f, mx + r * 0.04f, -r * 0.08f, stroke)
+        c.drawLine(mx + r * 0.04f, -r * 0.08f, mx + r * 0.24f, r * 0.12f, stroke)
+        c.drawLine(mx - r * 0.14f, -r * 0.14f, mx - r * 0.02f, -r * 0.06f, stroke)
+
+        // Impact starburst between bus & bike
+        val pulse = 0.85f + 0.25f * abs(sin(t * 9f))
+        fill.color = aColor(Color.rgb(250, 204, 21), alpha, 0.92f)
+        path.reset()
+        for (i in 0 until 10) {
+            val ang = (i * PI / 5.0).toFloat()
+            val rad = (if (i % 2 == 0) r * 0.22f else r * 0.10f) * pulse
+            val px = r * 0.02f + cos(ang) * rad
+            val py = -r * 0.08f + sin(ang) * rad
+            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+        }
+        path.close()
+        c.drawPath(path, fill)
+
+        // Top-right pulsing siren light
+        val sirenRed = ((t * 6f).toInt() % 2) == 0
+        fill.color = aColor(if (sirenRed) Color.rgb(239, 68, 68) else Color.rgb(59, 130, 246), alpha, 0.95f)
+        c.drawCircle(r * 0.76f, -r * 0.56f, r * 0.085f, fill)
+
+        val tag = labelText.trim().take(18).ifBlank { "মোটরসাইকেল-বাস সংঘর্ষ" }
+        drawBottomBannerPill(c, r, alpha, tag, Color.rgb(185, 28, 28))
+    }
+
+    /** 8. STORY_FIRE_GAS_EXPLOSION: Factory/shop building + gas cylinder blast ring + animated flames. */
+    private fun drawFireGasExplosion(c: Canvas, r: Float, t: Float, alpha: Int, labelText: String) {
+        rect.set(-r * 0.98f, -r * 0.80f, r * 0.98f, r * 0.80f)
+        fill.color = aColor(Color.rgb(24, 14, 16), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, fill)
+        stroke.color = aColor(Color.rgb(249, 115, 22), alpha, 0.78f)
+        stroke.strokeWidth = r * 0.024f
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, stroke)
+
+        // Expanding explosion shockwave ring
+        val wave = (t * 0.9f) % 1f
+        stroke.color = aColor(Color.rgb(251, 146, 60), alpha, (1f - wave) * 0.85f)
+        stroke.strokeWidth = r * 0.026f
+        c.drawCircle(0f, -r * 0.10f, r * (0.20f + wave * 0.58f), stroke)
+
+        // Factory / Shop silhouette
+        fill.color = aColor(Color.rgb(51, 65, 85), alpha, 0.95f)
+        rect.set(-r * 0.72f, -r * 0.18f, r * 0.44f, r * 0.34f)
+        c.drawRoundRect(rect, r * 0.04f, r * 0.04f, fill)
+        // Chimney
+        rect.set(-r * 0.62f, -r * 0.52f, -r * 0.44f, -r * 0.16f)
+        c.drawRect(rect, fill)
+
+        // Red Gas cylinder on right
+        fill.color = aColor(Color.rgb(220, 38, 38), alpha, 0.96f)
+        rect.set(r * 0.48f, -r * 0.12f, r * 0.76f, r * 0.34f)
+        c.drawRoundRect(rect, r * 0.09f, r * 0.09f, fill)
+        fill.color = aColor(Color.rgb(250, 204, 21), alpha)
+        rect.set(r * 0.55f, -r * 0.22f, r * 0.69f, -r * 0.10f)
+        c.drawRoundRect(rect, r * 0.03f, r * 0.03f, fill)
+
+        // Layered flickering flames
+        val flick = sin(t * 14f) * r * 0.05f
+        fill.color = aColor(Color.rgb(239, 68, 68), alpha, 0.92f)
+        path.reset()
+        path.moveTo(-r * 0.36f, r * 0.24f)
+        path.quadTo(-r * 0.42f, -r * 0.22f, -r * 0.06f + flick, -r * 0.56f)
+        path.quadTo(r * 0.32f, -r * 0.18f, r * 0.26f, r * 0.24f)
+        path.close()
+        c.drawPath(path, fill)
+
+        fill.color = aColor(Color.rgb(250, 204, 21), alpha, 0.95f)
+        path.reset()
+        path.moveTo(-r * 0.20f, r * 0.24f)
+        path.quadTo(-r * 0.22f, -r * 0.08f, -r * 0.04f - flick * 0.6f, -r * 0.34f)
+        path.quadTo(r * 0.18f, -r * 0.06f, r * 0.14f, r * 0.24f)
+        path.close()
+        c.drawPath(path, fill)
+
+        val tag = labelText.trim().take(18).ifBlank { "আগুন ও বিস্ফোরণ" }
+        drawBottomBannerPill(c, r, alpha, tag, Color.rgb(217, 119, 6))
+    }
+
+    /** 9. STORY_LAUNCH_WATER_RESCUE: Tilting river launch, engine smoke, animated waves & rescue beacon. */
+    private fun drawLaunchWaterRescue(c: Canvas, r: Float, t: Float, alpha: Int, labelText: String) {
+        rect.set(-r * 0.98f, -r * 0.80f, r * 0.98f, r * 0.80f)
+        fill.color = aColor(Color.rgb(8, 28, 48), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, fill)
+        stroke.color = aColor(Color.rgb(56, 189, 248), alpha, 0.72f)
+        stroke.strokeWidth = r * 0.024f
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, stroke)
+
+        // Tilting launch hull
+        val tiltDeg = 14f + sin(t * 4.5f) * 5f
+        c.save()
+        c.rotate(tiltDeg, 0f, r * 0.08f)
+        fill.color = aColor(Color.rgb(226, 232, 240), alpha, 0.95f)
+        rect.set(-r * 0.56f, -r * 0.26f, r * 0.44f, r * 0.06f)
+        c.drawRoundRect(rect, r * 0.05f, r * 0.05f, fill)
+        fill.color = aColor(Color.rgb(185, 28, 28), alpha, 0.95f)
+        path.reset()
+        path.moveTo(-r * 0.68f, r * 0.04f)
+        path.lineTo(r * 0.58f, r * 0.04f)
+        path.lineTo(r * 0.42f, r * 0.24f)
+        path.lineTo(-r * 0.54f, r * 0.24f)
+        path.close()
+        c.drawPath(path, fill)
+        // Engine smoke puffs
+        val smokeY = -r * 0.44f - ((t * 0.5f) % 1f) * r * 0.18f
+        fill.color = aColor(Color.rgb(148, 163, 184), alpha, 0.72f)
+        c.drawCircle(-r * 0.34f, smokeY, r * 0.10f, fill)
+        c.drawCircle(-r * 0.22f, smokeY - r * 0.08f, r * 0.13f, fill)
+        c.restore()
+
+        // Rolling river waves
+        val phase = t * 5f
+        stroke.color = aColor(Color.rgb(56, 189, 248), alpha, 0.92f)
+        stroke.strokeWidth = r * 0.045f
+        path.reset()
+        for (i in 0..12) {
+            val wx = -r * 0.88f + i * (r * 1.76f / 12f)
+            val wy = r * 0.22f + sin(phase + i * 0.9f) * r * 0.055f
+            if (i == 0) path.moveTo(wx, wy) else path.lineTo(wx, wy)
+        }
+        c.drawPath(path, stroke)
+
+        // Lifebuoy rescue ring on right
+        stroke.color = aColor(Color.rgb(249, 115, 22), alpha, 0.95f)
+        stroke.strokeWidth = r * 0.06f
+        c.drawCircle(r * 0.64f, -r * 0.34f, r * 0.13f, stroke)
+
+        val tag = labelText.trim().take(18).ifBlank { "লঞ্চ ডুবি ও উদ্ধার" }
+        drawBottomBannerPill(c, r, alpha, tag, Color.rgb(2, 132, 199))
+    }
+
+    /** 10. STORY_AVIATION_CRASH_ALERT: Descending plane radar alert + impact beacon. */
+    private fun drawAviationCrashAlert(c: Canvas, r: Float, t: Float, alpha: Int, labelText: String) {
+        rect.set(-r * 0.98f, -r * 0.80f, r * 0.98f, r * 0.80f)
+        fill.color = aColor(Color.rgb(15, 23, 42), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, fill)
+        stroke.color = aColor(Color.rgb(239, 68, 68), alpha, 0.75f)
+        stroke.strokeWidth = r * 0.024f
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, stroke)
+
+        // Dashed descending trajectory
+        stroke.color = aColor(Color.rgb(248, 113, 113), alpha, 0.90f)
+        stroke.strokeWidth = r * 0.028f
+        stroke.pathEffect = dashEffect
+        path.reset()
+        path.moveTo(-r * 0.72f, -r * 0.50f)
+        path.quadTo(-r * 0.10f, -r * 0.36f, r * 0.54f, r * 0.22f)
+        c.drawPath(path, stroke)
+        stroke.pathEffect = null
+
+        // Plane silhouette pitched downward
+        c.save()
+        c.translate(-r * 0.08f, -r * 0.16f)
+        c.rotate(28f)
+        fill.color = aColor(Color.rgb(226, 232, 240), alpha, 0.96f)
+        rect.set(-r * 0.36f, -r * 0.07f, r * 0.38f, r * 0.07f)
+        c.drawRoundRect(rect, r * 0.06f, r * 0.06f, fill)
+        path.reset()
+        path.moveTo(-r * 0.05f, -r * 0.06f)
+        path.lineTo(-r * 0.18f, -r * 0.32f)
+        path.lineTo(r * 0.10f, -r * 0.06f)
+        path.close()
+        c.drawPath(path, fill)
+        path.reset()
+        path.moveTo(-r * 0.05f, r * 0.06f)
+        path.lineTo(-r * 0.18f, r * 0.30f)
+        path.lineTo(r * 0.10f, r * 0.06f)
+        path.close()
+        c.drawPath(path, fill)
+        c.restore()
+
+        // Pulsing emergency alert ring at impact site
+        val pulse = (t * 1.1f) % 1f
+        stroke.color = aColor(Color.rgb(250, 204, 21), alpha, 1f - pulse)
+        stroke.strokeWidth = r * 0.03f
+        c.drawCircle(r * 0.54f, r * 0.20f, r * (0.08f + pulse * 0.26f), stroke)
+        fill.color = aColor(Color.rgb(239, 68, 68), alpha, 0.95f)
+        c.drawCircle(r * 0.54f, r * 0.20f, r * 0.075f, fill)
+
+        val tag = labelText.trim().take(18).ifBlank { "বিমান বিধ্বস্ত সতর্কতা" }
+        drawBottomBannerPill(c, r, alpha, tag, Color.rgb(185, 28, 28))
+    }
+
+    /** 11. STORY_BORDER_CLASH_ALERT: Split border fence line + radar ping + two-side alert markers. */
+    private fun drawBorderClashAlert(c: Canvas, r: Float, t: Float, alpha: Int, labelText: String) {
+        rect.set(-r * 0.98f, -r * 0.80f, r * 0.98f, r * 0.80f)
+        fill.color = aColor(Color.rgb(14, 24, 34), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, fill)
+        stroke.color = aColor(Color.rgb(245, 158, 11), alpha, 0.72f)
+        stroke.strokeWidth = r * 0.024f
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, stroke)
+
+        // Left & Right sector tinted halves
+        fill.color = aColor(Color.rgb(16, 185, 129), alpha, 0.18f)
+        rect.set(-r * 0.90f, -r * 0.68f, -r * 0.04f, r * 0.34f)
+        c.drawRoundRect(rect, r * 0.08f, r * 0.08f, fill)
+
+        fill.color = aColor(Color.rgb(239, 68, 68), alpha, 0.18f)
+        rect.set(r * 0.04f, -r * 0.68f, r * 0.90f, r * 0.34f)
+        c.drawRoundRect(rect, r * 0.08f, r * 0.08f, fill)
+
+        // Vertical border fence line with X barbs
+        stroke.color = aColor(Color.rgb(250, 204, 21), alpha, 0.95f)
+        stroke.strokeWidth = r * 0.032f
+        c.drawLine(0f, -r * 0.66f, 0f, r * 0.32f, stroke)
+        for (k in -2..1) {
+            val y = k * r * 0.22f
+            c.drawLine(-r * 0.08f, y - r * 0.06f, r * 0.08f, y + r * 0.06f, stroke)
+            c.drawLine(r * 0.08f, y - r * 0.06f, -r * 0.08f, y + r * 0.06f, stroke)
+        }
+
+        // Animated crossing alert pings
+        val pulse = (t * 1.3f) % 1f
+        stroke.color = aColor(Color.rgb(248, 113, 113), alpha, 1f - pulse)
+        stroke.strokeWidth = r * 0.026f
+        c.drawCircle(0f, -r * 0.16f, r * (0.10f + pulse * 0.36f), stroke)
+
+        // Left & Right shield pins
+        fill.color = aColor(Color.rgb(16, 185, 129), alpha, 0.95f)
+        c.drawCircle(-r * 0.48f, -r * 0.16f, r * 0.14f, fill)
+        fill.color = aColor(Color.rgb(239, 68, 68), alpha, 0.95f)
+        c.drawCircle(r * 0.48f, -r * 0.16f, r * 0.14f, fill)
+
+        val tag = labelText.trim().take(18).ifBlank { "সীমান্তে উত্তেজনা" }
+        drawBottomBannerPill(c, r, alpha, tag, Color.rgb(180, 83, 9))
+    }
+
+    /** 12. STORY_HAZARD_ELECTRIC_SNAKE: High-voltage lightning hazard & medical antidote alert. */
+    private fun drawHazardElectricSnake(c: Canvas, r: Float, t: Float, alpha: Int, labelText: String) {
+        rect.set(-r * 0.98f, -r * 0.80f, r * 0.98f, r * 0.80f)
+        fill.color = aColor(Color.rgb(22, 20, 14), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, fill)
+        stroke.color = aColor(Color.rgb(250, 204, 21), alpha, 0.80f)
+        stroke.strokeWidth = r * 0.024f
+        c.drawRoundRect(rect, r * 0.14f, r * 0.14f, stroke)
+
+        // Warning yellow triangle
+        val pulse = 0.92f + 0.10f * abs(sin(t * 7f))
+        path.reset()
+        path.moveTo(0f, -r * 0.62f * pulse)
+        path.lineTo(r * 0.56f * pulse, r * 0.24f * pulse)
+        path.lineTo(-r * 0.56f * pulse, r * 0.24f * pulse)
+        path.close()
+        fill.color = aColor(Color.rgb(250, 204, 21), alpha, 0.95f)
+        c.drawPath(path, fill)
+        stroke.color = aColor(Color.rgb(15, 23, 42), alpha)
+        stroke.strokeWidth = r * 0.036f
+        c.drawPath(path, stroke)
+
+        // High-voltage lightning bolt inside triangle
+        fill.color = aColor(Color.rgb(15, 23, 42), alpha, 0.96f)
+        path.reset()
+        path.moveTo(r * 0.06f, -r * 0.36f)
+        path.lineTo(-r * 0.16f, -r * 0.04f)
+        path.lineTo(r * 0.02f, -r * 0.04f)
+        path.lineTo(-r * 0.08f, r * 0.18f)
+        path.lineTo(r * 0.18f, -r * 0.12f)
+        path.lineTo(0f, -r * 0.12f)
+        path.close()
+        c.drawPath(path, fill)
+
+        // Medical cross badge on right corner (for snakebite/electrocution emergency)
+        fill.color = aColor(Color.rgb(220, 38, 38), alpha, 0.95f)
+        c.drawCircle(r * 0.68f, -r * 0.44f, r * 0.16f, fill)
+        fill.color = aColor(Color.WHITE, alpha)
+        rect.set(r * 0.64f, -r * 0.54f, r * 0.72f, -r * 0.34f)
+        c.drawRect(rect, fill)
+        rect.set(r * 0.58f, -r * 0.48f, r * 0.78f, -r * 0.40f)
+        c.drawRect(rect, fill)
+
+        val tag = labelText.trim().take(18).ifBlank { "বিপদ ও জরুরি চিকিৎসা" }
+        drawBottomBannerPill(c, r, alpha, tag, Color.rgb(180, 83, 9))
+    }
+
+    private fun drawBottomBannerPill(c: Canvas, r: Float, alpha: Int, tag: String, accentRgb: Int) {
+        rect.set(-r * 0.78f, r * 0.42f, r * 0.78f, r * 0.70f)
+        fill.color = aColor(Color.rgb(15, 23, 42), alpha, 0.96f)
+        c.drawRoundRect(rect, r * 0.09f, r * 0.09f, fill)
+        stroke.color = aColor(accentRgb, alpha, 0.90f)
+        stroke.strokeWidth = r * 0.020f
+        c.drawRoundRect(rect, r * 0.09f, r * 0.09f, stroke)
+        text.color = aColor(Color.WHITE, alpha)
+        text.textSize = r * 0.130f
         c.drawText(tag, 0f, r * 0.61f, text)
     }
 }

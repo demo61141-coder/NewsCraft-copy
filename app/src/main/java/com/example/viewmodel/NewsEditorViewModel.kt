@@ -1182,6 +1182,15 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     return@launch
                 }
 
+                val cueMaxEndMs = parsedCues.maxOfOrNull { it.endMs } ?: 0L
+                val exactTargetDurMs = when {
+                    voDurMs > 1000L && cueMaxEndMs > 1000L -> maxOf(voDurMs, cueMaxEndMs)
+                    voDurMs > 1000L -> voDurMs
+                    cueMaxEndMs > 1000L -> cueMaxEndMs
+                    else -> 0L
+                }
+                val hasUploadedAudioOrTimedFile = voiceoverUri != null || importedTranscriptUri != null
+
                 val template = NewsTemplateCatalog.getById(templateIdForStyle(contentStyle))
                 val generated = withContext(Dispatchers.Default) {
                     val useDoc = contentStyle == AutoContentStyle.DOCUMENTARY ||
@@ -1193,7 +1202,8 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                         contentStyle = contentStyle,
                         customAssets = assetsSnapshot,
                         visualMode = visualMode,
-                        includeEndCard = true
+                        includeEndCard = !hasUploadedAudioOrTimedFile,
+                        targetTotalDurationMs = exactTargetDurMs
                     )
                 }
 
@@ -1212,9 +1222,9 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     val transCycle = template.defaultTransitionCycle.ifEmpty {
                         listOf(NewsTransition.CROSSFADE, NewsTransition.ZOOM_CUT, NewsTransition.FLASH_WHITE)
                     }
-                    generated.sceneClips.mapIndexed { idx, beatClip ->
+                    val rawUserClips = generated.sceneClips.mapIndexed { idx, beatClip ->
                         val media = probedUserMedia[idx % probedUserMedia.size]
-                        val beatDur = beatClip.durationMs.coerceIn(1500L, 12_000L)
+                        val beatDur = beatClip.durationMs.coerceIn(250L, 12_000L)
                         if (media.isVideo) {
                             val cycleNum = idx / probedUserMedia.size
                             val maxStart = (media.sourceDurationMs - beatDur).coerceAtLeast(0L)
@@ -1224,7 +1234,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                                 0L
                             }
                             val sliceEnd = (sliceStart + beatDur).coerceAtMost(media.sourceDurationMs)
-                            val actualDur = (sliceEnd - sliceStart).coerceAtLeast(1200L)
+                            val actualDur = (sliceEnd - sliceStart).coerceAtLeast(250L)
                             MediaClip(
                                 uri = media.uri,
                                 type = ClipType.VIDEO,
@@ -1254,6 +1264,11 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                                 filter = template.defaultFilter
                             )
                         }
+                    }
+                    if (exactTargetDurMs > 0L) {
+                        OfflineStoryboardEngine.syncClipsToExactDuration(rawUserClips, exactTargetDurMs)
+                    } else {
+                        rawUserClips
                     }
                 } else {
                     generated.sceneClips
@@ -1485,6 +1500,11 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         )
         updateProject(withTranscript)
 
+        val exactTargetDurMs = maxOf(
+            current.audio.voiceoverDurationMs,
+            cues.maxOfOrNull { it.endMs } ?: 0L
+        )
+
         if (autoAnalyzeFootage) {
             val effectiveStyle = withTranscript.contentStyle
             val useDocMode = effectiveStyle == AutoContentStyle.DOCUMENTARY ||
@@ -1499,10 +1519,17 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     contentStyle = effectiveStyle,
                     customAssets = assetsSnapshot,
                     visualMode = withTranscript.visualMode,
-                    includeEndCard = true
+                    includeEndCard = false,
+                    targetTotalDurationMs = exactTargetDurMs
                 )
             }
-            val finalClips = if (!hasRealUserMedia) generated.sceneClips else withTranscript.clips
+            val finalClips = if (!hasRealUserMedia) {
+                generated.sceneClips
+            } else if (exactTargetDurMs > 1000L) {
+                OfflineStoryboardEngine.syncClipsToExactDuration(withTranscript.clips, exactTargetDurMs)
+            } else {
+                withTranscript.clips
+            }
             val finalOverlays = if (!hasRealUserMedia || withTranscript.textOverlays.isEmpty()) {
                 generated.textOverlays
             } else {
@@ -2500,8 +2527,16 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 d to n
             }
             val p = _currentProject.value
+            val cueMaxEnd = p.subtitles.cues.maxOfOrNull { it.endMs } ?: 0L
+            val targetDur = if (dur > 1000L) maxOf(dur, cueMaxEnd) else 0L
+            val syncedClips = if (targetDur > 1000L) {
+                OfflineStoryboardEngine.syncClipsToExactDuration(p.clips, targetDur)
+            } else {
+                p.clips
+            }
             updateProject(
                 p.copy(
+                    clips = syncedClips,
                     audio = p.audio.copy(
                         voiceoverUri = uri.toString(),
                         voiceoverName = name,
@@ -2600,8 +2635,16 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val uri = Uri.fromFile(file)
         val dur = bitmapLoader.probeAudioDurationMs(uri).coerceAtLeast(_recordingSeconds.value * 1000L)
         val p = _currentProject.value
+        val cueMaxEnd = p.subtitles.cues.maxOfOrNull { it.endMs } ?: 0L
+        val targetDur = if (dur > 1000L) maxOf(dur, cueMaxEnd) else 0L
+        val syncedClips = if (targetDur > 1000L) {
+            OfflineStoryboardEngine.syncClipsToExactDuration(p.clips, targetDur)
+        } else {
+            p.clips
+        }
         updateProject(
             p.copy(
+                clips = syncedClips,
                 audio = p.audio.copy(
                     voiceoverUri = uri.toString(),
                     voiceoverName = "Recorded Script (${_recordingSeconds.value}s)",
@@ -2872,6 +2915,10 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     if (cursor.moveToFirst()) cursor.getString(0) else null
                 }
         }.getOrNull()
+    }
+
+    fun onLowMemoryTrim(aggressive: Boolean) {
+        bitmapLoader.trimMemory(aggressive)
     }
 
     override fun onCleared() {

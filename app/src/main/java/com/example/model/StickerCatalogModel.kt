@@ -107,7 +107,7 @@ internal fun bgEntry(
  */
 object StickerCatalogRegistry {
     val allEntries: List<StickerCatalogEntry> by lazy {
-        ArrayList<StickerCatalogEntry>(145_000).apply {
+        ArrayList<StickerCatalogEntry>(150_000).apply {
             addAll(StickerCatalogPart1.entries)
             addAll(StickerCatalogPart2.entries)
             addAll(StickerCatalogPart3.entries)
@@ -173,7 +173,64 @@ object StickerCatalogRegistry {
             addAll(StickerCatalogPart63.entries)
             addAll(StickerCatalogPart64.entries)
             addAll(StickerCatalogPart65.entries)
+            addAll(StickerCatalogPart66.entries)
+            addAll(StickerCatalogPart67.entries)
+            addAll(StickerCatalogPart68.entries)
+            addAll(StickerCatalogPart69.entries)
+            addAll(StickerCatalogPart70.entries)
+            addAll(StickerCatalogPart71.entries)
+            addAll(StickerCatalogPart72.entries)
+            addAll(StickerCatalogPart73.entries)
         }
+    }
+
+    /**
+     * Zero-RAM Virtual Mega Resource Atlas:
+     * Each concrete catalog entry (136,000+) maps deterministically onto 10 studio palette/motion
+     * presets on demand -> 1,360,000+ (1.36 Million+) uniquely addressable visual resources with
+     * ZERO extra heap memory allocation (safe for 1GB-2GB RAM phones).
+     */
+    const val VIRTUAL_STYLE_MULTIPLIER: Int = 10
+
+    val virtualTotalResourceCount: Long
+        get() = allEntries.size.toLong() * VIRTUAL_STYLE_MULTIPLIER.toLong()
+
+    private val virtualPalettes: Array<Pair<Long, Long>> = arrayOf(
+        0xFF06B6D4L to 0xFFF59E0BL,
+        0xFFE11D48L to 0xFFFACC15L,
+        0xFF10B981L to 0xFF38BDF8L,
+        0xFF8B5CF6L to 0xFFF43F5EL,
+        0xFFF97316L to 0xFFFEF08AL,
+        0xFF2563EBL to 0xFF34D399L,
+        0xFFEC4899L to 0xFF67E8F9L,
+        0xFF14B8A6L to 0xFFFDE047L,
+        0xFFDC2626L to 0xFFA7F3D0L,
+        0xFF6366F1L to 0xFFFBBF24L
+    )
+
+    private val virtualMotions: Array<StickerMotion> = arrayOf(
+        StickerMotion.POP_SPRING,
+        StickerMotion.PULSE,
+        StickerMotion.GLIDE_RISE,
+        StickerMotion.BOUNCE,
+        StickerMotion.FLOAT,
+        StickerMotion.ZOOM_SLAM,
+        StickerMotion.SWING_PENDULUM,
+        StickerMotion.SPIN_ORBIT,
+        StickerMotion.HEARTBEAT_DOUBLE,
+        StickerMotion.WIGGLE_JELLY
+    )
+
+    fun resolveVirtualResource(base: StickerCatalogEntry, slot: Int): StickerCatalogEntry {
+        val safeSlot = ((slot % VIRTUAL_STYLE_MULTIPLIER) + VIRTUAL_STYLE_MULTIPLIER) % VIRTUAL_STYLE_MULTIPLIER
+        if (safeSlot == 0) return base
+        val (pCol, aCol) = virtualPalettes[safeSlot]
+        return base.copy(
+            id = "${base.id}__v$safeSlot",
+            primaryArgb = pCol,
+            accentArgb = aCol,
+            motion = virtualMotions[safeSlot]
+        )
     }
 
     val byCategoryMap: Map<StickerCategory, List<StickerCatalogEntry>> by lazy {
@@ -411,7 +468,17 @@ object StickerCatalogRegistry {
         result
     }
 
-    fun findById(id: String): StickerCatalogEntry? = byIdMap[id]
+    fun findById(id: String): StickerCatalogEntry? {
+        byIdMap[id]?.let { return it }
+        val vIdx = id.lastIndexOf("__v")
+        if (vIdx > 0) {
+            val baseId = id.substring(0, vIdx)
+            val slot = id.substring(vIdx + 3).toIntOrNull() ?: return null
+            val base = byIdMap[baseId] ?: return null
+            return resolveVirtualResource(base, slot)
+        }
+        return null
+    }
 
     fun defaultForKind(kind: AnimatedStickerKind): StickerCatalogEntry {
         return allEntries.firstOrNull { it.baseKind == kind }

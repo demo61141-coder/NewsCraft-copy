@@ -915,22 +915,26 @@ object OfflineStoryboardEngine {
         ).any { combinedContextLower.contains(foldBnText(it)) }
         val allowAccidentCrash = listOf(
             "দুর্ঘটনা", "এক্সিডেন্ট", "অ্যাক্সিডেন্ট", "সংঘর্ষ", "উল্টে", "চাপা", "ধাক্কা", "লাইনচ্যুত",
-            "লঞ্চডুবি", "নৌকাডুবি", "ব্রেক ফেল", "ধস", "বিস্ফোরণ", "আগুন", "অগ্নিকাণ্ড", "খাদে", "বিধ্বস্ত",
-            "accident", "crash", "collision", "derail", "capsize", "collapse", "fire", "blast", "wreck"
+            "লঞ্চডুবি", "নৌকাডুবি", "লঞ্চ ডুবি", "ফেরি ডুবি", "নৌকা ডুবি", "লচ ডুবি", "লচজে ডুবি",
+            "ডুবি", "ডুবে", "নিখোঁজ", "ইঞ্জিন সমস্যা", "ব্রেক ফেল", "ধস", "বিস্ফোরণ", "আগুন",
+            "অগ্নিকাণ্ড", "খাদে", "বিধ্বস্ত", "দগ্ধ",
+            "accident", "crash", "collision", "derail", "capsize", "sink", "sinking", "collapse", "fire", "blast", "wreck"
         ).any { combinedContextLower.contains(foldBnText(it)) }
         val allowCrimeClash = allowWarWeapon || listOf(
-            "কোপাকুপি", "কুপিয়ে", "কোপানো", "ছিনতাই", "ডাকাতি", "চুরি", "চাঁদাবাজি", "গ্যাং", "সংঘর্ষ",
-            "মারামারি", "হাতাহাতি", "গ্রেপ্তার", "আটক", "মামলা", "আসামি", "পুলিশ", "র‍্যাব", "ডিবি",
+            "কোপাকুপি", "কুপিয়ে", "কোপানো", "ছিনতাই", "ডাকাতি", "চুরি", "চোর", "চাঁদাবাজি", "গ্যাং", "সংঘর্ষ",
+            "মারামারি", "হাতাহাতি", "গ্রেপ্তার", "গ্রেফতার", "আটক", "মামলা", "আসামি", "পুলিশ", "র‍্যাব", "ডিবি",
             "সিআইডি", "পিবিআই", "অপরাধ", "প্রতারণা", "স্ক্যাম", "জালিয়াতি", "হ্যাক", "মাদক", "পাচার",
             "দুর্নীতি", "ঘুষ", "হত্যা", "খুন", "অপহরণ", "ভাঙচুর", "সন্ত্রাস", "ক্রাইম", "জলদস্যু",
-            "crime", "clash", "brawl", "police", "arrest", "scam", "fraud", "theft", "robbery", "gang",
-            "murder", "hack", "corruption", "forensic", "smuggling"
+            "ধর্ষণ", "দর্শন এর সিকার", "নির্যাতন", "মাথায় আঘাত", "আঘাত", "আন্দোলন নেতা", "কলেজ ফাঁকি",
+            "crime", "clash", "brawl", "police", "arrest", "scam", "fraud", "theft", "thief", "robbery", "gang",
+            "murder", "assault", "hack", "corruption", "forensic", "smuggling"
         ).any { combinedContextLower.contains(foldBnText(it)) }
         val allowWarOrDefense = allowWarWeapon || listOf(
             "আকাশসীমা", "বিমান বাহিনী", "রাডার", "ভূরাজনীতি", "পরাশক্তি", "ন্যাটো", "যুদ্ধবিরতি", "প্রতিরক্ষা",
-            "বিজিবি", "সেনাবাহিনী", "সাবমেরিন", "রণতরী", "ফ্রিগেট", "ফাইটার", "এয়ার ডিফেন্স", "নৌবাহিনী",
-            "সশস্ত্র বাহিনী", "সীমান্ত উত্তেজনা", "যুদ্ধবিমান", "ক্ষেপণাস্ত্র",
-            "airspace", "radar", "geopolitics", "defense", "nato", "submarine", "frigate", "ceasefire", "fighter"
+            "প্রতিরক্ষামন্ত্রী", "বিজিবি", "বিএসএফ", "গোলাগুলি", "গুলাগুলি", "যুদ্ধ সরঞ্জাম", "অস্ত্র সরঞ্জাম",
+            "সেনাবাহিনী", "সাবমেরিন", "রণতরী", "ফ্রিগেট", "ফাইটার", "এয়ার ডিফেন্স", "নৌবাহিনী",
+            "সশস্ত্র বাহিনী", "সীমান্ত উত্তেজনা", "সীমান্তে", "যুদ্ধবিমান", "ক্ষেপণাস্ত্র",
+            "airspace", "radar", "geopolitics", "defense", "nato", "submarine", "frigate", "ceasefire", "fighter", "bsf", "bgb"
         ).any { combinedContextLower.contains(foldBnText(it)) }
         val allowSports = listOf(
             "খেলা", "ক্রিকেট", "ফুটবল", "ম্যাচ", "টুর্নামেন্ট", "বিশ্বকাপ", "বিপিএল", "আইপিএল", "অলিম্পিক",
@@ -1038,6 +1042,10 @@ object OfflineStoryboardEngine {
                     adjusted -= 170
                 }
                 if (!allowAccidentCrash && (entry.baseKind == AnimatedStickerKind.STORY_ROAD_ACCIDENT_SCENE ||
+                        entry.baseKind == AnimatedStickerKind.STORY_VEHICLE_COLLISION_NEWS ||
+                        entry.baseKind == AnimatedStickerKind.STORY_FIRE_GAS_EXPLOSION ||
+                        entry.baseKind == AnimatedStickerKind.STORY_LAUNCH_WATER_RESCUE ||
+                        entry.baseKind == AnimatedStickerKind.STORY_AVIATION_CRASH_ALERT ||
                         entry.baseKind == AnimatedStickerKind.ACCIDENT_CRASH)
                 ) {
                     adjusted -= 180
@@ -1045,8 +1053,79 @@ object OfflineStoryboardEngine {
                 if (!allowCrimeClash && entry.baseKind == AnimatedStickerKind.STORY_CRIME_CLASH_ALERT) {
                     adjusted -= 180
                 }
+                if (!allowWarOrDefense && entry.baseKind == AnimatedStickerKind.STORY_BORDER_CLASH_ALERT) {
+                    adjusted -= 180
+                }
                 if (!allowSports && entry.baseKind == AnimatedStickerKind.SPORTS_TROPHY) {
                     adjusted -= 170
+                }
+                // Precision compound-scenario boosts so specific multi-word news scripts pick exact dioramas
+                val hasBikeOrBusCrash = (combinedContextLower.contains(foldBnText("মোটর")) ||
+                    combinedContextLower.contains(foldBnText("বাইক")) ||
+                    combinedContextLower.contains(foldBnText("বাস")) ||
+                    combinedContextLower.contains(foldBnText("ট্রাক")) ||
+                    combinedContextLower.contains(foldBnText("সিএনজি"))) &&
+                    (combinedContextLower.contains(foldBnText("সংঘর্ষ")) ||
+                        combinedContextLower.contains(foldBnText("দুর্ঘটনা")) ||
+                        combinedContextLower.contains(foldBnText("চাপা")) ||
+                        combinedContextLower.contains(foldBnText("উল্টে")))
+                if (hasBikeOrBusCrash && entry.baseKind == AnimatedStickerKind.STORY_VEHICLE_COLLISION_NEWS) {
+                    adjusted += 28
+                }
+                val hasFireOrGasBlast = (combinedContextLower.contains(foldBnText("আগুন")) ||
+                    combinedContextLower.contains(foldBnText("অগ্নিকাণ্ড")) ||
+                    combinedContextLower.contains(foldBnText("দগ্ধ"))) &&
+                    (combinedContextLower.contains(foldBnText("ফ্যাক্টরি")) ||
+                        combinedContextLower.contains(foldBnText("কারখানা")) ||
+                        combinedContextLower.contains(foldBnText("গ্যাস")) ||
+                        combinedContextLower.contains(foldBnText("বিস্ফোরণ")) ||
+                        combinedContextLower.contains(foldBnText("দোকান")) ||
+                        combinedContextLower.contains(foldBnText("সিলিন্ডার")))
+                if (hasFireOrGasBlast && entry.baseKind == AnimatedStickerKind.STORY_FIRE_GAS_EXPLOSION) {
+                    adjusted += 30
+                }
+                val hasLaunchSink = (combinedContextLower.contains(foldBnText("লঞ্চ")) ||
+                    combinedContextLower.contains(foldBnText("লচ")) ||
+                    combinedContextLower.contains(foldBnText("ফেরি")) ||
+                    combinedContextLower.contains(foldBnText("নৌকা")) ||
+                    combinedContextLower.contains(foldBnText("ট্রলার"))) &&
+                    (combinedContextLower.contains(foldBnText("ডুবি")) ||
+                        combinedContextLower.contains(foldBnText("ডুবে")) ||
+                        combinedContextLower.contains(foldBnText("নিখোঁজ")) ||
+                        combinedContextLower.contains(foldBnText("ইঞ্জিন")))
+                if (hasLaunchSink && entry.baseKind == AnimatedStickerKind.STORY_LAUNCH_WATER_RESCUE) {
+                    adjusted += 34
+                }
+                val hasPlaneCrash = (combinedContextLower.contains(foldBnText("বিমান")) ||
+                    combinedContextLower.contains(foldBnText("হেলিকপ্টার")) ||
+                    combinedContextLower.contains(foldBnText("উড়োজাহাজ"))) &&
+                    (combinedContextLower.contains(foldBnText("বিধ্বস্ত")) ||
+                        combinedContextLower.contains(foldBnText("দুর্ঘটনা")) ||
+                        combinedContextLower.contains(foldBnText("আছড়ে")) ||
+                        combinedContextLower.contains("crash"))
+                if (hasPlaneCrash && entry.baseKind == AnimatedStickerKind.STORY_AVIATION_CRASH_ALERT) {
+                    adjusted += 34
+                }
+                val hasBorderClash = (combinedContextLower.contains(foldBnText("সীমান্ত")) ||
+                    combinedContextLower.contains(foldBnText("বিএসএফ")) ||
+                    combinedContextLower.contains(foldBnText("বিজিবি"))) &&
+                    (combinedContextLower.contains(foldBnText("গোলাগুলি")) ||
+                        combinedContextLower.contains(foldBnText("গুলাগুলি")) ||
+                        combinedContextLower.contains(foldBnText("গুলি")) ||
+                        combinedContextLower.contains(foldBnText("সংঘর্ষ")) ||
+                        combinedContextLower.contains(foldBnText("উত্তেজনা")))
+                if (hasBorderClash && entry.baseKind == AnimatedStickerKind.STORY_BORDER_CLASH_ALERT) {
+                    adjusted += 32
+                }
+                val hasElectricOrSnake = combinedContextLower.contains(foldBnText("বিদ্যুৎস্পৃষ্ট")) ||
+                    combinedContextLower.contains(foldBnText("বিদ্যুৎ সংস্পর্শ")) ||
+                    combinedContextLower.contains(foldBnText("কারেন্ট শক")) ||
+                    combinedContextLower.contains(foldBnText("সাপের কামড়")) ||
+                    combinedContextLower.contains(foldBnText("রাসেলস ভাইপার")) ||
+                    combinedContextLower.contains("snakebite") ||
+                    combinedContextLower.contains("electrocution")
+                if (hasElectricOrSnake && entry.baseKind == AnimatedStickerKind.STORY_HAZARD_ELECTRIC_SNAKE) {
+                    adjusted += 34
                 }
                 if (entry.id in recentIds) adjusted -= 60
                 if (entry.baseKind == lastPrimaryKind) {
@@ -1281,7 +1360,8 @@ object OfflineStoryboardEngine {
         contentStyle: AutoContentStyle = AutoContentStyle.AUTO_DETECT,
         customAssets: List<CustomTaggedAsset> = emptyList(),
         visualMode: AutoVisualMode = AutoVisualMode.STICKER_TEXT,
-        includeEndCard: Boolean = false
+        includeEndCard: Boolean = false,
+        targetTotalDurationMs: Long = 0L
     ): GeneratedStoryboardResult {
         if (cues.isEmpty()) {
             return GeneratedStoryboardResult(emptyList(), emptyList(), emptyList())
@@ -1808,7 +1888,12 @@ object OfflineStoryboardEngine {
         var lastCustomParentCue = ""
 
         beats.forEachIndexed { idx, beat ->
-            val rawDur = (beat.endMs - beat.startMs).coerceAtLeast(1000L)
+            val minBeatFloor = if (targetTotalDurationMs > 0L) 250L else 1000L
+            val rawDur = if (targetTotalDurationMs > 0L) {
+                (beat.endMs - maxOf(beat.startMs, timelineCursorMs)).coerceAtLeast(minBeatFloor)
+            } else {
+                (beat.endMs - beat.startMs).coerceAtLeast(minBeatFloor)
+            }
             val gapBefore = (beat.startMs - timelineCursorMs).coerceAtLeast(0L)
             val isFirstBeatOfCue = beat.parentCueText != lastCustomParentCue
             if (isFirstBeatOfCue) {
@@ -2553,8 +2638,34 @@ object OfflineStoryboardEngine {
             }
         }
 
-        // Append +1.5s editorial End Card hold when requested (matching explainer spec: last word end + 1.5s)
-        if (includeEndCard && visualMode == AutoVisualMode.STICKER_TEXT && clips.isNotEmpty()) {
+        // Exact Audio / Subtitle Duration Lock: when targetTotalDurationMs > 0L, lock the video timeline
+        // precisely to the uploaded audio / SRT timestamp end with zero extra tail drift!
+        if (targetTotalDurationMs > 0L && clips.isNotEmpty()) {
+            val aligned = syncClipsToExactDuration(clips, targetTotalDurationMs)
+            if (aligned !== clips) {
+                clips.clear()
+                clips.addAll(aligned)
+            }
+            for (i in stickers.indices) {
+                val st = stickers[i]
+                if (st.startMs >= targetTotalDurationMs) {
+                    val clampedStart = (targetTotalDurationMs - 400L).coerceAtLeast(0L)
+                    stickers[i] = st.copy(startMs = clampedStart, endMs = targetTotalDurationMs)
+                } else if (st.endMs > targetTotalDurationMs) {
+                    stickers[i] = st.copy(endMs = targetTotalDurationMs)
+                }
+            }
+            for (i in overlays.indices) {
+                val ov = overlays[i]
+                if (ov.startMs >= targetTotalDurationMs) {
+                    val clampedStart = (targetTotalDurationMs - 400L).coerceAtLeast(0L)
+                    overlays[i] = ov.copy(startMs = clampedStart, endMs = targetTotalDurationMs)
+                } else if (ov.endMs > targetTotalDurationMs) {
+                    overlays[i] = ov.copy(endMs = targetTotalDurationMs)
+                }
+            }
+        } else if (includeEndCard && visualMode == AutoVisualMode.STICKER_TEXT && clips.isNotEmpty()) {
+            // Append +1.5s editorial End Card hold when requested and no strict duration lock is active
             val endCardStartMs = clips.sumOf { it.durationMs }.coerceAtLeast(beats.last().endMs)
             val endCardDurMs = 1500L
             clips.add(
@@ -2656,6 +2767,130 @@ object OfflineStoryboardEngine {
             recommendedSubAnim = subAnim,
             recommendedBgmPresetId = recommendedBgm
         )
+    }
+
+    /**
+     * Deterministically aligns any clip list so its total effective duration equals `targetDurationMs`
+     * down to the exact millisecond — extending with closing/cycled scenes if shorter, or cleanly
+     * trimming the tail clips if longer. Used whenever audio or SRT/JSON files are uploaded.
+     */
+    fun syncClipsToExactDuration(clips: List<MediaClip>, targetDurationMs: Long): List<MediaClip> {
+        val target = targetDurationMs.coerceAtLeast(400L)
+        if (clips.isEmpty()) {
+            return listOf(
+                MediaClip(
+                    id = UUID.randomUUID().toString(),
+                    uri = "scene://BG_BREAKING_RED",
+                    type = ClipType.ANIMATED_SCENE,
+                    title = "Studio Scene",
+                    durationMs = target,
+                    sourceDurationMs = target,
+                    trimStartMs = 0L,
+                    trimEndMs = target,
+                    sceneThemeId = "BG_BREAKING_RED"
+                )
+            )
+        }
+
+        val currentTotal = clips.sumOf { (it.durationMs / it.speed).toLong().coerceAtLeast(200L) }
+        if (currentTotal == target) return clips.toList()
+
+        val out = clips.toMutableList()
+        if (currentTotal < target) {
+            var remaining = target - currentTotal
+            val lastClip = out.last()
+            // If deficit is small (< 2.6s) and last clip is a scene/photo, extend last clip smoothly
+            if (remaining <= 2600L && lastClip.type != ClipType.VIDEO) {
+                val addRaw = (remaining * lastClip.speed).toLong().coerceAtLeast(1L)
+                val newDur = lastClip.durationMs + addRaw
+                out[out.lastIndex] = lastClip.copy(
+                    durationMs = newDur,
+                    sourceDurationMs = maxOf(lastClip.sourceDurationMs, newDur),
+                    trimEndMs = lastClip.trimStartMs + newDur
+                )
+                return out
+            }
+            // Otherwise cycle varied scenes/clips in ~2.2s beats until exact targetDurationMs is reached
+            val bgPool = listOf(
+                "BG_GLASS_NAVY_RAYS", "BG_BREAKING_RED_DARK", "BG_DOC_ARCHIVE_ROYAL",
+                "BG_CITY_NIGHT", "BG_INFO_CLEAN_SLATE", "BG_LUXURY_GOLD_OBSIDIAN"
+            )
+            var idx = 0
+            while (remaining > 0L) {
+                val chunk = if (remaining <= 3200L) remaining else 2200L
+                val template = clips[idx % clips.size]
+                if (template.type == ClipType.PHOTO || template.type == ClipType.VIDEO) {
+                    val srcDur = template.sourceDurationMs.coerceAtLeast(chunk)
+                    val sliceDur = if (template.type == ClipType.VIDEO) chunk.coerceAtMost(srcDur) else chunk
+                    out.add(
+                        template.copy(
+                            id = UUID.randomUUID().toString(),
+                            durationMs = sliceDur,
+                            trimStartMs = 0L,
+                            trimEndMs = sliceDur,
+                            speed = 1.0f
+                        )
+                    )
+                    remaining -= sliceDur
+                } else {
+                    val bg = bgPool[(out.size + idx) % bgPool.size]
+                    out.add(
+                        MediaClip(
+                            id = UUID.randomUUID().toString(),
+                            uri = "scene://$bg",
+                            type = ClipType.ANIMATED_SCENE,
+                            title = "Scene ${out.size + 1}",
+                            durationMs = chunk,
+                            sourceDurationMs = chunk,
+                            trimStartMs = 0L,
+                            trimEndMs = chunk,
+                            motionPreset = PhotoMotionPreset.ZOOM_IN,
+                            transitionOut = NewsTransition.CROSSFADE,
+                            filter = template.filter,
+                            sceneThemeId = bg
+                        )
+                    )
+                    remaining -= chunk
+                }
+                idx++
+            }
+            return out
+        }
+
+        // currentTotal > target: trim clips cleanly from the end without breaking earlier timestamps
+        val trimmed = mutableListOf<MediaClip>()
+        var acc = 0L
+        for (clip in out) {
+            val effDur = (clip.durationMs / clip.speed).toLong().coerceAtLeast(200L)
+            if (acc + effDur <= target) {
+                trimmed.add(clip)
+                acc += effDur
+                if (acc == target) break
+            } else {
+                val remEff = target - acc
+                if (remEff >= 200L) {
+                    val newRaw = (remEff * clip.speed).toLong().coerceAtLeast(200L)
+                    trimmed.add(
+                        clip.copy(
+                            durationMs = newRaw,
+                            trimEndMs = (clip.trimStartMs + newRaw).coerceAtMost(maxOf(clip.sourceDurationMs, clip.trimStartMs + newRaw))
+                        )
+                    )
+                } else if (trimmed.isNotEmpty() && remEff > 0L) {
+                    val prev = trimmed.last()
+                    val addRaw = (remEff * prev.speed).toLong()
+                    trimmed[trimmed.lastIndex] = prev.copy(
+                        durationMs = prev.durationMs + addRaw,
+                        trimEndMs = prev.trimStartMs + prev.durationMs + addRaw
+                    )
+                }
+                break
+            }
+        }
+        return trimmed.ifEmpty {
+            val first = out.first()
+            listOf(first.copy(durationMs = target, trimEndMs = first.trimStartMs + target, speed = 1.0f))
+        }
     }
 
     private fun subdivideCuesForDynamicCaptions(cues: List<SubtitleCue>): List<SubtitleCue> {

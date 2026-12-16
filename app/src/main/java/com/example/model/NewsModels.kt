@@ -830,6 +830,12 @@ enum class AnimatedStickerKind(
     STORY_MYSTERY_UNKNOWN_FACT("Mystery & Unknown Facts", "জানা-অজানা ও রহস্য", StickerCategory.CARTOON_SPOOKY, StickerMotion.FLOAT, listOf("mystery fact", "unknown truth", "did you know", "secret dossier", "জানা অজানা", "জানা-অজানা", "অজানা তথ্য", "অবাক করা তথ্য", "গোপন রহস্য", "রহস্যময়", "অবিশ্বাস্য সত্য")),
     STORY_EDU_EXAMPLE_STEP("Educational Example Card", "শিক্ষামূলক উদাহরণ ও ধাপ", StickerCategory.SPORTS_EDU, StickerMotion.POP_SPRING, listOf("education example", "step tutorial", "how it works", "lesson demo", "উদাহরণ", "শিক্ষামূলক", "টিউটোরিয়াল", "ধাপে ধাপে", "ব্যাখ্যা", "উদাহরণস্বরূপ", "সহজ সূত্র")),
     STORY_GEO_WAR_BRIEFING("Geo & War Airspace Map", "যুদ্ধ ও ভূরাজনীতি ব্রিফিং", StickerCategory.DEFENSE_AVIATION_2D, StickerMotion.PULSE, listOf("war briefing", "geopolitics map", "airspace defense", "border tension", "যুদ্ধ পরিস্থিতি", "ভূরাজনীতি", "আকাশসীমা", "সীমান্ত উত্তেজনা", "সামরিক কৌশল", "প্রতিরক্ষা বলয়")),
+    STORY_VEHICLE_COLLISION_NEWS("Bike-Bus Vehicle Crash", "মোটরসাইকেল-বাস সংঘর্ষ", StickerCategory.WAR_FIGHT, StickerMotion.SHAKE, listOf("bike bus crash", "motorcycle bus collision", "মোটরসাইকেল বাস সংঘর্ষ", "মোটর সাইকেল বাস সংঘর্ষ", "বাইক বাস সংঘর্ষ", "বাস ট্রাক মুখোমুখি", "সিএনজি সংঘর্ষ", "সড়ক সংঘর্ষ")),
+    STORY_FIRE_GAS_EXPLOSION("Factory & Gas Explosion", "আগুন ও গ্যাস বিস্ফোরণ", StickerCategory.WAR_FIGHT, StickerMotion.SHAKE, listOf("factory fire", "gas explosion", "shop fire", "ফ্যাক্টরিতে আগুন", "কারখানায় আগুন", "গ্যাস বিস্ফোরণ", "দোকানে আগুন", "সিলিন্ডার বিস্ফোরণ", "অগ্নিকাণ্ড", "বিস্ফোরণ")),
+    STORY_LAUNCH_WATER_RESCUE("Launch Sinking & Rescue", "লঞ্চ ডুবি ও নিখোঁজ উদ্ধার", StickerCategory.WATER_SKY, StickerMotion.SHAKE, listOf("launch sinking", "ferry capsize", "boat sink missing", "লঞ্চ ডুবি", "লঞ্চডুবি", "ইঞ্জিন সমস্যা লঞ্চ", "ফেরি ডুবি", "নৌকা ডুবি", "নিখোঁজ শতাধিক", "নদীতে উদ্ধার")),
+    STORY_AVIATION_CRASH_ALERT("Plane Crash Emergency", "বিমান বিধ্বস্ত ও উদ্ধার", StickerCategory.AIR_SKY, StickerMotion.SHAKE, listOf("plane crash", "aircraft down", "helicopter crash", "বিমান বিধ্বস্ত", "হেলিকপ্টার বিধ্বস্ত", "উড়োজাহাজ দুর্ঘটনা", "রানওয়ে দুর্ঘটনা", "ব্ল্যাক বক্স")),
+    STORY_BORDER_CLASH_ALERT("Border Firing & BGB-BSF", "সীমান্তে গোলাগুলি ও সতর্কতা", StickerCategory.WAR_FIGHT, StickerMotion.SHAKE, listOf("border firing", "bgb bsf clash", "border tension", "সীমান্তে গোলাগুলি", "সীমান্তে গুলাগুলি", "বিএসএফ গুলি", "বিজিবি বিএসএফ", "দুই দেশের গোলাগুলি", "কাঁটাতার সীমান্ত")),
+    STORY_HAZARD_ELECTRIC_SNAKE("Electrocution & Snakebite", "বিদ্যুৎস্পৃষ্ট ও সাপের কামড়", StickerCategory.HEALTH_RESCUE, StickerMotion.SHAKE, listOf("electrocution", "electric shock death", "snakebite", "venomous snake", "বিদ্যুৎ সংস্পর্শে", "বিদ্যুৎস্পৃষ্ট", "কারেন্ট শক", "সাপের কামড়", "সাপের কামড়ে", "রাসেলস ভাইপার", "বিষধর সাপ")),
 
     VECTOR_MORPH_SHAPE("2D Vector Morph", "ভেক্টর মর্ফ শেপ", StickerCategory.ADVANCED_2D, StickerMotion.PULSE, listOf("morph", "shape morph", "vector morph", "pen shape", "মর্ফ", "শেপ অ্যানিমেশন")),
     PEN_MOTION_PATH("Pen Curve Path", "পেন কার্ভ পাথ", StickerCategory.DOODLE_VFX, StickerMotion.FLOAT, listOf("pen tool", "bezier", "curve path", "পেন টুল", "কার্ভ পাথ")),
@@ -999,5 +1005,5 @@ data class NewsProject(
     val updatedAtMs: Long = System.currentTimeMillis()
 ) {
     val totalDurationMs: Long
-        get() = clips.sumOf { (it.durationMs / it.speed).toLong().coerceAtLeast(800L) }
+        get() = clips.sumOf { (it.durationMs / it.speed).toLong().coerceAtLeast(200L) }
 }

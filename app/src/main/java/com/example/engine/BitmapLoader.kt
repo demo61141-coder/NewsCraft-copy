@@ -35,7 +35,11 @@ class BitmapLoader(private val context: Context) {
     private val maxCacheBytes: Int by lazy {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memClassMb = am?.memoryClass ?: 64
-        val budgetMb = (memClassMb / 6).coerceIn(8, 28)
+        val budgetMb = if (memClassMb <= 128) {
+            (memClassMb / 10).coerceIn(6, 10)
+        } else {
+            (memClassMb / 8).coerceIn(10, 22)
+        }
         budgetMb * 1024 * 1024
     }
 
@@ -72,6 +76,16 @@ class BitmapLoader(private val context: Context) {
         runCatching { cachedRetriever?.release() }
         cachedRetriever = null
         cachedRetrieverUri = null
+    }
+
+    @Synchronized
+    fun trimMemory(aggressive: Boolean) {
+        if (aggressive) {
+            clearCache()
+        } else {
+            bitmapCache.trimToSize(maxCacheBytes / 3)
+            blurCache.evictAll()
+        }
     }
 
     fun loadLogoMovieIfGif(uriStr: String?): Movie? {
@@ -230,9 +244,14 @@ class BitmapLoader(private val context: Context) {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             openStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, targetMaxDim)
+            val mime = bounds.outMimeType.orEmpty()
+            val needsAlpha = mime.contains("png", ignoreCase = true) ||
+                mime.contains("webp", ignoreCase = true) ||
+                uriStr.endsWith(".png", ignoreCase = true) ||
+                uriStr.endsWith(".webp", ignoreCase = true)
             val opts = BitmapFactory.Options().apply {
                 inSampleSize = sample
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inPreferredConfig = if (needsAlpha) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
             }
             openStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
         }.getOrNull()

@@ -104,4 +104,44 @@ internal object StickerCatalogFlat2DShared {
         }
         return out
     }
+
+    /**
+     * Ultra-lightweight 12-variant expansion (3.5x smaller heap than 42-variant expansion)
+     * for mega real-world entity packs (all 195 countries, 64 districts, cities, vehicles, emergencies).
+     * Reuses each seed's immutable keywords list reference so RAM usage stays minimal on 1-2GB phones.
+     */
+    private val compactIndices = intArrayOf(0, 1, 2, 3, 5, 6, 7, 8, 11, 13, 16, 27)
+
+    fun expandCompactSeeds(
+        prefix: String,
+        seeds: List<SeedSpec>,
+        category: StickerCategory = StickerCategory.FLAT_VECTOR_2D
+    ): List<StickerCatalogEntry> {
+        val out = ArrayList<StickerCatalogEntry>(seeds.size * compactIndices.size)
+        for (i in seeds.indices) {
+            val s = seeds[i]
+            val sharedKw = s.kw
+            val resolvedCat = s.category ?: category
+            for (k in compactIndices.indices) {
+                val v = variants42[compactIndices[k]]
+                out.add(
+                    StickerCatalogEntry(
+                        id = "${prefix}_${s.key}_${v.key}",
+                        title = "${s.title} (${v.title})",
+                        bnTitle = "${s.bnTitle} (${v.bnTitle})",
+                        category = resolvedCat,
+                        baseKind = s.baseKind,
+                        badgeStyle = StickerBadgeStyle.HUD_EMBLEM,
+                        emblem = s.emblem,
+                        primaryArgb = v.pColor,
+                        accentArgb = v.aColor,
+                        motion = v.motion,
+                        sceneBgTheme = s.bg,
+                        keywords = sharedKw
+                    )
+                )
+            }
+        }
+        return out
+    }
 }

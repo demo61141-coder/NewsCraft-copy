@@ -25,6 +25,8 @@ import com.example.model.AspectRatioOption
 import com.example.model.ExportResolution
 import com.example.model.NewsProject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -64,69 +66,92 @@ class Mp4VideoExporter(
     ): ExportResult = withContext(Dispatchers.Default) {
         val startTime = System.currentTimeMillis()
         val workDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        pruneStaleTempFiles(workDir)
         val tempVideoFile = File(workDir, "tmp_v_${System.currentTimeMillis()}.mp4")
         val tempAudioFile = File(workDir, "tmp_a_${System.currentTimeMillis()}.mp4")
         val safeTitle = project.title.replace(Regex("[^A-Za-z0-9_\\-]"), "_").take(24).ifBlank { "NewsCut" }
         val fileName = "${safeTitle}_${System.currentTimeMillis() % 100000}.mp4"
         val finalCacheFile = File(workDir, fileName)
 
-        val (outW, outH) = resolveDimensions(project.aspectRatio, resolution)
-        val totalDurationMs = project.totalDurationMs.coerceAtLeast(2000L)
+        // Low-RAM safety cap: avoid 1080p OOM on phones with small Java heap (< 192 MB)
+        val maxHeapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L)
+        val safeResolution = if (resolution == ExportResolution.FULL_1080P && maxHeapMb in 1..192L) {
+            ExportResolution.HD_720P
+        } else {
+            resolution
+        }
+        val (outW, outH) = resolveDimensions(project.aspectRatio, safeResolution)
+        val totalDurationMs = project.totalDurationMs.coerceAtLeast(1000L)
         val hasAudio = AudioMixEncoder.hasAnyAudio(project)
 
         try {
-            onProgress(ExportProgress(0.02f, "Starting fast GPU encoder (${outW}x${outH})..."))
-            val gpuSuccess = runCatching {
-                encodeVideoTrackGpuEgl(
+            // Run Audio mixing in parallel with Hardware GPU Video encoding to cut export time dramatically!
+            val audioOk = coroutineScope {
+                val audioDeferred = if (hasAudio) {
+                    async(Dispatchers.Default) {
+                        runCatching {
+                            AudioMixEncoder.exportMixedAudioMp4(
+                                context = context,
+                                project = project,
+                                durationMs = totalDurationMs,
+                                outputAudioMp4 = tempAudioFile,
+                                workDir = workDir
+                            )
+                        }.getOrDefault(false)
+                    }
+                } else {
+                    null
+                }
+
+                onProgress(ExportProgress(0.02f, "Starting turbo GPU encoder (${outW}x${outH})..."))
+                val gpuSuccess = tryEncodeWithOomGuard(
                     project = project,
-                    width = outW,
-                    height = outH,
-                    fps = resolution.fps,
-                    bitrate = resolution.bitrate,
+                    initialW = outW,
+                    initialH = outH,
+                    fps = safeResolution.fps,
+                    bitrate = safeResolution.bitrate,
                     totalDurationMs = totalDurationMs,
                     outputFile = tempVideoFile,
+                    useGpu = true,
                     onVideoProgress = { frac ->
-                        val scaled = if (hasAudio) frac * 0.80f else frac * 0.94f
+                        val scaled = if (hasAudio) frac * 0.86f else frac * 0.94f
                         onProgress(ExportProgress(scaled, "Fast rendering (${(frac * 100).toInt()}%)"))
                     }
                 )
-            }.isSuccess
 
-            if (!gpuSuccess) {
-                runCatching { tempVideoFile.delete() }
-                onProgress(ExportProgress(0.04f, "Rendering frames (${outW}x${outH})..."))
-                encodeVideoTrackBulkYuvFallback(
-                    project = project,
-                    width = outW,
-                    height = outH,
-                    fps = resolution.fps,
-                    bitrate = resolution.bitrate,
-                    totalDurationMs = totalDurationMs,
-                    outputFile = tempVideoFile,
-                    onVideoProgress = { frac ->
-                        val scaled = if (hasAudio) frac * 0.80f else frac * 0.94f
-                        onProgress(ExportProgress(scaled, "Rendering news frames (${(frac * 100).toInt()}%)"))
-                    }
-                )
+                if (!gpuSuccess) {
+                    runCatching { tempVideoFile.delete() }
+                    bitmapLoader.clearCache()
+                    onProgress(ExportProgress(0.04f, "Rendering frames (${outW}x${outH})..."))
+                    val fallbackOk = tryEncodeWithOomGuard(
+                        project = project,
+                        initialW = outW,
+                        initialH = outH,
+                        fps = safeResolution.fps,
+                        bitrate = safeResolution.bitrate,
+                        totalDurationMs = totalDurationMs,
+                        outputFile = tempVideoFile,
+                        useGpu = false,
+                        onVideoProgress = { frac ->
+                            val scaled = if (hasAudio) frac * 0.86f else frac * 0.94f
+                            onProgress(ExportProgress(scaled, "Rendering news frames (${(frac * 100).toInt()}%)"))
+                        }
+                    )
+                    if (!fallbackOk) error("Video export failed on this device")
+                }
+
+                coroutineContext.ensureActive()
+                if (audioDeferred != null) {
+                    onProgress(ExportProgress(0.88f, "Finalizing audio mix..."))
+                    audioDeferred.await()
+                } else {
+                    false
+                }
             }
 
-            coroutineContext.ensureActive()
-
-            if (hasAudio) {
-                onProgress(ExportProgress(0.82f, "Mixing voiceover & BGM..."))
-                val audioOk = AudioMixEncoder.exportMixedAudioMp4(
-                    context = context,
-                    project = project,
-                    durationMs = totalDurationMs,
-                    outputAudioMp4 = tempAudioFile,
-                    workDir = workDir
-                )
-                if (audioOk && tempAudioFile.exists() && tempAudioFile.length() > 0L) {
-                    onProgress(ExportProgress(0.92f, "Finalizing MP4..."))
-                    muxVideoAndAudio(tempVideoFile, tempAudioFile, finalCacheFile)
-                } else {
-                    tempVideoFile.copyTo(finalCacheFile, overwrite = true)
-                }
+            if (hasAudio && audioOk && tempAudioFile.exists() && tempAudioFile.length() > 0L) {
+                onProgress(ExportProgress(0.92f, "Finalizing MP4..."))
+                muxVideoAndAudio(tempVideoFile, tempAudioFile, finalCacheFile)
             } else {
                 tempVideoFile.copyTo(finalCacheFile, overwrite = true)
             }
@@ -145,6 +170,57 @@ class Mp4VideoExporter(
             runCatching { tempVideoFile.delete() }
             runCatching { tempAudioFile.delete() }
             bitmapLoader.clearCache()
+        }
+    }
+
+    private fun pruneStaleTempFiles(workDir: File) {
+        runCatching {
+            val cutoff = System.currentTimeMillis() - 2L * 60L * 60L * 1000L
+            workDir.listFiles()?.forEach { f ->
+                if ((f.name.startsWith("tmp_") || f.lastModified() < cutoff) && f.isFile) {
+                    f.delete()
+                }
+            }
+        }
+    }
+
+    /**
+     * Runs video encoding with automatic OOM downscale recovery so low-RAM phones never crash.
+     */
+    private suspend fun tryEncodeWithOomGuard(
+        project: NewsProject,
+        initialW: Int,
+        initialH: Int,
+        fps: Int,
+        bitrate: Int,
+        totalDurationMs: Long,
+        outputFile: File,
+        useGpu: Boolean,
+        onVideoProgress: (Float) -> Unit
+    ): Boolean {
+        return try {
+            if (useGpu) {
+                encodeVideoTrackGpuEgl(project, initialW, initialH, fps, bitrate, totalDurationMs, outputFile, onVideoProgress)
+            } else {
+                encodeVideoTrackBulkYuvFallback(project, initialW, initialH, fps, bitrate, totalDurationMs, outputFile, onVideoProgress)
+            }
+            true
+        } catch (_: OutOfMemoryError) {
+            runCatching { outputFile.delete() }
+            bitmapLoader.clearCache()
+            val downW = (((initialW * 2 / 3) + 7) / 16) * 16
+            val downH = (((initialH * 2 / 3) + 7) / 16) * 16
+            val safeW = downW.coerceAtLeast(320)
+            val safeH = downH.coerceAtLeast(320)
+            runCatching {
+                if (useGpu) {
+                    encodeVideoTrackGpuEgl(project, safeW, safeH, fps.coerceAtMost(24), (bitrate * 2) / 3, totalDurationMs, outputFile, onVideoProgress)
+                } else {
+                    encodeVideoTrackBulkYuvFallback(project, safeW, safeH, fps.coerceAtMost(24), (bitrate * 2) / 3, totalDurationMs, outputFile, onVideoProgress)
+                }
+            }.isSuccess
+        } catch (_: Throwable) {
+            false
         }
     }
 
@@ -181,7 +257,11 @@ class Mp4VideoExporter(
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                setInteger(MediaFormat.KEY_PRIORITY, 0)
+                setInteger(MediaFormat.KEY_OPERATING_RATE, 120)
+            }
         }
 
         var encoder: MediaCodec? = null
@@ -192,12 +272,23 @@ class Mp4VideoExporter(
         val bufferInfo = MediaCodec.BufferInfo()
 
         val totalFrames = ((totalDurationMs / 1000.0) * fps).toInt().coerceAtLeast(fps)
-        val targetBitmapDim = minOf(maxOf(width, height), 1280)
+        val targetBitmapDim = minOf(maxOf(width, height), 1080)
         var frameBitmap: Bitmap? = null
 
         try {
             encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).apply {
-                configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                try {
+                    configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                } catch (_: Throwable) {
+                    // Fallback cleanly if hardware codec rejects KEY_OPERATING_RATE
+                    val basicFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+                        setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+                        setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                        setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                        setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+                    }
+                    configure(basicFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                }
             }
             inputSurface = encoder.createInputSurface()
             encoder.start()
@@ -457,7 +548,7 @@ class Mp4VideoExporter(
                 ?: return null
             resolver.openOutputStream(uri)?.use { out ->
                 FileInputStream(file).use { input ->
-                    input.copyTo(out, bufferSize = 32768)
+                    input.copyTo(out, bufferSize = 256 * 1024)
                 }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

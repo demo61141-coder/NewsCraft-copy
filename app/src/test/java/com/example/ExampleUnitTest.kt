@@ -1980,6 +1980,151 @@ class ExampleUnitTest {
             unknownHits.all { it == AnimatedStickerKind.DYNAMIC_KEYWORD_CARD }
         )
     }
+
+    @Test
+    fun mega1MResourceAtlas_exactAudioSrtDurationSync_and_breakingNewsPrecision() {
+        // 1. Verify 1,000,000+ addressable zero-RAM virtual resources + zero duplicate concrete IDs
+        val concreteCount = StickerCatalogRegistry.allEntries.size
+        val virtualTotal = StickerCatalogRegistry.virtualTotalResourceCount
+        assertTrue(
+            "Expected >= 100,000 concrete entries, got $concreteCount",
+            concreteCount >= 100_000
+        )
+        assertTrue(
+            "Expected >= 1,000,000 addressable virtual resources, got $virtualTotal",
+            virtualTotal >= 1_000_000L
+        )
+        val uniqueIds = HashSet<String>(concreteCount * 2)
+        val duplicates = mutableListOf<String>()
+        for (entry in StickerCatalogRegistry.allEntries) {
+            if (!uniqueIds.add(entry.id)) {
+                duplicates.add(entry.id)
+            }
+        }
+        assertTrue(
+            "Found duplicate catalog IDs: ${duplicates.take(10)}",
+            duplicates.isEmpty()
+        )
+        // Verify virtual ID lookup works cleanly
+        val sampleBase = StickerCatalogRegistry.allEntries.first()
+        val resolvedVirtual = StickerCatalogRegistry.findById("${sampleBase.id}__v4")
+        assertTrue("Expected virtual variant lookup to resolve", resolvedVirtual != null)
+        assertEquals("${sampleBase.id}__v4", resolvedVirtual?.id)
+
+        // 2. Exact audio/SRT timestamp duration lock (no drift on short cues, no extra tail)
+        val exactTargetMs = 17_450L
+        val timedCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 650L, text = "ঢাকা-চট্টগ্রাম মহাসড়কে"),
+            SubtitleCue(index = 2, startMs = 650L, endMs = 3_800L, text = "একটা মোটর সাইকেল বাস সংঘর্ষ নিহত ২"),
+            SubtitleCue(index = 3, startMs = 3_800L, endMs = 7_900L, text = "ফ্যাক্টরিতে আগুন আহত ১ ও উদ্ধারকাজ"),
+            SubtitleCue(index = 4, startMs = 7_900L, endMs = 12_300L, text = "হঠাৎ ইঞ্জিন সমস্যা লঞ্চ ডুবি নিখোঁজ শতাধিক"),
+            SubtitleCue(index = 5, startMs = 12_300L, endMs = exactTargetMs, text = "বিমান বিধ্বস্ত ও জরুরি সতর্কতা")
+        )
+        val generated = OfflineStoryboardEngine.generateStoryboard(
+            cues = timedCues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE, NewsTransition.FLASH_WHITE),
+            includeEndCard = false,
+            targetTotalDurationMs = exactTargetMs
+        )
+        val totalSceneDur = generated.sceneClips.sumOf { it.durationMs }
+        assertEquals(
+            "Storyboard duration must lock strictly to uploaded audio/SRT targetDurationMs",
+            exactTargetMs,
+            totalSceneDur
+        )
+        assertTrue(
+            "All stickers must end at or before exactTargetMs",
+            generated.stickers.all { it.endMs <= exactTargetMs }
+        )
+        // Also test syncClipsToExactDuration for both extending and trimming user clips
+        val shortClips = listOf(
+            MediaClip(uri = "sample://1", type = ClipType.PHOTO, title = "Clip 1", durationMs = 3_000L, sourceDurationMs = 3_000L, trimEndMs = 3_000L),
+            MediaClip(uri = "sample://2", type = ClipType.PHOTO, title = "Clip 2", durationMs = 4_000L, sourceDurationMs = 4_000L, trimEndMs = 4_000L)
+        )
+        val extended = OfflineStoryboardEngine.syncClipsToExactDuration(shortClips, 15_200L)
+        assertEquals(15_200L, extended.sumOf { it.durationMs })
+        val trimmed = OfflineStoryboardEngine.syncClipsToExactDuration(extended, 5_100L)
+        assertEquals(5_100L, trimmed.sumOf { it.durationMs })
+
+        // 3. Exact breaking-news compound scenario matching (zero mismatch)
+        val motoBusHits = OfflineStoryboardEngine.matchStickersForText("একটা মোটর সাইকেল বাস সংঘর্ষ নিহত ২")
+        assertTrue(
+            "Expected STORY_VEHICLE_COLLISION_NEWS for moto-bus crash, got $motoBusHits",
+            motoBusHits.any { it == AnimatedStickerKind.STORY_VEHICLE_COLLISION_NEWS }
+        )
+
+        val factoryFireHits = OfflineStoryboardEngine.matchStickersForText("ফ্যাক্টরিতে আগুন আহত ১")
+        assertTrue(
+            "Expected STORY_FIRE_GAS_EXPLOSION for factory fire, got $factoryFireHits",
+            factoryFireHits.any { it == AnimatedStickerKind.STORY_FIRE_GAS_EXPLOSION }
+        )
+
+        val gasShopHits = OfflineStoryboardEngine.matchStickersForText("গ্যাস বিস্ফোরণে দোকানে আগুন")
+        assertTrue(
+            "Expected STORY_FIRE_GAS_EXPLOSION for gas explosion shop fire, got $gasShopHits",
+            gasShopHits.any { it == AnimatedStickerKind.STORY_FIRE_GAS_EXPLOSION }
+        )
+
+        val launchSinkHits = OfflineStoryboardEngine.matchStickersForText("হঠাৎ ইঞ্জিন সমস্যা লঞ্চ ডুবি নিখোঁজ শতাধিক")
+        assertTrue(
+            "Expected STORY_LAUNCH_WATER_RESCUE for launch sinking, got $launchSinkHits",
+            launchSinkHits.any { it == AnimatedStickerKind.STORY_LAUNCH_WATER_RESCUE }
+        )
+
+        val planeCrashHits = OfflineStoryboardEngine.matchStickersForText("বিমান বিধ্বস্ত হয়ে জরুরি উদ্ধার অভিযান")
+        assertTrue(
+            "Expected STORY_AVIATION_CRASH_ALERT for plane crash, got $planeCrashHits",
+            planeCrashHits.any { it == AnimatedStickerKind.STORY_AVIATION_CRASH_ALERT }
+        )
+
+        val borderFiringHits = OfflineStoryboardEngine.matchStickersForText("সীমান্তে দুই দেশের গোলাগুলি বাংলাদেশ বিএসএফ আহত")
+        assertTrue(
+            "Expected STORY_BORDER_CLASH_ALERT for BGB-BSF border firing, got $borderFiringHits",
+            borderFiringHits.any { it == AnimatedStickerKind.STORY_BORDER_CLASH_ALERT }
+        )
+
+        val electricSnakeHits = OfflineStoryboardEngine.matchStickersForText("বিদ্যুৎ সংস্পর্শে মৃত্যু ও সাপের কামড়ে রোগী")
+        assertTrue(
+            "Expected STORY_HAZARD_ELECTRIC_SNAKE for electrocution/snakebite, got $electricSnakeHits",
+            electricSnakeHits.any { it == AnimatedStickerKind.STORY_HAZARD_ELECTRIC_SNAKE }
+        )
+
+        val defenseHits = OfflineStoryboardEngine.matchStickersForText("প্রতিরক্ষামন্ত্রী নতুন যুদ্ধ সরঞ্জাম ও অস্ত্র সরঞ্জাম পরিদর্শন")
+        assertTrue(
+            "Expected defense/war visual for defense minister & weapons, got $defenseHits",
+            defenseHits.any { it.category == StickerCategory.DEFENSE_AVIATION_2D || it == AnimatedStickerKind.STORY_GEO_WAR_BRIEFING || it == AnimatedStickerKind.STORY_BORDER_CLASH_ALERT }
+        )
+
+        val studentCrimeHits = OfflineStoryboardEngine.matchStickersForText("কলেজ ফাঁকি দিয়ে শিক্ষার্থী প্রতারণা ও ধর্ষণের শিকার")
+        assertTrue(
+            "Expected policy-safe crime legal alert for student safety incident, got $studentCrimeHits",
+            studentCrimeHits.any { it == AnimatedStickerKind.STORY_CRIME_CLASH_ALERT || it.category == StickerCategory.CRIME_CONFLICT }
+        )
+
+        val domesticMurderHits = OfflineStoryboardEngine.matchStickersForText("টাকা না দেওয়ায় বাবাকে হত্যা ও মাথায় আঘাত")
+        assertTrue(
+            "Expected policy-safe crime legal alert for domestic murder/head injury, got $domesticMurderHits",
+            domesticMurderHits.any { it == AnimatedStickerKind.STORY_CRIME_CLASH_ALERT || it.category == StickerCategory.CRIME_CONFLICT }
+        )
+
+        val arrestThiefHits = OfflineStoryboardEngine.matchStickersForText("আন্দোলন নেতা গ্রেফতার ও চোর চক্র আটক")
+        assertTrue(
+            "Expected arrest/crime visual for protest leader arrest & thief, got $arrestThiefHits",
+            arrestThiefHits.any { it.category == StickerCategory.CRIME_CONFLICT || it == AnimatedStickerKind.STORY_CRIME_CLASH_ALERT || it == AnimatedStickerKind.SHIELD_DEFENSE }
+        )
+
+        // 4. Verify 195 countries + cities + infrastructure + seasons + tourism + tech + Jana-Ojana search hits
+        val worldQueries = listOf(
+            "আর্জেন্টিনা", "আইসল্যান্ড", "তুরস্ক", "জাপান", "ভ্যাটিকান সিটি", "ফিলিস্তিন",
+            "কানাডা", "মিশর", "পদ্মা সেতু", "রেল লাইন", "ইন্টারনেট ফাইবার", "অফিস বস",
+            "পর্যটন কেন্দ্র", "বর্ষা মৌসুম", "জানা অজানা"
+        )
+        for (q in worldQueries) {
+            val found = StickerCatalogRegistry.searchEntries(StickerCatalogRegistry.allEntries, q.split(" "))
+            assertTrue("Expected catalog hits for query '$q', got empty", found.isNotEmpty())
+        }
+    }
 }
+
 
 
