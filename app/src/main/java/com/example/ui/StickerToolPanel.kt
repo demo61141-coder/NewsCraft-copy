@@ -129,10 +129,12 @@ fun StickerToolPanel(
     onToggleCustomAssetEnabled: (CustomTaggedAsset) -> Unit,
     onDeleteCustomAsset: (CustomTaggedAsset) -> Unit,
     onInsertCustomAsset: (CustomTaggedAsset) -> Unit,
+    onToggleAutoMatchCustom: (Boolean) -> Unit = {},
     onAddSticker: (AnimatedStickerKind) -> Unit,
     onAddMorphSticker: () -> Unit = {},
     onAddPenMotionSticker: () -> Unit = {},
     onAddCatalogSticker: (StickerCatalogEntry) -> Unit,
+    onAddCatalogAsScene: (StickerCatalogEntry) -> Unit = {},
     onToggleFavorite: (String) -> Unit,
     onImportCustomGifSticker: () -> Unit,
     onSelectContentStyle: (AutoContentStyle) -> Unit,
@@ -153,6 +155,7 @@ fun StickerToolPanel(
     }
     var selectedCategory by remember { mutableStateOf(StickerCategory.ALL) }
     var showFavoritesOnly by remember { mutableStateOf(false) }
+    var insertAsNewScene by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showVaultManager by remember { mutableStateOf(false) }
     var showAssetEditor by remember { mutableStateOf(false) }
@@ -380,6 +383,8 @@ fun StickerToolPanel(
             CustomAssetVaultStrip(
                 customAssets = customAssets,
                 bitmapLoader = bitmapLoader,
+                autoMatchCustomOnFootage = studioSettings.autoMatchCustomAssetsOnFootage,
+                onToggleAutoMatchCustom = onToggleAutoMatchCustom,
                 onAddClick = {
                     editingAsset = null
                     showAssetEditor = true
@@ -909,6 +914,45 @@ fun StickerToolPanel(
                     }
                 }
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = !insertAsNewScene,
+                        onClick = { insertAsNewScene = false },
+                        label = { Text("ওভারলে হিসেবে", maxLines = 1) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = NewsCrimson,
+                            selectedLabelColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("pack_insert_mode_overlay")
+                    )
+                    FilterChip(
+                        selected = insertAsNewScene,
+                        onClick = { insertAsNewScene = true },
+                        label = { Text("নতুন সিন (টাইমলাইন)", maxLines = 1) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = BroadcastCyan,
+                            selectedLabelColor = StudioBlack
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("pack_insert_mode_scene")
+                    )
+                }
+                if (insertAsNewScene) {
+                    Text(
+                        text = "যেকোনো রিসোর্সে ট্যাপ করলে আপলোড করা ফটো/ভিডিওর সাথে নতুন সিন হিসেবে যুক্ত হবে — লং-প্রেস করে ড্রাগ করে সাজাতে পারবেন।",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BroadcastCyan
+                    )
+                }
+
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -957,7 +1001,9 @@ fun StickerToolPanel(
                             items(recentEntries, key = { "recent_${it.id}" }) { rec ->
                                 FilterChip(
                                     selected = false,
-                                    onClick = { onAddCatalogSticker(rec) },
+                                    onClick = {
+                                        if (insertAsNewScene) onAddCatalogAsScene(rec) else onAddCatalogSticker(rec)
+                                    },
                                     label = { Text(rec.bnTitle, maxLines = 1) }
                                 )
                             }
@@ -1019,10 +1065,13 @@ fun StickerToolPanel(
                     CatalogStickerPackCard(
                         entry = left,
                         isFavorite = left.id in studioSettings.favoriteCatalogIds,
+                        insertAsScene = insertAsNewScene,
                         clockState = previewClockState,
                         onToggleFavorite = { onToggleFavorite(left.id) },
                         onUse = {
-                            if (left.id == "ui_dynamic_keyword") {
+                            if (insertAsNewScene) {
+                                onAddCatalogAsScene(left)
+                            } else if (left.id == "ui_dynamic_keyword") {
                                 onAddSticker(AnimatedStickerKind.DYNAMIC_KEYWORD_CARD)
                             } else {
                                 onAddCatalogSticker(left)
@@ -1036,10 +1085,13 @@ fun StickerToolPanel(
                     CatalogStickerPackCard(
                         entry = right,
                         isFavorite = right.id in studioSettings.favoriteCatalogIds,
+                        insertAsScene = insertAsNewScene,
                         clockState = previewClockState,
                         onToggleFavorite = { onToggleFavorite(right.id) },
                         onUse = {
-                            if (right.id == "ui_dynamic_keyword") {
+                            if (insertAsNewScene) {
+                                onAddCatalogAsScene(right)
+                            } else if (right.id == "ui_dynamic_keyword") {
                                 onAddSticker(AnimatedStickerKind.DYNAMIC_KEYWORD_CARD)
                             } else {
                                 onAddCatalogSticker(right)
@@ -1091,6 +1143,7 @@ fun StickerToolPanel(
 private fun CatalogStickerPackCard(
     entry: StickerCatalogEntry,
     isFavorite: Boolean,
+    insertAsScene: Boolean = false,
     clockState: LongState,
     onToggleFavorite: () -> Unit,
     onUse: () -> Unit,
@@ -1158,12 +1211,20 @@ private fun CatalogStickerPackCard(
                         .padding(4.dp)
                         .clip(RoundedCornerShape(50))
                         .background(
-                            if (entry.badgeStyle == StickerBadgeStyle.SCENE_BACKDROP_TILE) BroadcastCyan else Color.White
+                            when {
+                                insertAsScene -> BreakingAmber
+                                entry.badgeStyle == StickerBadgeStyle.SCENE_BACKDROP_TILE -> BroadcastCyan
+                                else -> Color.White
+                            }
                         )
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = if (entry.badgeStyle == StickerBadgeStyle.SCENE_BACKDROP_TILE) "BG" else "USE",
+                        text = when {
+                            insertAsScene -> "+ SCENE"
+                            entry.badgeStyle == StickerBadgeStyle.SCENE_BACKDROP_TILE -> "BG"
+                            else -> "USE"
+                        },
                         color = StudioBlack,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold

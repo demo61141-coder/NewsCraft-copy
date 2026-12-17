@@ -11,10 +11,15 @@ import com.example.model.ClipType
 import com.example.model.MediaClip
 import com.example.model.NewsProject
 import android.app.Application
+import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
+import com.example.model.CustomAssetRole
+import com.example.model.NewsFilter
 import com.example.model.NewsTemplateCatalog
 import com.example.model.NewsTransition
 import com.example.model.PhotoMotionPreset
+import com.example.model.StickerCatalogRegistry
+import com.example.model.StickerMotion
 import com.example.model.SubtitlePresetStyle
 import com.example.model.SubtitleStyleConfig
 import com.example.viewmodel.NewsEditorViewModel
@@ -24,7 +29,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import android.os.Looper
+import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -157,6 +165,134 @@ class ExampleRobolectricTest {
         assertEquals(0, clearedCount)
         assertFalse(vm.currentProject.value.textMotionOnFootageEnabled)
         assertTrue(vm.currentProject.value.textOverlays.isEmpty())
+    }
+
+    @Test
+    fun `pinned library scene clip roundtrip inserts reorders and auto edit modes configure clips`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = NewsCutDatabase.getInstance(context)
+        val repo = NewsProjectRepository(db.projectDao())
+
+        val sampleEntry = StickerCatalogRegistry.allEntries.first {
+            it.baseKind != AnimatedStickerKind.DYNAMIC_KEYWORD_CARD
+        }
+        val sceneClip = MediaClip(
+            uri = "scene://BG_BREAKING_RED",
+            type = ClipType.ANIMATED_SCENE,
+            title = sampleEntry.bnTitle,
+            durationMs = 2600L,
+            sceneThemeId = "BG_BREAKING_RED",
+            pinnedKind = sampleEntry.baseKind,
+            pinnedCatalogId = sampleEntry.id,
+            pinnedLabel = sampleEntry.bnTitle,
+            pinnedMotion = sampleEntry.motion
+        )
+        val proj = NewsProject(
+            title = "Scene + Footage Mix",
+            autoEditMode = AutoEditMode.BREAKING_FAST,
+            clips = listOf(sceneClip)
+        )
+        val decoded = repo.decodeProject(repo.encodeProject(proj))
+        assertEquals(AutoEditMode.BREAKING_FAST, decoded.autoEditMode)
+        assertEquals(1, decoded.clips.size)
+        val decodedClip = decoded.clips.first()
+        assertEquals(ClipType.ANIMATED_SCENE, decodedClip.type)
+        assertEquals(sampleEntry.baseKind, decodedClip.pinnedKind)
+        assertEquals(sampleEntry.id, decodedClip.pinnedCatalogId)
+        assertEquals(sampleEntry.bnTitle, decodedClip.pinnedLabel)
+        assertEquals(sampleEntry.motion, decodedClip.pinnedMotion)
+
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = NewsEditorViewModel(app)
+        vm.startNewProjectFromTemplate(NewsTemplateCatalog.getById("breaking_24"), includeSampleMedia = false)
+        vm.addSamplePhotosToCurrentProject()
+        val initialCount = vm.currentProject.value.clips.size
+        assertTrue(initialCount >= 2)
+
+        // Insert a Resource Pack item as a new scene clip after selected clip, then reorder via moveClip
+        vm.selectClip(vm.currentProject.value.clips.first().id)
+        vm.addCatalogSceneClip(sampleEntry)
+        val withInserted = vm.currentProject.value
+        assertEquals(initialCount + 1, withInserted.clips.size)
+        val inserted = withInserted.clips[1]
+        assertEquals(ClipType.ANIMATED_SCENE, inserted.type)
+        assertEquals(sampleEntry.id, inserted.pinnedCatalogId)
+
+        vm.moveClip(1, 0)
+        assertEquals(inserted.id, vm.currentProject.value.clips.first().id)
+
+        // Apply Auto-Edit Mode updates transitions, motions, and filter cleanly while keeping pinned scene clip
+        vm.applyAutoEditMode(AutoEditMode.BREAKING_FAST)
+        val afterMode = vm.currentProject.value
+        assertEquals(AutoEditMode.BREAKING_FAST, afterMode.autoEditMode)
+        assertTrue(afterMode.clips.all { it.filter == AutoEditMode.BREAKING_FAST.defaultFilter })
+        assertTrue(afterMode.clips.any { it.id == inserted.id && it.pinnedCatalogId == sampleEntry.id })
+    }
+
+    @Test
+    fun `custom tagged asset auto-match toggle places and clears tagged logo on uploaded footage`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = NewsEditorViewModel(app)
+        vm.startNewProjectFromTemplate(NewsTemplateCatalog.getById("breaking_24"), includeSampleMedia = false)
+        vm.addSamplePhotosToCurrentProject()
+        vm.updateScriptText("আজকের সংবাদে বিএমপি এবং বিএনপি সমাবেশ নিয়ে বড় ঘোষণা এসেছে।")
+
+        val saved = AtomicBoolean(false)
+        vm.saveCustomTaggedAsset(
+            existingId = null,
+            pickedSourceUri = null,
+            existingImageUri = "drawable://img_sample_news_city",
+            name = "বিএনপি লোগো",
+            subtitle = "রাজনৈতিক দল",
+            role = CustomAssetRole.LOGO_BADGE,
+            rawTags = "বিএনপি, বিএমপি, BNP",
+            motion = StickerMotion.POP_SPRING,
+            enabled = true
+        ) { ok ->
+            if (ok) saved.set(true)
+        }
+        val saveDeadline = System.currentTimeMillis() + 5000L
+        while (!saved.get() && System.currentTimeMillis() < saveDeadline) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20L)
+        }
+        assertTrue("Expected custom asset save callback", saved.get())
+
+        // Wait until customAssets flow emits or setAutoMatchCustomAssetsOnFootage finishes syncing
+        vm.setAutoMatchCustomAssetsOnFootage(true)
+        val onDeadline = System.currentTimeMillis() + 3000L
+        while (
+            vm.currentProject.value.animatedStickers.none { it.catalogId.startsWith("custom_auto_") } &&
+            System.currentTimeMillis() < onDeadline
+        ) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20L)
+        }
+
+        // Add one manual sticker to confirm toggling OFF never deletes manual stickers
+        vm.addAnimatedSticker(AnimatedStickerKind.BREAKING_SIREN)
+        vm.setAutoMatchCustomAssetsOnFootage(true)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        val onProj = vm.currentProject.value
+        val autoCustomStickers = onProj.animatedStickers.filter { it.catalogId.startsWith("custom_auto_") }
+        assertTrue("Expected auto-matched custom logo on matching script over uploaded photos", autoCustomStickers.isNotEmpty())
+        assertTrue(autoCustomStickers.all { it.customImageUri == "drawable://img_sample_news_city" })
+
+        // Toggle OFF -> removes only custom_auto_* overlays while preserving manual sticker
+        vm.setAutoMatchCustomAssetsOnFootage(false)
+        val offDeadline = System.currentTimeMillis() + 3000L
+        while (
+            vm.currentProject.value.animatedStickers.any { it.catalogId.startsWith("custom_auto_") } &&
+            System.currentTimeMillis() < offDeadline
+        ) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20L)
+        }
+
+        val offProj = vm.currentProject.value
+        assertTrue(offProj.animatedStickers.none { it.catalogId.startsWith("custom_auto_") })
+        assertTrue("Manual sticker must stay when auto-match is turned OFF", offProj.animatedStickers.isNotEmpty())
     }
 }
 

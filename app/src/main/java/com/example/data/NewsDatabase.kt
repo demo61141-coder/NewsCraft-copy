@@ -22,6 +22,7 @@ import com.example.model.CustomTaggedAsset
 import com.example.model.AspectRatioOption
 import com.example.model.AudioConfig
 import com.example.model.AutoContentStyle
+import com.example.model.AutoEditMode
 import com.example.model.AutoSfxKind
 import com.example.model.AutoVisualMode
 import com.example.model.ClipType
@@ -346,6 +347,7 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
             put("showProgressBar", p.showProgressBar)
             put("contentStyle", p.contentStyle.name)
             put("visualMode", p.visualMode.name)
+            put("autoEditMode", p.autoEditMode.name)
             put("textMotionOnFootageEnabled", p.textMotionOnFootageEnabled)
             put("globalBackdropBlur", p.globalBackdropBlur.toDouble())
             put("backdropBlurMode", p.backdropBlurMode.name)
@@ -376,6 +378,10 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
                         put("speed", c.speed.toDouble())
                         put("sceneThemeId", c.sceneThemeId)
                         put("backdropBlur", c.backdropBlur.toDouble())
+                        put("pinnedKind", c.pinnedKind?.name ?: "")
+                        put("pinnedCatalogId", c.pinnedCatalogId)
+                        put("pinnedLabel", c.pinnedLabel)
+                        put("pinnedMotion", c.pinnedMotion.name)
                     })
                 }
             })
@@ -546,7 +552,13 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
                         volume = o.optDouble("volume", 0.4).toFloat(),
                         speed = o.optDouble("speed", 1.0).toFloat(),
                         sceneThemeId = o.optString("sceneThemeId", ""),
-                        backdropBlur = o.optDouble("backdropBlur", 0.0).toFloat().coerceIn(0f, 1f)
+                        backdropBlur = o.optDouble("backdropBlur", 0.0).toFloat().coerceIn(0f, 1f),
+                        pinnedKind = o.optString("pinnedKind").takeIf { it.isNotBlank() }?.let { kName ->
+                            runCatching { AnimatedStickerKind.valueOf(kName) }.getOrNull()
+                        },
+                        pinnedCatalogId = o.optString("pinnedCatalogId", ""),
+                        pinnedLabel = o.optString("pinnedLabel", ""),
+                        pinnedMotion = enumOrDefault(o.optString("pinnedMotion"), StickerMotion.FLOAT)
                     )
                 )
             }
@@ -741,6 +753,7 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
             showProgressBar = root.optBoolean("showProgressBar", false),
             contentStyle = enumOrDefault(root.optString("contentStyle"), AutoContentStyle.AUTO_DETECT),
             visualMode = enumOrDefault(root.optString("visualMode"), AutoVisualMode.STICKER_TEXT),
+            autoEditMode = enumOrDefault(root.optString("autoEditMode"), AutoEditMode.NEWS_STANDARD),
             textMotionOnFootageEnabled = root.optBoolean("textMotionOnFootageEnabled", false),
             clips = clips,
             textOverlays = overlays,

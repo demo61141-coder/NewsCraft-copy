@@ -241,7 +241,10 @@ fun EditorScreen(
     onUpdateGlobalNewsOverlaySettings: (
         Boolean, Boolean, Boolean, Boolean, com.example.model.LowerThirdStyle, Boolean
     ) -> Unit = { _, _, _, _, _, _ -> },
-    onToggleTextMotionFx: () -> Unit = {}
+    onToggleTextMotionFx: () -> Unit = {},
+    onToggleAutoMatchCustomAssets: (Boolean) -> Unit = {},
+    onAddCatalogAsScene: (com.example.model.StickerCatalogEntry) -> Unit = {},
+    onApplyAutoEditMode: (com.example.model.AutoEditMode) -> Unit = {}
 ) {
     var showExportDialog by remember { mutableStateOf(false) }
 
@@ -549,6 +552,8 @@ fun EditorScreen(
                     onAddSampleMedia = onAddSampleMedia,
                     onAutoDocumentaryReel = onAutoDocumentaryReel,
                     onAutoAnimateAll = onAutoAnimateAll,
+                    onApplyAutoEditMode = onApplyAutoEditMode,
+                    onApplyTemplate = onApplyTemplate,
                     onToggleTextMotionFx = onToggleTextMotionFx,
                     onMoveClip = onMoveClip,
                     onUpdateClip = onUpdateClip,
@@ -615,10 +620,12 @@ fun EditorScreen(
                     onToggleCustomAssetEnabled = onToggleCustomAssetEnabled,
                     onDeleteCustomAsset = onDeleteCustomAsset,
                     onInsertCustomAsset = onInsertCustomAsset,
+                    onToggleAutoMatchCustom = onToggleAutoMatchCustomAssets,
                     onAddSticker = onAddSticker,
                     onAddMorphSticker = onAddMorphSticker,
                     onAddPenMotionSticker = onAddPenMotionSticker,
                     onAddCatalogSticker = onAddCatalogSticker,
+                    onAddCatalogAsScene = onAddCatalogAsScene,
                     onToggleFavorite = onToggleFavoriteCatalogItem,
                     onImportCustomGifSticker = onImportCustomGifSticker,
                     onSelectContentStyle = onSelectContentStyle,
@@ -649,6 +656,7 @@ fun EditorScreen(
                 )
                 EditorToolTab.TEMPLATES -> TemplatesToolPanel(
                     project = project,
+                    onApplyAutoEditMode = onApplyAutoEditMode,
                     onApplyTemplate = onApplyTemplate,
                     onChangeAspectRatio = onChangeAspectRatio,
                     onSaveDefaultAspectRatio = onSaveDefaultAspectRatio
@@ -1274,6 +1282,23 @@ private fun TimelineClipCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = BroadcastCyan
             )
+        }
+
+        if (clip.type == ClipType.ANIMATED_SCENE && clip.pinnedKind != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(3.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(BreakingAmber.copy(alpha = 0.9f))
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+            ) {
+                Text(
+                    text = "2D সিন",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StudioBlack
+                )
+            }
         }
 
         Box(

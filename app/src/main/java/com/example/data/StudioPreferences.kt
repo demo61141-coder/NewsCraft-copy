@@ -46,7 +46,8 @@ data class StudioSettings(
     val globalApplyStyleToAll: Boolean = false,
     val globalBreakingBadgeText: String = "",
     val globalHeadlineText: String = "",
-    val globalTickerText: String = ""
+    val globalTickerText: String = "",
+    val autoMatchCustomAssetsOnFootage: Boolean = true
 ) {
     fun toLogoConfig(): LogoConfig = LogoConfig(
         enabled = defaultLogoEnabled,
@@ -113,6 +114,7 @@ class StudioPreferences(private val context: Context) {
         val GLOBAL_BREAKING_BADGE_TEXT = stringPreferencesKey("global_breaking_badge_text")
         val GLOBAL_HEADLINE_TEXT = stringPreferencesKey("global_headline_text")
         val GLOBAL_TICKER_TEXT = stringPreferencesKey("global_ticker_text")
+        val AUTO_MATCH_CUSTOM_ASSETS_ON_FOOTAGE = booleanPreferencesKey("auto_match_custom_assets_on_footage")
     }
 
     private val isDeviceLowRam: Boolean by lazy {
@@ -163,7 +165,8 @@ class StudioPreferences(private val context: Context) {
             globalApplyStyleToAll = prefs[Keys.GLOBAL_APPLY_STYLE_TO_ALL] ?: false,
             globalBreakingBadgeText = prefs[Keys.GLOBAL_BREAKING_BADGE_TEXT] ?: "",
             globalHeadlineText = prefs[Keys.GLOBAL_HEADLINE_TEXT] ?: "",
-            globalTickerText = prefs[Keys.GLOBAL_TICKER_TEXT] ?: ""
+            globalTickerText = prefs[Keys.GLOBAL_TICKER_TEXT] ?: "",
+            autoMatchCustomAssetsOnFootage = prefs[Keys.AUTO_MATCH_CUSTOM_ASSETS_ON_FOOTAGE] ?: true
         )
     }
 
@@ -287,6 +290,12 @@ class StudioPreferences(private val context: Context) {
             prefs[Keys.GLOBAL_BREAKING_BADGE_TEXT] = breakingBadgeText
             prefs[Keys.GLOBAL_HEADLINE_TEXT] = headlineText
             prefs[Keys.GLOBAL_TICKER_TEXT] = tickerText
+        }
+    }
+
+    suspend fun saveAutoMatchCustomAssetsOnFootage(enabled: Boolean) {
+        context.studioDataStore.edit { prefs ->
+            prefs[Keys.AUTO_MATCH_CUSTOM_ASSETS_ON_FOOTAGE] = enabled
         }
     }
 }

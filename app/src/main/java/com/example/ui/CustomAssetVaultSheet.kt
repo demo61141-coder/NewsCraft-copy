@@ -56,6 +56,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,6 +136,8 @@ private fun roleIcon(role: CustomAssetRole) = when (role) {
 fun CustomAssetVaultStrip(
     customAssets: List<CustomTaggedAsset>,
     bitmapLoader: BitmapLoader,
+    autoMatchCustomOnFootage: Boolean = true,
+    onToggleAutoMatchCustom: (Boolean) -> Unit = {},
     onAddClick: () -> Unit,
     onManageAllClick: () -> Unit,
     onInsertAsset: (CustomTaggedAsset) -> Unit,
@@ -199,10 +202,60 @@ fun CustomAssetVaultStrip(
             }
 
             Text(
-                text = "দল, প্রতিষ্ঠান বা ব্যক্তির ছবি যোগ করে ট্যাগ দিন — অফলাইনে ফোনে সেভ থাকবে এবং SRT/JSON এ শব্দ মিললেই অটো বসবে।",
+                text = "দল, প্রতিষ্ঠান বা ব্যক্তির ছবি যোগ করে ট্যাগ দিন — অফলাইনে ফোনে সেভ থাকবে এবং ট্যাগ মিললেই ভিডিওতে বসবে।",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
+
+            Surface(
+                color = StudioSurface.copy(alpha = 0.85f),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (autoMatchCustomOnFootage) BroadcastCyan.copy(alpha = 0.55f) else StudioOutline.copy(alpha = 0.5f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    ) {
+                        Text(
+                            text = "ট্যাগ মিললে ফুটেজে অটো বসবে",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = if (autoMatchCustomOnFootage) {
+                                "ON • ফটো/ভিডিও ফুটেজে ট্যাগ মিললে নিজস্ব লোগো/ছবি অটো বসবে"
+                            } else {
+                                "OFF • ফুটেজে অটো বসবে না (শুধু ট্যাপ করে ম্যানুয়ালি যোগ করা যাবে)"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (autoMatchCustomOnFootage) BroadcastCyan else TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = autoMatchCustomOnFootage,
+                        onCheckedChange = onToggleAutoMatchCustom,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = StudioBlack,
+                            checkedTrackColor = BroadcastCyan
+                        ),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("vault_auto_match_custom_switch")
+                    )
+                }
+            }
 
             if (customAssets.isEmpty()) {
                 Surface(

@@ -624,6 +624,23 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                         }
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
+                },
+                onToggleAutoMatchCustomAssets = { enabled ->
+                    vm.setAutoMatchCustomAssetsOnFootage(enabled)
+                    val msg = if (enabled) {
+                        "ফুটেজে ট্যাগ-মিল নিজস্ব এলিমেন্ট অটো বসানো চালু হয়েছে"
+                    } else {
+                        "ফুটেজে নিজস্ব এলিমেন্ট অটো বসানো বন্ধ করা হয়েছে"
+                    }
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                },
+                onAddCatalogAsScene = { entry ->
+                    vm.addCatalogSceneClip(entry)
+                    Toast.makeText(context, "\"${entry.bnTitle}\" নতুন সিন হিসেবে টাইমলাইনে যুক্ত হয়েছে", Toast.LENGTH_SHORT).show()
+                },
+                onApplyAutoEditMode = { mode ->
+                    vm.applyAutoEditMode(mode)
+                    Toast.makeText(context, "অটো এডিট: ${mode.bnTitle} চালু", Toast.LENGTH_SHORT).show()
                 }
             )
         }
@@ -833,6 +850,15 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
             },
             onPickDefaultLogo = {
                 quickDefaultLogoPicker.launch(arrayOf("image/*"))
+            },
+            onToggleAutoMatchCustomAssets = { enabled ->
+                vm.setAutoMatchCustomAssetsOnFootage(enabled)
+                val msg = if (enabled) {
+                    "ট্যাগ মিললে ফুটেজে নিজস্ব এলিমেন্ট অটো বসবে"
+                } else {
+                    "ফুটেজে নিজস্ব এলিমেন্ট অটো বসানো বন্ধ করা হয়েছে"
+                }
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             },
             onDismiss = { showStudioSettings = false }
         )

@@ -83,6 +83,7 @@ fun StudioSettingsDialog(
     onSelectDefaultAspectRatio: (AspectRatioOption) -> Unit,
     onSelectDefaultResolution: (ExportResolution) -> Unit,
     onPickDefaultLogo: () -> Unit,
+    onToggleAutoMatchCustomAssets: (Boolean) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     var breakingDraft by remember(settings.globalBreakingBadgeText) {
@@ -470,6 +471,17 @@ fun StudioSettingsDialog(
                                     color = BroadcastCyan
                                 )
                             }
+
+                            HorizontalDivider(color = StudioOutline.copy(alpha = 0.6f))
+
+                            GlobalSettingSwitchRow(
+                                title = "ফুটেজে নিজস্ব ট্যাগ-মিল এলিমেন্ট অটো বসান",
+                                subtitle = "চালু থাকলে আপলোড করা ফটো/ভিডিও ফুটেজের ওপর ট্যাগ মিললে আপনার লোগো/ছবি অটো বসবে",
+                                checked = settings.autoMatchCustomAssetsOnFootage,
+                                enabled = true,
+                                testTagName = "settings_auto_match_custom_switch",
+                                onCheckedChange = onToggleAutoMatchCustomAssets
+                            )
                         }
                     }
                 }

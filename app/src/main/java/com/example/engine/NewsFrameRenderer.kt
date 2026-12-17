@@ -687,6 +687,24 @@ class NewsFrameRenderer(
                 paperGrainPaint.alpha = (alpha * 0.55f).toInt().coerceIn(0, 255)
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paperGrainPaint)
             }
+            if (clip.pinnedKind != null) {
+                val minDim = minOf(width, height).toFloat()
+                val visualSize = (minDim * 0.48f).coerceIn(64f, minDim * 0.72f)
+                AnimatedStickerCanvasRenderer.drawSticker(
+                    canvas = canvas,
+                    kind = clip.pinnedKind,
+                    centerX = width * 0.50f,
+                    centerY = height * 0.44f,
+                    sizePx = visualSize,
+                    timeMs = localMs,
+                    motion = clip.pinnedMotion,
+                    alpha = alpha,
+                    applyMotion = true,
+                    labelText = clip.pinnedLabel,
+                    typeface = resolveTypeface(clip.pinnedLabel, headlineTypeface),
+                    catalogId = clip.pinnedCatalogId
+                )
+            }
             return
         }
 

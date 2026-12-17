@@ -88,6 +88,7 @@ import com.example.data.StudioSettings
 import com.example.engine.BgmPresetCatalog
 import com.example.model.AspectRatioOption
 import com.example.model.AutoContentStyle
+import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
 import com.example.model.ClipType
 import com.example.model.ExportResolution
@@ -130,6 +131,8 @@ fun ClipsToolPanel(
     onAddSampleMedia: () -> Unit,
     onAutoDocumentaryReel: () -> Unit,
     onAutoAnimateAll: () -> Unit,
+    onApplyAutoEditMode: (AutoEditMode) -> Unit = {},
+    onApplyTemplate: (NewsTemplate) -> Unit = {},
     onToggleTextMotionFx: () -> Unit = {},
     onMoveClip: (Int, Int) -> Unit,
     onUpdateClip: (String, Boolean, (MediaClip) -> MediaClip) -> Unit,
@@ -234,6 +237,121 @@ fun ClipsToolPanel(
                         .fillMaxWidth()
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 )
+            }
+        }
+
+        // Auto-Edit Modes (Automatic Transitions, Animations, Filters & Pacing) + Ready-Made Templates
+        Surface(
+            color = StudioSurfaceElevated,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, BroadcastCyan.copy(alpha = 0.40f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.AutoFixHigh, contentDescription = null, tint = BroadcastCyan, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "অটো এডিট মোড (ট্রানজিশন ও এনিমেশন)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Surface(
+                        color = BroadcastCyan.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = project.autoEditMode.bnTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BroadcastCyan,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = project.autoEditMode.subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(AutoEditMode.entries) { mode ->
+                        val selected = project.autoEditMode == mode
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onApplyAutoEditMode(mode) },
+                            label = { Text("${mode.bnTitle} (${mode.title})", maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = BroadcastCyan,
+                                selectedLabelColor = StudioBlack
+                            ),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("auto_edit_mode_${mode.name.lowercase()}")
+                        )
+                    }
+                }
+
+                Text(
+                    text = "রেডিমেড টেমপ্লেট (Ready-Made Templates)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BreakingAmber
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(NewsTemplateCatalog.templates, key = { it.id }) { tpl ->
+                        val isTplSelected = project.templateId == tpl.id
+                        Surface(
+                            onClick = { onApplyTemplate(tpl) },
+                            color = if (isTplSelected) NewsCrimson.copy(alpha = 0.22f) else StudioBlack,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(
+                                width = if (isTplSelected) 1.5.dp else 1.dp,
+                                color = if (isTplSelected) NewsCrimson else StudioOutline
+                            ),
+                            modifier = Modifier
+                                .width(148.dp)
+                                .minimumInteractiveComponentSize()
+                                .testTag("clips_template_${tpl.id}")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = tpl.category,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BreakingAmber,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = tpl.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${tpl.defaultFilter.label} • ${tpl.lowerThirdStyle.label}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -1593,6 +1711,7 @@ fun TextToolPanel(
 @Composable
 fun TemplatesToolPanel(
     project: NewsProject,
+    onApplyAutoEditMode: (AutoEditMode) -> Unit = {},
     onApplyTemplate: (NewsTemplate) -> Unit,
     onChangeAspectRatio: (AspectRatioOption) -> Unit,
     onSaveDefaultAspectRatio: (AspectRatioOption) -> Unit = {}
@@ -1606,6 +1725,24 @@ fun TemplatesToolPanel(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Text("অটো এডিট মোড (Auto Transitions & Animations)", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(AutoEditMode.entries) { mode ->
+                FilterChip(
+                    selected = project.autoEditMode == mode,
+                    onClick = { onApplyAutoEditMode(mode) },
+                    label = { Text("${mode.bnTitle} (${mode.title})", maxLines = 1) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = BroadcastCyan,
+                        selectedLabelColor = StudioBlack
+                    ),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("style_auto_edit_${mode.name.lowercase()}")
+                )
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

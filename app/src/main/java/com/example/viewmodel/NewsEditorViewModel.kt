@@ -25,6 +25,7 @@ import com.example.model.AnimatedStickerKind
 import com.example.model.AspectRatioOption
 import com.example.model.AudioConfig
 import com.example.model.AutoContentStyle
+import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
 import com.example.model.ClipType
 import com.example.model.CustomAssetRole
@@ -141,7 +142,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
 
     val studioSettings: StateFlow<StudioSettings> = prefs.settings
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StudioSettings())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, StudioSettings())
 
     private val _currentProject = MutableStateFlow(createDefaultProject(NewsTemplateCatalog.templates.first()))
     val currentProject: StateFlow<NewsProject> = _currentProject.asStateFlow()
@@ -219,23 +220,29 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     private fun hasRealFootage(clips: List<MediaClip>): Boolean =
         clips.any { it.type == ClipType.PHOTO || it.type == ClipType.VIDEO }
 
-    private fun applyNewsMotionToPhotoClips(clips: List<MediaClip>): List<MediaClip> {
-        val motionCycle = listOf(
-            PhotoMotionPreset.ZOOM_IN,
-            PhotoMotionPreset.ZOOM_OUT,
-            PhotoMotionPreset.PAN_RIGHT,
-            PhotoMotionPreset.ZOOM_IN,
-            PhotoMotionPreset.ZOOM_OUT,
-            PhotoMotionPreset.PAN_LEFT,
-            PhotoMotionPreset.DIAG_SWEEP
-        )
-        val transitionCycle = listOf(
-            NewsTransition.CROSSFADE,
-            NewsTransition.SLIDE_LEFT,
-            NewsTransition.ZOOM_CUT,
-            NewsTransition.FLASH_WHITE,
-            NewsTransition.WIPE_BAR
-        )
+    private fun applyNewsMotionToPhotoClips(
+        clips: List<MediaClip>,
+        mode: AutoEditMode = _currentProject.value.autoEditMode
+    ): List<MediaClip> {
+        val motionCycle = mode.motionCycle.ifEmpty {
+            listOf(
+                PhotoMotionPreset.ZOOM_IN,
+                PhotoMotionPreset.ZOOM_OUT,
+                PhotoMotionPreset.PAN_RIGHT,
+                PhotoMotionPreset.ZOOM_IN,
+                PhotoMotionPreset.ZOOM_OUT,
+                PhotoMotionPreset.PAN_LEFT
+            )
+        }
+        val transitionCycle = mode.transitionCycle.ifEmpty {
+            listOf(
+                NewsTransition.CROSSFADE,
+                NewsTransition.SLIDE_LEFT,
+                NewsTransition.ZOOM_CUT,
+                NewsTransition.FLASH_WHITE,
+                NewsTransition.WIPE_BAR
+            )
+        }
         return clips.mapIndexed { idx, clip ->
             when (clip.type) {
                 ClipType.PHOTO -> clip.copy(
@@ -246,7 +253,176 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     motionPreset = PhotoMotionPreset.STATIC,
                     transitionOut = transitionCycle[idx % transitionCycle.size]
                 )
-                ClipType.ANIMATED_SCENE -> clip
+                ClipType.ANIMATED_SCENE -> clip.copy(
+                    motionPreset = motionCycle[idx % motionCycle.size],
+                    transitionOut = transitionCycle[idx % transitionCycle.size]
+                )
+            }
+        }
+    }
+
+    /**
+     * When real photo/video footage is uploaded, built-in auto-stickers remain OFF.
+     * However, if the user turned ON [autoMatchCustomAssetsOnFootage], their own tagged logos/portraits
+     * from [CustomTaggedAsset] auto-place at timestamps where script/SRT/headline keywords match.
+     */
+    private fun syncCustomAssetAutoOverlaysForProject(
+        project: NewsProject,
+        customAssetsList: List<CustomTaggedAsset>,
+        autoMatchEnabled: Boolean,
+        preserveExistingStickers: Boolean = true
+    ): NewsProject {
+        val hasReal = hasRealFootage(project.clips)
+        if (!hasReal) return project
+
+        val manualStickers = if (preserveExistingStickers) {
+            project.animatedStickers.filterNot { it.catalogId.startsWith("custom_auto_") }
+        } else {
+            emptyList()
+        }
+
+        val activeAssets = customAssetsList.filter { it.enabled && it.imageUri.isNotBlank() }
+        if (!autoMatchEnabled || activeAssets.isEmpty()) {
+            return if (manualStickers.size == project.animatedStickers.size) {
+                project
+            } else {
+                project.copy(animatedStickers = manualStickers)
+            }
+        }
+
+        val totalDur = project.totalDurationMs.coerceAtLeast(4000L)
+        data class MatchWindow(val startMs: Long, val endMs: Long, val text: String)
+
+        val windows: List<MatchWindow> = when {
+            project.subtitles.cues.isNotEmpty() -> {
+                project.subtitles.cues.map { cue ->
+                    MatchWindow(
+                        startMs = cue.startMs.coerceAtLeast(0L),
+                        endMs = cue.endMs.coerceAtLeast(cue.startMs + 800L),
+                        text = cue.text
+                    )
+                }
+            }
+            project.scriptText.isNotBlank() -> {
+                OfflineStoryboardEngine.parseScriptToTimedCues(project.scriptText, totalDur).map { cue ->
+                    MatchWindow(
+                        startMs = cue.startMs.coerceAtLeast(0L),
+                        endMs = cue.endMs.coerceAtLeast(cue.startMs + 800L),
+                        text = cue.text
+                    )
+                }
+            }
+            project.clips.isNotEmpty() -> {
+                var cursorMs = 0L
+                project.clips.map { clip ->
+                    val dur = (clip.durationMs / clip.speed.coerceAtLeast(0.25f)).toLong().coerceAtLeast(800L)
+                    val w = MatchWindow(
+                        startMs = cursorMs,
+                        endMs = cursorMs + dur,
+                        text = "${clip.title} ${project.headlineText}".trim()
+                    )
+                    cursorMs += dur
+                    w
+                }
+            }
+            else -> emptyList()
+        }
+
+        if (windows.isEmpty()) {
+            return project.copy(animatedStickers = manualStickers)
+        }
+
+        // Track merged time spans per custom asset id so matching cues don't flicker
+        val spansByAsset = LinkedHashMap<String, Pair<CustomTaggedAsset, MutableList<Pair<Long, Long>>>>()
+        for (win in windows) {
+            val matched = OfflineStoryboardEngine.matchCustomAssetsForText(
+                text = win.text,
+                customAssets = activeAssets,
+                maxResults = 2
+            )
+            for (asset in matched) {
+                val entry = spansByAsset.getOrPut(asset.id) { asset to mutableListOf() }
+                val spans = entry.second
+                val last = spans.lastOrNull()
+                if (last != null && win.startMs <= last.second + 350L) {
+                    spans[spans.lastIndex] = last.first to maxOf(last.second, win.endMs)
+                } else {
+                    spans.add(win.startMs to win.endMs)
+                }
+            }
+        }
+
+        if (spansByAsset.isEmpty()) {
+            return project.copy(animatedStickers = manualStickers)
+        }
+
+        val generatedCustomOverlays = mutableListOf<AnimatedStickerItem>()
+        var slotIndex = 0
+        spansByAsset.values.forEach { (asset, spans) ->
+            val isPortrait = asset.role == CustomAssetRole.PERSON_PORTRAIT
+            val isLogoBadge = asset.role == CustomAssetRole.LOGO_BADGE
+            val isGif = asset.imageUri.endsWith(".gif", ignoreCase = true)
+            val cornerSlots = listOf(0.80f to 0.21f, 0.20f to 0.21f, 0.80f to 0.34f)
+            val (xPos, yPos) = cornerSlots[slotIndex % cornerSlots.size]
+            slotIndex++
+
+            spans.forEach { (sMs, eMs) ->
+                generatedCustomOverlays.add(
+                    AnimatedStickerItem(
+                        kind = if (isPortrait) AnimatedStickerKind.DYNAMIC_KEYWORD_CARD else AnimatedStickerKind.BREAKING_SIREN,
+                        catalogId = "custom_auto_${asset.id}",
+                        customGifUri = if (isGif) asset.imageUri else null,
+                        customImageUri = if (isGif) null else asset.imageUri,
+                        customImageIsPortrait = isPortrait,
+                        label = asset.name,
+                        showLabelOnVideo = isPortrait,
+                        calloutBadge = if (isPortrait) asset.name else "",
+                        cardSubtext = if (isPortrait) asset.subtitle else "",
+                        motionCardStyle = if (isPortrait) MotionCardStyle.GLASS_PHOTO_CARD else MotionCardStyle.NONE,
+                        startMs = sMs,
+                        endMs = eMs.coerceAtLeast(sMs + 1000L),
+                        xNorm = xPos,
+                        yNorm = yPos,
+                        scale = when {
+                            isLogoBadge -> 1.12f
+                            isPortrait -> 0.88f
+                            else -> 0.82f
+                        },
+                        motion = asset.preferredMotion
+                    )
+                )
+            }
+        }
+
+        return project.copy(animatedStickers = manualStickers + generatedCustomOverlays)
+    }
+
+    fun setAutoMatchCustomAssetsOnFootage(enabled: Boolean) {
+        val cachedAssets = customAssets.value
+        if (!enabled || cachedAssets.isNotEmpty()) {
+            val curr = _currentProject.value
+            val immediate = syncCustomAssetAutoOverlaysForProject(
+                project = curr,
+                customAssetsList = cachedAssets,
+                autoMatchEnabled = enabled,
+                preserveExistingStickers = true
+            )
+            if (immediate != curr) {
+                updateProject(immediate, recordUndo = false)
+            }
+        }
+        viewModelScope.launch {
+            prefs.saveAutoMatchCustomAssetsOnFootage(enabled)
+            val latestAssets = customAssetRepository.assets.first()
+            val curr = _currentProject.value
+            val synced = syncCustomAssetAutoOverlaysForProject(
+                project = curr,
+                customAssetsList = latestAssets,
+                autoMatchEnabled = enabled,
+                preserveExistingStickers = true
+            )
+            if (synced != curr) {
+                updateProject(synced, recordUndo = false)
             }
         }
     }
@@ -455,9 +631,12 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             }
 
             val latest = _currentProject.value
-            val realExisting = latest.clips.filter { it.type != ClipType.ANIMATED_SCENE }
-            val combined = applyNewsMotionToPhotoClips(realExisting + newClips)
-            val syncedClips = if (realExisting.isEmpty() &&
+            val hadRealBefore = hasRealFootage(latest.clips)
+            val keptExisting = latest.clips.filter {
+                it.type != ClipType.ANIMATED_SCENE || it.pinnedKind != null || it.pinnedCatalogId.isNotBlank() || hadRealBefore
+            }
+            val combined = applyNewsMotionToPhotoClips(keptExisting + newClips, latest.autoEditMode)
+            val syncedClips = if (keptExisting.isEmpty() &&
                 (latest.audio.voiceoverDurationMs > 1000L || latest.subtitles.cues.isNotEmpty())
             ) {
                 val targetDur = maxOf(
@@ -468,14 +647,19 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             } else {
                 combined
             }
-            updateProject(
-                latest.copy(
-                    clips = syncedClips,
-                    animatedStickers = emptyList(),
-                    textOverlays = if (latest.textMotionOnFootageEnabled) latest.textOverlays else emptyList()
-                )
+            val withMedia = latest.copy(
+                clips = syncedClips,
+                animatedStickers = if (hadRealBefore) latest.animatedStickers else emptyList(),
+                textOverlays = if (latest.textMotionOnFootageEnabled) latest.textOverlays else emptyList()
             )
-            if (_selectedClipId.value == null || latest.clips.none { it.type != ClipType.ANIMATED_SCENE }) {
+            val finalProject = syncCustomAssetAutoOverlaysForProject(
+                project = withMedia,
+                customAssetsList = customAssets.value,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = hadRealBefore
+            )
+            updateProject(finalProject)
+            if (_selectedClipId.value == null || !hadRealBefore) {
                 _selectedClipId.value = syncedClips.firstOrNull()?.id
             }
         }
@@ -515,8 +699,11 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         if (configs.isEmpty()) return
         val project = _currentProject.value
         val template = NewsTemplateCatalog.getById(project.templateId)
-        val realExisting = project.clips.filter { it.type != ClipType.ANIMATED_SCENE }
-        val startIndex = realExisting.size
+        val hadRealBefore = hasRealFootage(project.clips)
+        val keptExisting = project.clips.filter {
+            it.type != ClipType.ANIMATED_SCENE || it.pinnedKind != null || it.pinnedCatalogId.isNotBlank() || hadRealBefore
+        }
+        val startIndex = keptExisting.size
         val newClips = configs.mapIndexed { offset, cfg ->
             val safeEnd = cfg.trimEndMs.coerceIn(800L, cfg.sourceDurationMs.coerceAtLeast(1500L))
             val safeStart = cfg.trimStartMs.coerceIn(0L, (safeEnd - 800L).coerceAtLeast(0L))
@@ -535,16 +722,22 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 cropRight = cfg.cropRight.coerceIn(cfg.cropLeft + 0.15f, 1f),
                 cropBottom = cfg.cropBottom.coerceIn(cfg.cropTop + 0.15f, 1f),
                 motionPreset = PhotoMotionPreset.STATIC,
-                transitionOut = template.defaultTransitionCycle[idx % template.defaultTransitionCycle.size],
+                transitionOut = project.autoEditMode.transitionCycle[idx % project.autoEditMode.transitionCycle.size],
                 filter = template.defaultFilter
             )
         }
-        val updatedClips = applyNewsMotionToPhotoClips(realExisting + newClips)
+        val updatedClips = applyNewsMotionToPhotoClips(keptExisting + newClips, project.autoEditMode)
+        val withMedia = project.copy(
+            clips = updatedClips,
+            animatedStickers = if (hadRealBefore) project.animatedStickers else emptyList(),
+            textOverlays = if (project.textMotionOnFootageEnabled) project.textOverlays else emptyList()
+        )
         updateProject(
-            project.copy(
-                clips = updatedClips,
-                animatedStickers = emptyList(),
-                textOverlays = if (project.textMotionOnFootageEnabled) project.textOverlays else emptyList()
+            syncCustomAssetAutoOverlaysForProject(
+                project = withMedia,
+                customAssetsList = customAssets.value,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = hadRealBefore
             )
         )
         if (_selectedClipId.value == null || newClips.isNotEmpty()) {
@@ -671,11 +864,41 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         updateProject(project.copy(clips = updated))
     }
 
+    fun applyAutoEditMode(mode: AutoEditMode, adjustPhotoDuration: Boolean = true) {
+        val p = _currentProject.value
+        val hasTimedLock = p.audio.voiceoverUri != null || p.subtitles.cues.isNotEmpty()
+        val updatedClips = p.clips.mapIndexed { idx, clip ->
+            val nextDur = if (adjustPhotoDuration && !hasTimedLock && clip.type != ClipType.VIDEO) {
+                mode.defaultClipDurationMs
+            } else {
+                clip.durationMs
+            }
+            clip.copy(
+                durationMs = nextDur,
+                trimEndMs = if (clip.type == ClipType.VIDEO) clip.trimEndMs else nextDur,
+                motionPreset = if (clip.type == ClipType.VIDEO) {
+                    PhotoMotionPreset.STATIC
+                } else {
+                    mode.motionCycle[idx % mode.motionCycle.size]
+                },
+                transitionOut = mode.transitionCycle[idx % mode.transitionCycle.size],
+                filter = mode.defaultFilter
+            )
+        }
+        updateProject(
+            p.copy(
+                autoEditMode = mode,
+                lowerThirdStyle = if (studioSettings.value.globalApplyStyleToAll) p.lowerThirdStyle else mode.lowerThirdStyle,
+                clips = updatedClips
+            )
+        )
+    }
+
     fun applyTemplateToCurrentProject(template: NewsTemplate) {
         val p = _currentProject.value
         val updatedClips = p.clips.mapIndexed { idx, clip ->
             clip.copy(
-                motionPreset = if (clip.type == ClipType.PHOTO) {
+                motionPreset = if (clip.type != ClipType.VIDEO) {
                     template.defaultMotionCycle[idx % template.defaultMotionCycle.size]
                 } else {
                     PhotoMotionPreset.STATIC
@@ -690,7 +913,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 aspectRatio = template.aspectRatio,
                 primaryColorHex = template.primaryColorHex,
                 accentColorHex = template.accentColorHex,
-                lowerThirdStyle = template.lowerThirdStyle,
+                lowerThirdStyle = if (studioSettings.value.globalApplyStyleToAll) p.lowerThirdStyle else template.lowerThirdStyle,
                 liveBadgeLabel = template.defaultBadgeLabel,
                 clips = updatedClips,
                 audio = if (p.audio.bgmUri == null) {
@@ -1340,7 +1563,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     generated.sceneClips
                 }
 
-                // When real photo/video footage is uploaded, never overlay auto-generated stickers
+                // Built-in generic auto-stickers stay OFF on uploaded footage; custom tagged assets auto-place if toggle is ON.
                 val finalStickers = if (hasUserFootage) emptyList() else generated.stickers
                 val finalBuiltTextOverlays = if (hasUserFootage) emptyList() else generated.textOverlays
 
@@ -1466,18 +1689,28 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     audio = resolvedAudio,
                     logo = if (useDefaultLogo) settingsSnapshot.toLogoConfig() else LogoConfig(enabled = false)
                 )
+                val finalBuiltProject = if (hasUserFootage) {
+                    syncCustomAssetAutoOverlaysForProject(
+                        project = builtProject,
+                        customAssetsList = assetsSnapshot,
+                        autoMatchEnabled = settingsSnapshot.autoMatchCustomAssetsOnFootage,
+                        preserveExistingStickers = false
+                    )
+                } else {
+                    builtProject
+                }
 
                 prefs.saveDefaultAspectRatio(aspectRatio)
-                _currentProject.value = builtProject
-                _selectedClipId.value = builtProject.clips.firstOrNull()?.id
+                _currentProject.value = finalBuiltProject
+                _selectedClipId.value = finalBuiltProject.clips.firstOrNull()?.id
                 _playheadMs.value = 0L
                 _activeToolTab.value = if (hasUserFootage || initialOverlayVideos.isNotEmpty()) {
                     EditorToolTab.MEDIA
                 } else {
                     EditorToolTab.AUDIO
                 }
-                scheduleAutoSave(builtProject)
-                onDone(builtProject.clips.size)
+                scheduleAutoSave(finalBuiltProject)
+                onDone(finalBuiltProject.clips.size)
             } finally {
                 _isGeneratingScenes.value = false
             }
@@ -1618,31 +1851,40 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             } else {
                 withTranscript.audio
             }
-            updateProject(
-                withTranscript.copy(
-                    contentStyle = generated.detectedStyle,
-                    showLowerThird = if (!hasRealUserMedia && isCleanExplainer) false else withTranscript.showLowerThird,
-                    showTicker = if (!hasRealUserMedia && isCleanExplainer) false else withTranscript.showTicker,
-                    showLiveBadge = if (!hasRealUserMedia && isCleanExplainer) false else withTranscript.showLiveBadge,
-                    showProgressBar = if (!hasRealUserMedia && isCleanExplainer) true else withTranscript.showProgressBar,
-                    clips = finalClips,
-                    animatedStickers = finalStickers,
-                    textOverlays = finalOverlays,
-                    audio = updatedAudio,
-                    subtitles = withTranscript.subtitles.copy(
-                        enabled = true,
-                        fileName = fileName,
-                        preset = targetPreset,
-                        animation = generated.recommendedSubAnim,
-                        lineMode = resolvedLineMode,
-                        yNorm = resolvedYNorm,
-                        textColorArgb = targetPreset.defaultTextArgb,
-                        highlightColorArgb = targetPreset.defaultHighlightArgb,
-                        strokeColorArgb = targetPreset.defaultStrokeArgb,
-                        cues = finalCues
-                    )
+            val nextProj = withTranscript.copy(
+                contentStyle = generated.detectedStyle,
+                showLowerThird = if (!hasRealUserMedia && isCleanExplainer) false else withTranscript.showLowerThird,
+                showTicker = if (!hasRealUserMedia && isCleanExplainer) false else withTranscript.showTicker,
+                showLiveBadge = if (!hasRealUserMedia && isCleanExplainer) false else withTranscript.showLiveBadge,
+                showProgressBar = if (!hasRealUserMedia && isCleanExplainer) true else withTranscript.showProgressBar,
+                clips = finalClips,
+                animatedStickers = finalStickers,
+                textOverlays = finalOverlays,
+                audio = updatedAudio,
+                subtitles = withTranscript.subtitles.copy(
+                    enabled = true,
+                    fileName = fileName,
+                    preset = targetPreset,
+                    animation = generated.recommendedSubAnim,
+                    lineMode = resolvedLineMode,
+                    yNorm = resolvedYNorm,
+                    textColorArgb = targetPreset.defaultTextArgb,
+                    highlightColorArgb = targetPreset.defaultHighlightArgb,
+                    strokeColorArgb = targetPreset.defaultStrokeArgb,
+                    cues = finalCues
                 )
             )
+            val finalSyncedProj = if (hasRealUserMedia) {
+                syncCustomAssetAutoOverlaysForProject(
+                    project = nextProj,
+                    customAssetsList = assetsSnapshot,
+                    autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                    preserveExistingStickers = true
+                )
+            } else {
+                nextProj
+            }
+            updateProject(finalSyncedProj)
             _selectedClipId.value = finalClips.firstOrNull()?.id
         }
         seekTo(cues.firstOrNull()?.startMs ?: 0L)
@@ -1873,6 +2115,53 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /**
+     * Inserts a searched Resource Pack entry directly into the video timeline as an editable
+     * [ClipType.ANIMATED_SCENE] clip right after the currently selected clip so users can
+     * mix library scenes with uploaded photos/videos and drag them freely.
+     */
+    fun addCatalogSceneClip(entry: StickerCatalogEntry) {
+        val project = _currentProject.value
+        val bgTheme = OfflineStoryboardEngine.defaultBgThemeForCategory(entry.category, entry.sceneBgTheme)
+        val isPureBackdrop = entry.category == StickerCategory.BACKGROUNDS &&
+            entry.badgeStyle == StickerBadgeStyle.SCENE_BACKDROP_TILE &&
+            entry.sceneBgTheme.isNotBlank()
+        val mode = project.autoEditMode
+        val list = project.clips.toMutableList()
+        val selectedIdx = _selectedClipId.value?.let { sel -> list.indexOfFirst { it.id == sel } } ?: -1
+        val insertIdx = if (selectedIdx in list.indices) selectedIdx + 1 else list.size
+        val trans = mode.transitionCycle[insertIdx % mode.transitionCycle.size]
+        val motion = mode.motionCycle[insertIdx % mode.motionCycle.size]
+        val sceneDur = mode.defaultClipDurationMs.coerceIn(2200L, 4500L)
+
+        val sceneClip = MediaClip(
+            uri = "scene://$bgTheme",
+            type = ClipType.ANIMATED_SCENE,
+            title = entry.bnTitle,
+            durationMs = sceneDur,
+            sourceDurationMs = sceneDur,
+            trimStartMs = 0L,
+            trimEndMs = sceneDur,
+            motionPreset = motion,
+            transitionOut = trans,
+            filter = mode.defaultFilter,
+            sceneThemeId = bgTheme,
+            pinnedKind = if (isPureBackdrop) null else entry.baseKind,
+            pinnedCatalogId = if (isPureBackdrop) "" else entry.id,
+            pinnedLabel = if (isPureBackdrop) "" else entry.bnTitle,
+            pinnedMotion = entry.motion
+        )
+
+        list.add(insertIdx, sceneClip)
+        val newClipStartMs = list.take(insertIdx).sumOf { (it.durationMs / it.speed).toLong().coerceAtLeast(800L) }
+        updateProject(project.copy(clips = list))
+        _selectedClipId.value = sceneClip.id
+        seekTo(newClipStartMs + 120L)
+        viewModelScope.launch {
+            prefs.recordRecentCatalogId(entry.id)
+        }
+    }
+
     fun addCustomGifSticker(uri: Uri) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -1932,6 +2221,16 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             if (pickedSourceUri != null && !existingImageUri.isNullOrBlank() && existingImageUri != resolvedUri) {
                 customAssetRepository.deleteManagedFileIfOwned(existingImageUri)
             }
+            val latestAssets = customAssetRepository.assets.first()
+            val refreshed = syncCustomAssetAutoOverlaysForProject(
+                project = _currentProject.value,
+                customAssetsList = latestAssets,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = true
+            )
+            if (refreshed != _currentProject.value) {
+                updateProject(refreshed, recordUndo = false)
+            }
             onResult(true)
         }
     }
@@ -1939,12 +2238,32 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     fun toggleCustomAssetEnabled(asset: CustomTaggedAsset) {
         viewModelScope.launch {
             customAssetRepository.saveAsset(asset.copy(enabled = !asset.enabled))
+            val latestAssets = customAssetRepository.assets.first()
+            val refreshed = syncCustomAssetAutoOverlaysForProject(
+                project = _currentProject.value,
+                customAssetsList = latestAssets,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = true
+            )
+            if (refreshed != _currentProject.value) {
+                updateProject(refreshed, recordUndo = false)
+            }
         }
     }
 
     fun deleteCustomTaggedAsset(asset: CustomTaggedAsset) {
         viewModelScope.launch {
             customAssetRepository.deleteAsset(asset)
+            val latestAssets = customAssetRepository.assets.first()
+            val refreshed = syncCustomAssetAutoOverlaysForProject(
+                project = _currentProject.value,
+                customAssetsList = latestAssets,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = true
+            )
+            if (refreshed != _currentProject.value) {
+                updateProject(refreshed, recordUndo = false)
+            }
         }
     }
 
@@ -2210,17 +2529,29 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             workingProject.audio
         }
 
+        val baseUpdated = workingProject.copy(
+            clips = finalClips,
+            animatedStickers = finalStickers,
+            textOverlays = finalOverlays,
+            audio = updatedAudio,
+            subtitles = updatedSubtitles
+        )
+        val syncedUpdated = if (hasRealFinalMedia) {
+            syncCustomAssetAutoOverlaysForProject(
+                project = baseUpdated,
+                customAssetsList = assetsSnapshot,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = false
+            )
+        } else {
+            baseUpdated
+        }
+
         return ComputedStoryboardResult(
-            updatedProject = workingProject.copy(
-                clips = finalClips,
-                animatedStickers = finalStickers,
-                textOverlays = finalOverlays,
-                audio = updatedAudio,
-                subtitles = updatedSubtitles
-            ),
+            updatedProject = syncedUpdated,
             selectedClipId = finalClips.firstOrNull()?.id,
             seekTargetMs = 300L,
-            stickerCount = finalStickers.size
+            stickerCount = syncedUpdated.animatedStickers.size
         )
     }
 
@@ -2352,21 +2683,33 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             workingProject.aspectRatio
         }
 
+        val baseUpdated = workingProject.copy(
+            aspectRatio = targetAspectRatio,
+            showLowerThird = false,
+            showTicker = false,
+            showLiveBadge = false,
+            showProgressBar = true,
+            clips = finalClips,
+            animatedStickers = finalStickers,
+            textOverlays = finalOverlays,
+            subtitles = docSub
+        )
+        val syncedUpdated = if (hasRealFinalMedia) {
+            syncCustomAssetAutoOverlaysForProject(
+                project = baseUpdated,
+                customAssetsList = assetsSnapshot,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = false
+            )
+        } else {
+            baseUpdated
+        }
+
         return ComputedStoryboardResult(
-            updatedProject = workingProject.copy(
-                aspectRatio = targetAspectRatio,
-                showLowerThird = false,
-                showTicker = false,
-                showLiveBadge = false,
-                showProgressBar = true,
-                clips = finalClips,
-                animatedStickers = finalStickers,
-                textOverlays = finalOverlays,
-                subtitles = docSub
-            ),
+            updatedProject = syncedUpdated,
             selectedClipId = finalClips.firstOrNull()?.id,
             seekTargetMs = 300L,
-            stickerCount = finalStickers.size
+            stickerCount = syncedUpdated.animatedStickers.size
         )
     }
 
@@ -2469,25 +2812,37 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             cues = if (isAutoOrEmptySubs) generated.cues else workingProject.subtitles.cues
         )
 
+        val baseUpdated = workingProject.copy(
+            templateId = template.id,
+            aspectRatio = AspectRatioOption.RATIO_9_16,
+            primaryColorHex = template.primaryColorHex,
+            accentColorHex = template.accentColorHex,
+            contentStyle = AutoContentStyle.ELI5_EXPLAINER_2D,
+            showLowerThird = false,
+            showTicker = false,
+            showLiveBadge = false,
+            showProgressBar = true,
+            clips = finalClips,
+            animatedStickers = finalStickers,
+            textOverlays = finalOverlays,
+            subtitles = eli5Sub
+        )
+        val syncedUpdated = if (hasRealFinalMedia) {
+            syncCustomAssetAutoOverlaysForProject(
+                project = baseUpdated,
+                customAssetsList = assetsSnapshot,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = false
+            )
+        } else {
+            baseUpdated
+        }
+
         return ComputedStoryboardResult(
-            updatedProject = workingProject.copy(
-                templateId = template.id,
-                aspectRatio = AspectRatioOption.RATIO_9_16,
-                primaryColorHex = template.primaryColorHex,
-                accentColorHex = template.accentColorHex,
-                contentStyle = AutoContentStyle.ELI5_EXPLAINER_2D,
-                showLowerThird = false,
-                showTicker = false,
-                showLiveBadge = false,
-                showProgressBar = true,
-                clips = finalClips,
-                animatedStickers = finalStickers,
-                textOverlays = finalOverlays,
-                subtitles = eli5Sub
-            ),
+            updatedProject = syncedUpdated,
             selectedClipId = finalClips.firstOrNull()?.id,
             seekTargetMs = 300L,
-            stickerCount = finalStickers.size
+            stickerCount = syncedUpdated.animatedStickers.size
         )
     }
 
@@ -2603,17 +2958,29 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             baseProject.subtitles
         }
 
+        val baseUpdated = baseProject.copy(
+            visualMode = mode,
+            clips = finalClips,
+            animatedStickers = finalStickers,
+            textOverlays = finalOverlays,
+            subtitles = updatedSubtitles
+        )
+        val syncedUpdated = if (hasRealUserMedia) {
+            syncCustomAssetAutoOverlaysForProject(
+                project = baseUpdated,
+                customAssetsList = assetsSnapshot,
+                autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
+                preserveExistingStickers = true
+            )
+        } else {
+            baseUpdated
+        }
+
         return ComputedStoryboardResult(
-            updatedProject = baseProject.copy(
-                visualMode = mode,
-                clips = finalClips,
-                animatedStickers = finalStickers,
-                textOverlays = finalOverlays,
-                subtitles = updatedSubtitles
-            ),
+            updatedProject = syncedUpdated,
             selectedClipId = finalClips.firstOrNull()?.id,
             seekTargetMs = 300L,
-            stickerCount = finalStickers.size
+            stickerCount = syncedUpdated.animatedStickers.size
         )
     }
 
@@ -2651,11 +3018,16 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val enable = !project.textMotionOnFootageEnabled
         val hasReal = hasRealFootage(project.clips)
         if (!enable) {
+            val clearedStickers = if (hasReal) {
+                project.animatedStickers.filter { it.catalogId.startsWith("custom_") }
+            } else {
+                project.animatedStickers
+            }
             return Triple(
                 project.copy(
                     textMotionOnFootageEnabled = false,
                     textOverlays = emptyList(),
-                    animatedStickers = if (hasReal) emptyList() else project.animatedStickers
+                    animatedStickers = clearedStickers
                 ),
                 false,
                 0
@@ -2691,7 +3063,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val updated = project.copy(
             textMotionOnFootageEnabled = true,
             textOverlays = overlays,
-            animatedStickers = if (hasReal) emptyList() else project.animatedStickers
+            animatedStickers = if (hasReal) project.animatedStickers.filter { it.catalogId.startsWith("custom_") } else project.animatedStickers
         )
         return Triple(updated, true, overlays.size)
     }

@@ -955,7 +955,11 @@ data class MediaClip(
     val volume: Float = 0.4f,
     val speed: Float = 1.0f,
     val sceneThemeId: String = "",
-    val backdropBlur: Float = 0f
+    val backdropBlur: Float = 0f,
+    val pinnedKind: AnimatedStickerKind? = null,
+    val pinnedCatalogId: String = "",
+    val pinnedLabel: String = "",
+    val pinnedMotion: StickerMotion = StickerMotion.FLOAT
 )
 
 data class TextOverlayItem(
@@ -1032,6 +1036,122 @@ data class NewsTemplate(
     val defaultBgmPresetId: String
 )
 
+enum class AutoEditMode(
+    val title: String,
+    val bnTitle: String,
+    val subtitle: String,
+    val motionCycle: List<PhotoMotionPreset>,
+    val transitionCycle: List<NewsTransition>,
+    val defaultFilter: NewsFilter,
+    val defaultClipDurationMs: Long,
+    val lowerThirdStyle: LowerThirdStyle
+) {
+    NEWS_STANDARD(
+        title = "News Classic",
+        bnTitle = "নিউজ স্ট্যান্ডার্ড",
+        subtitle = "জুম-ইন/আউট ও ক্লিন ক্রসফেড",
+        motionCycle = listOf(
+            PhotoMotionPreset.ZOOM_IN,
+            PhotoMotionPreset.ZOOM_OUT,
+            PhotoMotionPreset.PAN_RIGHT,
+            PhotoMotionPreset.ZOOM_IN,
+            PhotoMotionPreset.ZOOM_OUT,
+            PhotoMotionPreset.PAN_LEFT
+        ),
+        transitionCycle = listOf(
+            NewsTransition.CROSSFADE,
+            NewsTransition.SLIDE_LEFT,
+            NewsTransition.NEWS_SWEEP_WIPE,
+            NewsTransition.CROSSFADE
+        ),
+        defaultFilter = NewsFilter.BROADCAST_CRISP,
+        defaultClipDurationMs = 3600L,
+        lowerThirdStyle = LowerThirdStyle.BREAKING_BAR
+    ),
+    BREAKING_FAST(
+        title = "Breaking Fast",
+        bnTitle = "ব্রেকিং ফাস্ট",
+        subtitle = "দ্রুত ফ্ল্যাশ, পাঞ্চ ও ওয়াইপ কাট",
+        motionCycle = listOf(
+            PhotoMotionPreset.FLASH_PULSE,
+            PhotoMotionPreset.ZOOM_IN,
+            PhotoMotionPreset.POP_PUNCH,
+            PhotoMotionPreset.ZOOM_OUT,
+            PhotoMotionPreset.HEARTBEAT
+        ),
+        transitionCycle = listOf(
+            NewsTransition.FLASH_WHITE,
+            NewsTransition.ZOOM_CUT,
+            NewsTransition.NEWS_SWEEP_WIPE,
+            NewsTransition.WIPE_BAR
+        ),
+        defaultFilter = NewsFilter.VIRAL_PUNCH,
+        defaultClipDurationMs = 2400L,
+        lowerThirdStyle = LowerThirdStyle.DUAL_DECK
+    ),
+    DOC_CINEMA(
+        title = "Cinema Doc",
+        bnTitle = "সিনেমা ডকুমেন্টারি",
+        subtitle = "সিনেমা সুইপ, ডিপ ব্ল্যাক ও আইরিশ",
+        motionCycle = listOf(
+            PhotoMotionPreset.DIAG_SWEEP,
+            PhotoMotionPreset.ZOOM_OUT,
+            PhotoMotionPreset.TILT_DRIFT,
+            PhotoMotionPreset.ZOOM_IN,
+            PhotoMotionPreset.PAN_LEFT
+        ),
+        transitionCycle = listOf(
+            NewsTransition.DIP_BLACK,
+            NewsTransition.CROSSFADE,
+            NewsTransition.IRIS_CIRCLE,
+            NewsTransition.SHUTTER_BLIND
+        ),
+        defaultFilter = NewsFilter.CINEMA_DRAMA,
+        defaultClipDurationMs = 4500L,
+        lowerThirdStyle = LowerThirdStyle.DOCUMENTARY_SLATE
+    ),
+    VIRAL_REELS(
+        title = "Viral Punch",
+        bnTitle = "ভাইরাল রিলস",
+        subtitle = "বাউন্স জুম, গ্লিচ ও হাই এনার্জি",
+        motionCycle = listOf(
+            PhotoMotionPreset.POP_PUNCH,
+            PhotoMotionPreset.ZOOM_IN,
+            PhotoMotionPreset.HEARTBEAT,
+            PhotoMotionPreset.ZOOM_OUT,
+            PhotoMotionPreset.FLASH_PULSE
+        ),
+        transitionCycle = listOf(
+            NewsTransition.BOUNCE_ZOOM_POP,
+            NewsTransition.GLITCH_SCAN,
+            NewsTransition.ZOOM_CUT,
+            NewsTransition.SLIDE_RIGHT
+        ),
+        defaultFilter = NewsFilter.VIRAL_PUNCH,
+        defaultClipDurationMs = 2200L,
+        lowerThirdStyle = LowerThirdStyle.BOLD_BANNER
+    ),
+    STORY_CALM(
+        title = "Story Calm",
+        bnTitle = "গল্প ও ইসলামিক শান্ত",
+        subtitle = "নরম জুম ও সোনালি গ্লো ট্রানজিশন",
+        motionCycle = listOf(
+            PhotoMotionPreset.ZOOM_IN,
+            PhotoMotionPreset.ZOOM_OUT,
+            PhotoMotionPreset.TILT_DRIFT,
+            PhotoMotionPreset.PAN_RIGHT
+        ),
+        transitionCycle = listOf(
+            NewsTransition.FLASH_GOLD_GLOW,
+            NewsTransition.CROSSFADE,
+            NewsTransition.IRIS_CIRCLE
+        ),
+        defaultFilter = NewsFilter.ISLAMIC_WARM_GOLD,
+        defaultClipDurationMs = 4200L,
+        lowerThirdStyle = LowerThirdStyle.MINIMAL_GLASS
+    )
+}
+
 data class NewsProject(
     val id: String = UUID.randomUUID().toString(),
     val title: String = "Untitled News Story",
@@ -1052,6 +1172,7 @@ data class NewsProject(
     val showProgressBar: Boolean = false,
     val contentStyle: AutoContentStyle = AutoContentStyle.AUTO_DETECT,
     val visualMode: AutoVisualMode = AutoVisualMode.STICKER_TEXT,
+    val autoEditMode: AutoEditMode = AutoEditMode.NEWS_STANDARD,
     val textMotionOnFootageEnabled: Boolean = false,
     val clips: List<MediaClip> = emptyList(),
     val textOverlays: List<TextOverlayItem> = emptyList(),

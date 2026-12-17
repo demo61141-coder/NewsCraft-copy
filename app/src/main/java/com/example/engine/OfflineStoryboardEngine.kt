@@ -4497,6 +4497,9 @@ object OfflineStoryboardEngine {
     private fun defaultBgForCategory(category: StickerCategory): String =
         contextualBgsForCategory(category, null).first()
 
+    fun defaultBgThemeForCategory(category: StickerCategory, preferredTheme: String? = null): String =
+        contextualBgsForCategory(category, preferredTheme.takeIf { !it.isNullOrBlank() }).first()
+
     fun categoryAccentDescription(category: StickerCategory): String = when (category) {
         StickerCategory.SOCIAL_BRANDS -> "Social Media & Brand Backdrop"
         StickerCategory.BACKGROUNDS -> "Studio Motion Background"
