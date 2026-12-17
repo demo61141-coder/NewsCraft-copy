@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -35,6 +36,7 @@ object MotionCardRenderer {
     private val innerRectF = RectF()
     private val clipPath = Path()
     private val gradientCache = HashMap<Long, LinearGradient>(32)
+    private val radialGlowCache = HashMap<Long, RadialGradient>(24)
 
     private fun getCachedGradient(topCol: Int, botCol: Int, y0: Float, y1: Float): LinearGradient {
         val key = (topCol.toLong() shl 32) xor (botCol.toLong() and 0xFFFFFFFFL) xor ((y1 - y0).toLong() shl 12)
@@ -47,6 +49,36 @@ object MotionCardRenderer {
             if (gradientCache.size >= 40) gradientCache.clear()
             gradientCache[key] = it
         }
+    }
+
+    private fun drawVolumetricRadialGlow(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        colorRgb: Int,
+        centerAlpha: Int
+    ) {
+        if (centerAlpha <= 4 || radius <= 4f) return
+        val rSafe = radius.coerceAtLeast(6f)
+        val core = Color.argb(centerAlpha.coerceIn(0, 255), Color.red(colorRgb), Color.green(colorRgb), Color.blue(colorRgb))
+        val mid = Color.argb((centerAlpha * 0.36f).toInt(), Color.red(colorRgb), Color.green(colorRgb), Color.blue(colorRgb))
+        val key = ((cx.toInt().toLong() and 0xFFF) shl 44) xor
+            ((cy.toInt().toLong() and 0xFFF) shl 32) xor
+            ((rSafe.toInt().toLong() and 0xFFF) shl 20) xor
+            (core.toLong() and 0xFFFFFL)
+        val shader = radialGlowCache[key] ?: RadialGradient(
+            cx, cy, rSafe,
+            intArrayOf(core, mid, Color.TRANSPARENT),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP
+        ).also {
+            if (radialGlowCache.size >= 24) radialGlowCache.clear()
+            radialGlowCache[key] = it
+        }
+        fillPaint.shader = shader
+        canvas.drawCircle(cx, cy, rSafe, fillPaint)
+        fillPaint.shader = null
     }
 
     fun drawMotionPhotoCard(
@@ -657,15 +689,22 @@ object MotionCardRenderer {
             canvas.save()
             canvas.scale(animScale, animScale, cx, cy)
             val glow = 0.80f + 0.20f * abs(sin(t * 2.6f))
-            fillPaint.color = applyColorAlpha(stageRim, (animAlpha * 0.16f * glow).toInt())
-            canvas.drawCircle(cx, cy, visualSize * 0.64f, fillPaint)
-            fillPaint.color = Color.argb((animAlpha * 0.09f).toInt(), 255, 255, 255)
-            canvas.drawCircle(cx, cy, visualSize * 0.44f, fillPaint)
+            drawVolumetricRadialGlow(canvas, cx, cy, visualSize * 0.72f, stageRim, (animAlpha * 0.34f * glow).toInt())
+            drawVolumetricRadialGlow(canvas, cx, cy, visualSize * 0.44f, Color.WHITE, (animAlpha * 0.16f).toInt())
+
+            // Subtle orbital motion arc framing the open-stage vector
+            val arcRectR = visualSize * 0.54f
+            innerRectF.set(cx - arcRectR, cy - arcRectR, cx + arcRectR, cy + arcRectR)
+            val rotDeg = (t * 48f) % 360f
+            strokePaint.color = applyColorAlpha(stageRim, (animAlpha * 0.36f).toInt())
+            strokePaint.strokeWidth = (minDim * 0.0034f).coerceIn(1.2f, 3.0f)
+            canvas.drawArc(innerRectF, rotDeg, 78f, false, strokePaint)
+            canvas.drawArc(innerRectF, rotDeg + 180f, 64f, false, strokePaint)
 
             // Crisp broadcast HUD viewfinder corner reticles around focal stage
             val halfStage = visualSize * 0.56f
             val bracketLen = visualSize * 0.13f
-            strokePaint.color = applyColorAlpha(stageRim, (animAlpha * (0.34f + 0.16f * glow)).toInt())
+            strokePaint.color = applyColorAlpha(stageRim, (animAlpha * (0.40f + 0.18f * glow)).toInt())
             strokePaint.strokeWidth = (minDim * 0.0042f).coerceIn(1.5f, 3.6f)
             canvas.drawLine(cx - halfStage, cy - halfStage + bracketLen, cx - halfStage, cy - halfStage, strokePaint)
             canvas.drawLine(cx - halfStage, cy - halfStage, cx - halfStage + bracketLen, cy - halfStage, strokePaint)
@@ -987,10 +1026,14 @@ object MotionCardRenderer {
 
         canvas.restore()
 
-        // Outer luminous rim border
-        strokePaint.color = applyColorAlpha(rimColor, (animAlpha * 0.65f).toInt())
+        // Outer luminous rim border + top specular glass bevel highlight
+        strokePaint.color = applyColorAlpha(rimColor, (animAlpha * 0.72f).toInt())
         strokePaint.strokeWidth = (cardW * 0.011f).coerceIn(1.6f, 4f)
         canvas.drawRoundRect(rectF, radius, radius, strokePaint)
+
+        strokePaint.color = Color.argb((animAlpha * 0.36f).toInt(), 255, 255, 255)
+        strokePaint.strokeWidth = (cardW * 0.005f).coerceIn(1.0f, 2.0f)
+        canvas.drawLine(left + radius, top + 1.5f, right - radius, top + 1.5f, strokePaint)
 
         // Viewfinder / Photo-Frame corner brackets for GLASS_PHOTO_CARD, TACTICAL_HUD_CARD, CYBER_KINETIC_CARD, DOC_CHRONICLE_CARD, LUXURY_GOLD_CARD, NEON_GLASS_HOLO & DEFENSE_RADAR_HUD
         if (item.motionCardStyle == MotionCardStyle.GLASS_PHOTO_CARD ||

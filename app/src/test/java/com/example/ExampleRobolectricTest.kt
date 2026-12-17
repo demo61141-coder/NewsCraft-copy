@@ -11,6 +11,11 @@ import com.example.model.ClipType
 import com.example.model.MediaClip
 import com.example.model.NewsProject
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import com.example.engine.BitmapLoader
+import com.example.engine.LottieMotionPackEngine
+import com.example.engine.NewsFrameRenderer
 import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
 import com.example.model.CustomAssetRole
@@ -322,6 +327,68 @@ class ExampleRobolectricTest {
         vm.addCatalogSticker(hudEntry)
         val catalogInserted = vm.currentProject.value.animatedStickers.last()
         assertEquals(MotionCardStyle.TACTICAL_HUD_CARD, catalogInserted.motionCardStyle)
+    }
+
+    @Test
+    fun `bundled lottie motion packs load and 1080p cinema compositor renders animated stage`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(6, LottieMotionPackEngine.bundledAssetFiles.size)
+        LottieMotionPackEngine.bundledAssetFiles.forEach { fileName ->
+            val comp = LottieMotionPackEngine.getOrLoadComposition(context, fileName)
+            assertTrue("Expected valid Lottie composition for $fileName", comp != null && comp.duration > 0f)
+        }
+
+        val renderer = NewsFrameRenderer(context, BitmapLoader(context))
+        val tpl = NewsTemplateCatalog.getById("pro_motion_broadcast")
+        val proj = NewsProject(
+            title = tpl.name,
+            primaryColorHex = tpl.primaryColorHex,
+            accentColorHex = tpl.accentColorHex,
+            lowerThirdStyle = tpl.lowerThirdStyle,
+            headlineText = "সীমান্ত নিরাপত্তা ও রাডার মনিটরিং আপডেট",
+            clips = listOf(
+                MediaClip(
+                    id = "clip_lottie_1",
+                    uri = "scene://def_radar",
+                    type = ClipType.ANIMATED_SCENE,
+                    sceneThemeId = "BG_DEF_RADAR",
+                    durationMs = 4000L,
+                    pinnedKind = AnimatedStickerKind.TARGET_SCOPE,
+                    pinnedLabel = "রাডার স্ক্যান"
+                )
+            ),
+            animatedStickers = listOf(
+                AnimatedStickerItem(
+                    id = "st_lottie_1",
+                    kind = AnimatedStickerKind.CHART_UP,
+                    label = "ডেটা রিপোর্ট",
+                    calloutBadge = "৮৫% প্রবৃদ্ধি",
+                    motionCardStyle = MotionCardStyle.TACTICAL_HUD_CARD,
+                    startMs = 0L,
+                    endMs = 3500L
+                )
+            )
+        )
+
+        val bmp = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        LottieMotionPackEngine.bundledAssetFiles.forEach { fileName ->
+            val drew = LottieMotionPackEngine.drawAssetCentered(
+                context = context,
+                canvas = canvas,
+                assetFileName = fileName,
+                cx = 270f,
+                cy = 480f,
+                sizePx = 320f,
+                localMs = 950L,
+                alpha = 220
+            )
+            assertTrue("Expected Lottie asset $fileName to draw onto Canvas", drew)
+        }
+        renderer.renderFrame(canvas, 540, 960, proj, 0L, 768)
+        renderer.renderFrame(canvas, 540, 960, proj, 1200L, 768)
+        renderer.renderFrame(canvas, 540, 960, proj, 2800L, 768)
+        bmp.recycle()
     }
 }
 

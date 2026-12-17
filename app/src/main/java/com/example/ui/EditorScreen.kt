@@ -775,7 +775,7 @@ private fun PlaybackStageAndScrubber(
     onAddPenMotionSticker: () -> Unit = {},
     stageModifier: Modifier = Modifier
 ) {
-    val targetBitmapDim = if (lowRamMode) 384 else 512
+    val targetBitmapDim = if (lowRamMode) 512 else 768
     var dragEditMode by remember { mutableStateOf(false) }
     var penEditMode by remember { mutableStateOf(false) }
     var stageSize by remember { mutableStateOf(IntSize(1, 1)) }

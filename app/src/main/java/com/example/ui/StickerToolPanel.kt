@@ -975,7 +975,7 @@ fun StickerToolPanel(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Pro Motion Graphics Engine (0KB Bloat)",
+                                text = "Cinema Motion Graphics Pack (Lottie + 2D)",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = BreakingAmber,
                                 maxLines = 1,
@@ -987,7 +987,7 @@ fun StickerToolPanel(
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text(
-                                    text = "60fps VECTOR",
+                                    text = "LOTTIE + 1080P",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = BroadcastCyan,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -995,7 +995,7 @@ fun StickerToolPanel(
                             }
                         }
                         Text(
-                            text = "২ জিবি ভারী ফাইল ছাড়াই 1080p-তে শার্প রিয়েল-টাইম ২ডি ভেক্টর, HUD রাডার, চার্ট ও মোশন কার্ড রেন্ডার হয়।",
+                            text = "বান্ডেল করা Lottie মোশন প্যাক, ভলিউমেট্রিক লাইটিং, 3D গ্রিড, পার্টিকেল ও হাই-ডিটেইল ২ডি অ্যানিমেশনে 1080p-তে ফুল কোয়ালিটি আউটপুট রেন্ডার হয়।",
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )

@@ -57,6 +57,8 @@ class NewsFrameRenderer(
     context: Context,
     private val bitmapLoader: BitmapLoader
 ) {
+    private val appContext: Context = context.applicationContext ?: context
+
     /**
      * Global Studio Settings synced live from DataStore via ViewModel.
      * Turning News Overlays OFF here hides Headline Box, Breaking News Box, and Ticker
@@ -687,6 +689,28 @@ class NewsFrameRenderer(
                 paperGrainPaint.alpha = (alpha * 0.55f).toInt().coerceIn(0, 255)
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paperGrainPaint)
             }
+            // Multi-pass broadcast cinema atmosphere + bundled Lottie motion graphics pack
+            BroadcastCinemaCompositor.drawStageAtmosphere(
+                canvas = canvas,
+                w = width,
+                h = height,
+                sceneThemeId = clip.sceneThemeId,
+                localMs = localMs,
+                progress = progress,
+                primaryColor = Color.rgb(225, 29, 72),
+                accentColor = Color.rgb(56, 189, 248),
+                alpha = alpha,
+                monoFace = monoTypeface
+            )
+            LottieMotionPackEngine.drawBackdropLottie(
+                context = appContext,
+                canvas = canvas,
+                w = width,
+                h = height,
+                sceneThemeId = clip.sceneThemeId,
+                localMs = localMs,
+                alpha = alpha
+            )
             if (clip.pinnedKind != null) {
                 val minDim = minOf(width, height).toFloat()
                 val visualSize = (minDim * 0.48f).coerceIn(64f, minDim * 0.72f)
@@ -699,6 +723,23 @@ class NewsFrameRenderer(
 
                 canvas.save()
                 canvas.scale(stageScale, stageScale, cx, cy)
+
+                // Bundled Lottie After-Effects focal accent behind pinned stage visual
+                val focalLottie = LottieMotionPackEngine.pickFocalAssetForSticker(
+                    kind = clip.pinnedKind,
+                    catalogId = clip.pinnedCatalogId
+                )
+                LottieMotionPackEngine.drawAssetCentered(
+                    context = appContext,
+                    canvas = canvas,
+                    assetFileName = focalLottie,
+                    cx = cx,
+                    cy = cy,
+                    sizePx = visualSize * 1.32f,
+                    localMs = localMs,
+                    loopDurationMs = 3600L,
+                    alpha = (stageAlpha * 0.52f).toInt().coerceIn(0, 255)
+                )
 
                 // Soft broadcast spotlight disc behind focal subject
                 solidPaint.color = Color.argb((stageAlpha * 0.14f).toInt(), 56, 189, 248)
@@ -920,12 +961,13 @@ class NewsFrameRenderer(
     }
 
     private fun drawBroadcastVignette(canvas: Canvas, w: Int, h: Int) {
+        BroadcastCinemaCompositor.drawCinemaRadialVignette(canvas, w, h)
         val key = (w.toLong() shl 16) or h.toLong()
         if (cachedVignetteKey != key || cachedVignetteShader == null) {
             cachedVignetteShader = LinearGradient(
                 0f, h * 0.55f, 0f, h.toFloat(),
                 Color.TRANSPARENT,
-                Color.argb(190, 5, 8, 14),
+                Color.argb(175, 5, 8, 14),
                 Shader.TileMode.CLAMP
             )
             cachedVignetteKey = key
@@ -1140,27 +1182,36 @@ class NewsFrameRenderer(
             val boxW = (textW + dotSpace + minDim * 0.062f).coerceAtMost(w * 0.72f)
             val boxH = minDim * 0.074f
 
-            // Subtle drop shadow + crisp broadcast breaking frame
+            // Subtle drop shadow + glossy studio gradient breaking frame
             rectF.set(padX + 2f, padY + 4f, padX + boxW + 2f, padY + boxH + 4f)
-            solidPaint.color = Color.argb(120, 4, 8, 16)
+            solidPaint.color = Color.argb(135, 4, 8, 16)
             canvas.drawRoundRect(rectF, boxH * 0.22f, boxH * 0.22f, solidPaint)
 
             rectF.set(padX, padY, padX + boxW, padY + boxH)
-            solidPaint.color = primary
+            val darkerPrimary = Color.rgb(
+                (Color.red(primary) * 0.72f).toInt().coerceIn(0, 255),
+                (Color.green(primary) * 0.72f).toInt().coerceIn(0, 255),
+                (Color.blue(primary) * 0.72f).toInt().coerceIn(0, 255)
+            )
+            solidPaint.shader = LinearGradient(
+                0f, padY, 0f, padY + boxH,
+                primary, darkerPrimary, Shader.TileMode.CLAMP
+            )
             canvas.drawRoundRect(rectF, boxH * 0.22f, boxH * 0.22f, solidPaint)
+            solidPaint.shader = null
 
-            strokePaint.color = Color.argb(130, 255, 255, 255)
+            strokePaint.color = Color.argb(145, 255, 255, 255)
             strokePaint.strokeWidth = (minDim * 0.003f).coerceAtLeast(1.4f)
             canvas.drawRoundRect(rectF, boxH * 0.22f, boxH * 0.22f, strokePaint)
 
-            val pulseAlpha = (140 + 115 * abs(sin(positionMs / 350.0))).toInt()
+            val pulsePhase = abs(sin(positionMs / 350.0)).toFloat()
+            val pulseAlpha = (140 + 115 * pulsePhase).toInt()
+            val dotCx = padX + minDim * 0.03f
+            val dotCy = padY + boxH / 2f
+            solidPaint.color = Color.argb((pulsePhase * 110).toInt(), 255, 255, 255)
+            canvas.drawCircle(dotCx, dotCy, minDim * 0.022f, solidPaint)
             solidPaint.color = Color.argb(pulseAlpha, 255, 255, 255)
-            canvas.drawCircle(
-                padX + minDim * 0.03f,
-                padY + boxH / 2f,
-                minDim * 0.012f,
-                solidPaint
-            )
+            canvas.drawCircle(dotCx, dotCy, minDim * 0.012f, solidPaint)
 
             textPaint.color = Color.WHITE
             val textY = padY + boxH * 0.71f
@@ -1465,9 +1516,23 @@ class NewsFrameRenderer(
                 }
             }
             LowerThirdStyle.BREAKING_BAR, LowerThirdStyle.DUAL_DECK -> {
-                rectF.set(marginX, topY, w - marginX, bottomY)
-                solidPaint.color = Color.argb(232, 13, 18, 28)
+                rectF.set(marginX + 2f, topY + 5f, w - marginX + 2f, bottomY + 5f)
+                solidPaint.color = Color.argb(125, 2, 5, 12)
                 canvas.drawRoundRect(rectF, minDim * 0.015f, minDim * 0.015f, solidPaint)
+
+                rectF.set(marginX, topY, w - marginX, bottomY)
+                solidPaint.shader = LinearGradient(
+                    0f, topY, 0f, bottomY,
+                    Color.argb(242, 20, 28, 44),
+                    Color.argb(246, 9, 13, 22),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(rectF, minDim * 0.015f, minDim * 0.015f, solidPaint)
+                solidPaint.shader = null
+
+                strokePaint.color = Color.argb(58, 255, 255, 255)
+                strokePaint.strokeWidth = (minDim * 0.0022f).coerceAtLeast(1.1f)
+                canvas.drawRoundRect(rectF, minDim * 0.015f, minDim * 0.015f, strokePaint)
 
                 solidPaint.color = primary
                 canvas.drawRect(marginX, topY, marginX + minDim * 0.018f, bottomY, solidPaint)
@@ -1494,9 +1559,23 @@ class NewsFrameRenderer(
                 canvas.restore()
             }
             LowerThirdStyle.MINIMAL_GLASS -> {
-                rectF.set(marginX, topY, w - marginX, bottomY)
-                solidPaint.color = Color.argb(198, 16, 23, 36)
+                rectF.set(marginX + 2f, topY + 4f, w - marginX + 2f, bottomY + 4f)
+                solidPaint.color = Color.argb(110, 2, 6, 14)
                 canvas.drawRoundRect(rectF, minDim * 0.025f, minDim * 0.025f, solidPaint)
+
+                rectF.set(marginX, topY, w - marginX, bottomY)
+                solidPaint.shader = LinearGradient(
+                    0f, topY, 0f, bottomY,
+                    Color.argb(214, 24, 34, 52),
+                    Color.argb(226, 11, 16, 28),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(rectF, minDim * 0.025f, minDim * 0.025f, solidPaint)
+                solidPaint.shader = null
+
+                strokePaint.color = Color.argb(72, 255, 255, 255)
+                strokePaint.strokeWidth = (minDim * 0.0022f).coerceAtLeast(1.1f)
+                canvas.drawRoundRect(rectF, minDim * 0.025f, minDim * 0.025f, strokePaint)
 
                 solidPaint.color = accent
                 canvas.drawRect(marginX, bottomY - 4f, w - marginX, bottomY, solidPaint)
@@ -1508,9 +1587,26 @@ class NewsFrameRenderer(
                 canvas.restore()
             }
             LowerThirdStyle.BOLD_BANNER -> {
-                rectF.set(marginX, topY, w - marginX, bottomY)
-                solidPaint.color = primary
+                rectF.set(marginX + 2f, topY + 5f, w - marginX + 2f, bottomY + 5f)
+                solidPaint.color = Color.argb(120, 4, 6, 12)
                 canvas.drawRoundRect(rectF, minDim * 0.018f, minDim * 0.018f, solidPaint)
+
+                rectF.set(marginX, topY, w - marginX, bottomY)
+                val darkerPrimary = Color.rgb(
+                    (Color.red(primary) * 0.68f).toInt().coerceIn(0, 255),
+                    (Color.green(primary) * 0.68f).toInt().coerceIn(0, 255),
+                    (Color.blue(primary) * 0.68f).toInt().coerceIn(0, 255)
+                )
+                solidPaint.shader = LinearGradient(
+                    0f, topY, 0f, bottomY,
+                    primary, darkerPrimary, Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(rectF, minDim * 0.018f, minDim * 0.018f, solidPaint)
+                solidPaint.shader = null
+
+                strokePaint.color = Color.argb(85, 255, 255, 255)
+                strokePaint.strokeWidth = (minDim * 0.0024f).coerceAtLeast(1.1f)
+                canvas.drawRoundRect(rectF, minDim * 0.018f, minDim * 0.018f, strokePaint)
 
                 layout.paint.color = Color.WHITE
                 canvas.save()
@@ -1667,6 +1763,20 @@ class NewsFrameRenderer(
         )
 
         val renderStickerLayer: (Canvas) -> Unit = { layerCanvas ->
+            // After-Effects Lottie motion accent behind focal overlay (subtle halo rings / shockwave / radar)
+            if (effectiveItem.customImageUri.isNullOrBlank() && effectiveItem.customGifUri.isNullOrBlank()) {
+                val lottieSize = (minDim * 0.56f * effectiveItem.scale.coerceIn(0.45f, 2.5f)).coerceIn(80f, minDim * 0.92f)
+                LottieMotionPackEngine.drawOverlayLottieAccent(
+                    context = appContext,
+                    canvas = layerCanvas,
+                    item = effectiveItem,
+                    cx = w * effectiveItem.xNorm.coerceIn(0.08f, 0.92f),
+                    cy = h * effectiveItem.yNorm.coerceIn(0.10f, 0.86f),
+                    sizePx = lottieSize,
+                    localMs = localTimeMs,
+                    alpha = 210
+                )
+            }
             if (effectiveItem.motionCardStyle != MotionCardStyle.NONE) {
                 val resolvedFace = resolveTypeface(effectiveItem.calloutBadge.ifBlank { effectiveItem.label }, headlineTypeface)
                 MotionCardRenderer.drawMotionPhotoCard(
