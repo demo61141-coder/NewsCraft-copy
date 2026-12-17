@@ -1052,6 +1052,7 @@ data class NewsProject(
     val showProgressBar: Boolean = false,
     val contentStyle: AutoContentStyle = AutoContentStyle.AUTO_DETECT,
     val visualMode: AutoVisualMode = AutoVisualMode.STICKER_TEXT,
+    val textMotionOnFootageEnabled: Boolean = false,
     val clips: List<MediaClip> = emptyList(),
     val textOverlays: List<TextOverlayItem> = emptyList(),
     val animatedStickers: List<AnimatedStickerItem> = emptyList(),

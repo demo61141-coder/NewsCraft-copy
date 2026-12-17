@@ -130,6 +130,7 @@ fun ClipsToolPanel(
     onAddSampleMedia: () -> Unit,
     onAutoDocumentaryReel: () -> Unit,
     onAutoAnimateAll: () -> Unit,
+    onToggleTextMotionFx: () -> Unit = {},
     onMoveClip: (Int, Int) -> Unit,
     onUpdateClip: (String, Boolean, (MediaClip) -> MediaClip) -> Unit,
     onOpenTrimCrop: (MediaClip) -> Unit,
@@ -141,6 +142,8 @@ fun ClipsToolPanel(
     onUpdateOverlayVideo: (String, Boolean, (OverlayVideoItem) -> OverlayVideoItem) -> Unit = { _, _, _ -> },
     onRemoveOverlayVideo: (String) -> Unit = {}
 ) {
+    val hasRealFootage = project.clips.any { it.type == ClipType.PHOTO || it.type == ClipType.VIDEO }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -177,7 +180,60 @@ fun ClipsToolPanel(
             ) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = BroadcastCyan, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Auto Animate", color = BroadcastCyan, maxLines = 1)
+                Text("Auto Zoom/Edit", color = BroadcastCyan, maxLines = 1)
+            }
+        }
+
+        // Dedicated separate button for Text Motion Graphics (OFF by default on uploaded photo/video footage)
+        val textFxActive = project.textMotionOnFootageEnabled
+        OutlinedButton(
+            onClick = onToggleTextMotionFx,
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (textFxActive) BreakingAmber.copy(alpha = 0.16f) else StudioSurfaceElevated
+            ),
+            border = BorderStroke(
+                1.dp,
+                if (textFxActive) BreakingAmber else BroadcastCyan.copy(alpha = 0.55f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("text_motion_fx_button")
+        ) {
+            Icon(
+                Icons.Default.AutoAwesome,
+                contentDescription = null,
+                tint = if (textFxActive) BreakingAmber else BroadcastCyan,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = if (textFxActive) {
+                    "টেক্সট মোশন গ্রাফিক্স: চালু (${project.textOverlays.size}টি) • বন্ধ করুন"
+                } else {
+                    "টেক্সট মোশন গ্রাফিক্স (Text Motion FX) — চালু করুন"
+                },
+                color = if (textFxActive) BreakingAmber else TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (hasRealFootage) {
+            Surface(
+                color = StudioSurfaceElevated,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, EmeraldReady.copy(alpha = 0.45f))
+            ) {
+                Text(
+                    text = "ফুটেজ মোড সক্রিয়: অটো স্টিকার বন্ধ রাখা হয়েছে • স্থির ফটোতে অটো জুম-ইন / জুম-আউট নিউজ এডিট চলছে",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = EmeraldReady,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
             }
         }
 
@@ -548,6 +604,7 @@ fun AudioToolPanel(
     onSendScriptToTicker: () -> Unit,
     onAutoGenerateScenes: () -> Unit,
     onAutoDocumentaryReel: () -> Unit,
+    onToggleTextMotionFx: () -> Unit = {},
     onUploadBgm: () -> Unit,
     onSelectBgmPreset: (String?) -> Unit,
     onUpdateAudioOptions: (Float, Float, Boolean, Boolean, Boolean) -> Unit,
@@ -809,6 +866,35 @@ fun AudioToolPanel(
                     ) {
                         Text("Send Transcript to Headline & Ticker", color = BroadcastCyan)
                     }
+                }
+
+                val audioTextFxOn = project.textMotionOnFootageEnabled
+                OutlinedButton(
+                    onClick = onToggleTextMotionFx,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, if (audioTextFxOn) BreakingAmber else BroadcastCyan.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("audio_text_motion_fx_button")
+                ) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = if (audioTextFxOn) BreakingAmber else BroadcastCyan,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (audioTextFxOn) {
+                            "টেক্সট মোশন গ্রাফিক্স: চালু (${project.textOverlays.size}টি) • বন্ধ করুন"
+                        } else {
+                            "টেক্সট মোশন গ্রাফিক্স (Text Motion FX) — চালু করুন"
+                        },
+                        color = if (audioTextFxOn) BreakingAmber else TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -1120,7 +1206,8 @@ fun TextToolPanel(
     onOpenSettings: () -> Unit = {},
     onAddOverlay: (String, OverlayStyle, GradientConfig, LayerBlendMode) -> Unit,
     onRemoveOverlay: (String) -> Unit,
-    onToggleProgressBar: (Boolean) -> Unit
+    onToggleProgressBar: (Boolean) -> Unit,
+    onToggleTextMotionFx: () -> Unit = {}
 ) {
     var showAddOverlayDialog by remember { mutableStateOf(false) }
 
@@ -1361,12 +1448,45 @@ fun TextToolPanel(
             }
         }
 
+        val textPanelFxOn = project.textMotionOnFootageEnabled
+        OutlinedButton(
+            onClick = onToggleTextMotionFx,
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (textPanelFxOn) BreakingAmber.copy(alpha = 0.16f) else StudioSurfaceElevated
+            ),
+            border = BorderStroke(1.dp, if (textPanelFxOn) BreakingAmber else BroadcastCyan.copy(alpha = 0.6f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("text_panel_motion_fx_button")
+        ) {
+            Icon(
+                Icons.Default.AutoAwesome,
+                contentDescription = null,
+                tint = if (textPanelFxOn) BreakingAmber else BroadcastCyan,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = if (textPanelFxOn) {
+                    "টেক্সট মোশন গ্রাফিক্স: চালু (${project.textOverlays.size}টি) • বন্ধ করুন"
+                } else {
+                    "অটো টেক্সট মোশন গ্রাফিক্স — চালু করুন"
+                },
+                color = if (textPanelFxOn) BreakingAmber else TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
         Button(
             onClick = { showAddOverlayDialog = true },
             colors = ButtonDefaults.buttonColors(containerColor = NewsCrimson),
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .minimumInteractiveComponentSize()
                 .testTag("add_text_overlay_button")
         ) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))

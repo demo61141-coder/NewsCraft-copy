@@ -140,6 +140,7 @@ fun StickerToolPanel(
     onAutoGenerateScenes: () -> Unit,
     onAutoDocumentaryReel: () -> Unit,
     onAutoMatchStickersOnly: () -> Unit,
+    onToggleTextMotionFx: () -> Unit = {},
     onUpdateSticker: (String, Boolean, (AnimatedStickerItem) -> AnimatedStickerItem) -> Unit,
     onDuplicateSticker: (String) -> Unit,
     onShuffleCardStyles: () -> Unit,
@@ -147,6 +148,9 @@ fun StickerToolPanel(
     onClearAllStickers: () -> Unit,
     onSeekTo: (Long) -> Unit
 ) {
+    val hasRealFootage = project.clips.any {
+        it.type == com.example.model.ClipType.PHOTO || it.type == com.example.model.ClipType.VIDEO
+    }
     var selectedCategory by remember { mutableStateOf(StickerCategory.ALL) }
     var showFavoritesOnly by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -304,15 +308,68 @@ fun StickerToolPanel(
                             Text("Auto Scenes", color = BreakingAmber, maxLines = 1)
                         }
                     }
-                    OutlinedButton(
-                        onClick = onAutoMatchStickersOnly,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, BroadcastCyan.copy(alpha = 0.6f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("auto_match_stickers_button")
-                    ) {
-                        Text("Match Stickers Only (Keep Current Clips)", color = BroadcastCyan, maxLines = 1)
+                    if (hasRealFootage) {
+                        Surface(
+                            color = StudioBlack,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, BreakingAmber.copy(alpha = 0.55f))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "আপনার ফটো/ভিডিও ফুটেজ আপলোড থাকায় অটো স্টিকার বন্ধ আছে। স্থির ফটোতে অটো জুম-ইন/জুম-আউট নিউজ এডিট চলছে — চাইলে শুধু নিচের বাটন থেকে টেক্সট মোশন গ্রাফিক্স চালু করতে পারেন বা নিচ থেকে ম্যানুয়াল স্টিকার যোগ করতে পারেন।",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BreakingAmber
+                                )
+                                val stickerTextFxOn = project.textMotionOnFootageEnabled
+                                OutlinedButton(
+                                    onClick = onToggleTextMotionFx,
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (stickerTextFxOn) BreakingAmber else BroadcastCyan.copy(alpha = 0.65f)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("sticker_text_motion_fx_button")
+                                ) {
+                                    Icon(
+                                        Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = if (stickerTextFxOn) BreakingAmber else BroadcastCyan,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = if (stickerTextFxOn) {
+                                            "টেক্সট মোশন গ্রাফিক্স: চালু (${project.textOverlays.size}টি) • বন্ধ করুন"
+                                        } else {
+                                            "টেক্সট মোশন গ্রাফিক্স (Text Motion FX) — চালু করুন"
+                                        },
+                                        color = if (stickerTextFxOn) BreakingAmber else BroadcastCyan,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onAutoMatchStickersOnly,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, BroadcastCyan.copy(alpha = 0.6f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("auto_match_stickers_button")
+                        ) {
+                            Text("Match Stickers Only (Keep Current Clips)", color = BroadcastCyan, maxLines = 1)
+                        }
                     }
                 }
             }

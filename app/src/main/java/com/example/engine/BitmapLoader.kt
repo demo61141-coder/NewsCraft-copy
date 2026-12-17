@@ -18,6 +18,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 data class VideoProbeMeta(
@@ -36,24 +37,25 @@ class BitmapLoader(private val context: Context) {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memClassMb = am?.memoryClass ?: 64
         val budgetMb = if (memClassMb <= 128) {
-            (memClassMb / 10).coerceIn(6, 10)
+            (memClassMb / 12).coerceIn(5, 8)
         } else {
-            (memClassMb / 8).coerceIn(10, 22)
+            (memClassMb / 10).coerceIn(8, 16)
         }
         budgetMb * 1024 * 1024
     }
 
     private val bitmapCache = object : LruCache<String, Bitmap>(maxCacheBytes) {
-        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+        override fun sizeOf(key: String, value: Bitmap): Int =
+            if (value.isRecycled) 0 else value.byteCount
     }
 
-    private val lastFrameByUri = object : LruCache<String, Bitmap>(12) {}
-    private val blurCache = object : LruCache<String, Bitmap>(10) {}
+    private val lastFrameByUri = object : LruCache<String, Bitmap>(8) {}
+    private val blurCache = object : LruCache<String, Bitmap>(6) {}
     private val gifMovieCache = object : LruCache<String, Movie>(4) {}
-    private val videoUriCache = HashMap<String, Boolean>(32)
+    private val videoUriCache = ConcurrentHashMap<String, Boolean>(32)
 
     private val pendingDecodeKeys = Collections.synchronizedSet(HashSet<String>())
-    private val decodeExecutor = Executors.newFixedThreadPool(2)
+    private val decodeExecutor = Executors.newSingleThreadExecutor()
 
     private val _frameReadyEvents = MutableSharedFlow<Long>(
         replay = 0,
@@ -166,13 +168,16 @@ class BitmapLoader(private val context: Context) {
         return bmp
     }
 
-    fun loadBlurredBackdrop(uriStr: String, sourceBitmap: Bitmap): Bitmap {
+    fun loadBlurredBackdrop(uriStr: String, sourceBitmap: Bitmap): Bitmap? {
+        if (sourceBitmap.isRecycled || sourceBitmap.width <= 0 || sourceBitmap.height <= 0) return null
         blurCache.get(uriStr)?.let { if (!it.isRecycled) return it }
-        val tinyW = 28
-        val tinyH = ((28f * sourceBitmap.height) / sourceBitmap.width.coerceAtLeast(1)).toInt().coerceIn(16, 48)
-        val tiny = Bitmap.createScaledBitmap(sourceBitmap, tinyW, tinyH, true)
-        blurCache.put(uriStr, tiny)
-        return tiny
+        return runCatching {
+            val tinyW = 24
+            val tinyH = ((24f * sourceBitmap.height) / sourceBitmap.width.coerceAtLeast(1)).toInt().coerceIn(14, 42)
+            val tiny = Bitmap.createScaledBitmap(sourceBitmap, tinyW, tinyH, true)
+            blurCache.put(uriStr, tiny)
+            tiny
+        }.getOrNull()
     }
 
     fun loadDefaultLogoBitmap(
@@ -239,10 +244,11 @@ class BitmapLoader(private val context: Context) {
     }
 
     private fun decodeImageUri(uriStr: String, targetMaxDim: Int): Bitmap? {
-        return runCatching {
+        return try {
             val uri = Uri.parse(uriStr)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             openStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
             val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, targetMaxDim)
             val mime = bounds.outMimeType.orEmpty()
             val needsAlpha = mime.contains("png", ignoreCase = true) ||
@@ -253,8 +259,22 @@ class BitmapLoader(private val context: Context) {
                 inSampleSize = sample
                 inPreferredConfig = if (needsAlpha) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
             }
-            openStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-        }.getOrNull()
+            val decoded = try {
+                openStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            } catch (_: OutOfMemoryError) {
+                trimMemory(aggressive = true)
+                val retryOpts = BitmapFactory.Options().apply {
+                    inSampleSize = (sample * 2).coerceAtLeast(2)
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                runCatching {
+                    openStream(uri)?.use { BitmapFactory.decodeStream(it, null, retryOpts) }
+                }.getOrNull()
+            }
+            decoded?.let { scaleDownIfNeeded(it, (targetMaxDim * 1.25f).toInt().coerceAtLeast(targetMaxDim)) }
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     @Synchronized
@@ -302,13 +322,11 @@ class BitmapLoader(private val context: Context) {
     }
 
     private fun calculateInSampleSize(rawW: Int, rawH: Int, targetMaxDim: Int): Int {
+        if (rawW <= 0 || rawH <= 0) return 1
         var inSampleSize = 1
-        if (rawH > targetMaxDim || rawW > targetMaxDim) {
-            val halfH = rawH / 2
-            val halfW = rawW / 2
-            while ((halfH / inSampleSize) >= targetMaxDim && (halfW / inSampleSize) >= targetMaxDim) {
-                inSampleSize *= 2
-            }
+        val maxSide = maxOf(rawW, rawH)
+        while ((maxSide / inSampleSize) > targetMaxDim * 2) {
+            inSampleSize *= 2
         }
         return inSampleSize.coerceAtLeast(1)
     }

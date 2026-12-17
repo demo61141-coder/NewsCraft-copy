@@ -346,6 +346,7 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
             put("showProgressBar", p.showProgressBar)
             put("contentStyle", p.contentStyle.name)
             put("visualMode", p.visualMode.name)
+            put("textMotionOnFootageEnabled", p.textMotionOnFootageEnabled)
             put("globalBackdropBlur", p.globalBackdropBlur.toDouble())
             put("backdropBlurMode", p.backdropBlurMode.name)
             put("updatedAtMs", p.updatedAtMs)
@@ -740,6 +741,7 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
             showProgressBar = root.optBoolean("showProgressBar", false),
             contentStyle = enumOrDefault(root.optString("contentStyle"), AutoContentStyle.AUTO_DETECT),
             visualMode = enumOrDefault(root.optString("visualMode"), AutoVisualMode.STICKER_TEXT),
+            textMotionOnFootageEnabled = root.optBoolean("textMotionOnFootageEnabled", false),
             clips = clips,
             textOverlays = overlays,
             animatedStickers = animatedStickers,

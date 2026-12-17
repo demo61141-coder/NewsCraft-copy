@@ -10,11 +10,14 @@ import com.example.model.AutoContentStyle
 import com.example.model.ClipType
 import com.example.model.MediaClip
 import com.example.model.NewsProject
+import android.app.Application
+import com.example.model.AutoVisualMode
 import com.example.model.NewsTemplateCatalog
 import com.example.model.NewsTransition
 import com.example.model.PhotoMotionPreset
 import com.example.model.SubtitlePresetStyle
 import com.example.model.SubtitleStyleConfig
+import com.example.viewmodel.NewsEditorViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -99,6 +102,61 @@ class ExampleRobolectricTest {
         assertEquals(SubtitlePresetStyle.DEFENSE_TACTICAL_BAR, decoded.subtitles.preset)
         assertEquals(1.80f, decoded.subtitles.fontSizeScale, 0.001f)
         assertEquals(0.24f, decoded.subtitles.yNorm, 0.001f)
+        assertFalse(decoded.textMotionOnFootageEnabled)
+
+        val withTextFx = original.copy(textMotionOnFootageEnabled = true)
+        assertTrue(repo.decodeProject(repo.encodeProject(withTextFx)).textMotionOnFootageEnabled)
+    }
+
+    @Test
+    fun `uploaded photo footage suppresses auto stickers applies auto zoom and toggles text motion fx separately`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = NewsEditorViewModel(app)
+        vm.startNewProjectFromTemplate(NewsTemplateCatalog.getById("breaking_24"), includeSampleMedia = false)
+
+        // Case 1: Empty project (no footage) auto-generates animated scenes & stickers normally
+        val noFootageCount = vm.generateAutoStoryboard(replaceClips = true, useSampleIfEmpty = true)
+        assertTrue("Expected auto stickers when no photo/video footage is uploaded", noFootageCount > 0)
+        assertTrue(vm.currentProject.value.clips.all { it.type == ClipType.ANIMATED_SCENE })
+        assertTrue(vm.currentProject.value.animatedStickers.isNotEmpty())
+
+        // Case 2: Project with real photo footage keeps auto stickers OFF and applies alternating Zoom-In/Zoom-Out
+        vm.startNewProjectFromTemplate(NewsTemplateCatalog.getById("breaking_24"), includeSampleMedia = false)
+        vm.addSamplePhotosToCurrentProject()
+        vm.updateScriptText("আজকের গুরুত্বপূর্ণ সংবাদ বিশ্লেষণ ও মূল তথ্যগুলো তুলে ধরা হলো।")
+
+        val stickersOnFootage = vm.selectVisualModeAndGenerate(AutoVisualMode.VECTOR_STICKER_TEXT)
+        val afterModeProj = vm.currentProject.value
+        assertEquals(0, stickersOnFootage)
+        assertTrue("Auto stickers must stay empty when photo/video footage is uploaded", afterModeProj.animatedStickers.isEmpty())
+        assertTrue("Clips must remain real photos", afterModeProj.clips.all { it.type == ClipType.PHOTO })
+        assertFalse("Text motion FX should stay OFF by default on footage", afterModeProj.textMotionOnFootageEnabled)
+        assertTrue("Text overlays should stay empty until user taps Text Motion FX button", afterModeProj.textOverlays.isEmpty())
+
+        val photoMotions = afterModeProj.clips.map { it.motionPreset }.toSet()
+        assertTrue(
+            "Expected alternating ZOOM_IN & ZOOM_OUT on still photos, got $photoMotions",
+            PhotoMotionPreset.ZOOM_IN in photoMotions && PhotoMotionPreset.ZOOM_OUT in photoMotions
+        )
+
+        // Case 3: Even calling generateAutoStoryboard(replaceClips = false) must NOT add auto stickers over photo footage
+        val stickersAfterMatch = vm.generateAutoStoryboard(replaceClips = false, useSampleIfEmpty = false)
+        assertEquals(0, stickersAfterMatch)
+        assertTrue(vm.currentProject.value.animatedStickers.isEmpty())
+
+        // Case 4: Separate Text Motion Graphics toggle turns kinetic text ON without adding stickers, then cleanly turns OFF
+        val (enabledOn, fxCount) = vm.toggleOrGenerateTextMotionGraphics()
+        assertTrue(enabledOn)
+        assertTrue("Expected kinetic text overlays generated when toggled ON", fxCount > 0)
+        assertTrue(vm.currentProject.value.textMotionOnFootageEnabled)
+        assertTrue(vm.currentProject.value.textOverlays.isNotEmpty())
+        assertTrue("Toggling Text Motion FX must NOT add stickers over footage", vm.currentProject.value.animatedStickers.isEmpty())
+
+        val (enabledOff, clearedCount) = vm.toggleOrGenerateTextMotionGraphics()
+        assertFalse(enabledOff)
+        assertEquals(0, clearedCount)
+        assertFalse(vm.currentProject.value.textMotionOnFootageEnabled)
+        assertTrue(vm.currentProject.value.textOverlays.isEmpty())
     }
 }
 

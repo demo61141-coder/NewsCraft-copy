@@ -2547,6 +2547,25 @@ class ExampleUnitTest {
             mixBoard.stickers.any { it.motionCardStyle != MotionCardStyle.SVG_STAGE }
         )
     }
+
+    @Test
+    fun `syncClipsToExactDuration alternates news zoom-in and zoom-out across repeated still photos`() {
+        val basePhoto = MediaClip(
+            uri = "drawable://img_sample_news_city",
+            type = ClipType.PHOTO,
+            title = "Static News Photo",
+            durationMs = 3_000L,
+            sourceDurationMs = 3_000L,
+            trimStartMs = 0L,
+            trimEndMs = 3_000L,
+            motionPreset = PhotoMotionPreset.ZOOM_IN
+        )
+        val synced = OfflineStoryboardEngine.syncClipsToExactDuration(listOf(basePhoto), 12_000L)
+        assertTrue("Expected multiple synced beats for 12s duration", synced.size >= 3)
+        assertEquals(12_000L, synced.sumOf { it.durationMs })
+        val motions = synced.map { it.motionPreset }.toSet()
+        assertTrue("Expected ZOOM_IN and ZOOM_OUT alternating motions, got $motions", PhotoMotionPreset.ZOOM_IN in motions && PhotoMotionPreset.ZOOM_OUT in motions)
+    }
 }
 
 

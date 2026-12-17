@@ -240,7 +240,8 @@ fun EditorScreen(
     onOpenSettings: () -> Unit = {},
     onUpdateGlobalNewsOverlaySettings: (
         Boolean, Boolean, Boolean, Boolean, com.example.model.LowerThirdStyle, Boolean
-    ) -> Unit = { _, _, _, _, _, _ -> }
+    ) -> Unit = { _, _, _, _, _, _ -> },
+    onToggleTextMotionFx: () -> Unit = {}
 ) {
     var showExportDialog by remember { mutableStateOf(false) }
 
@@ -548,6 +549,7 @@ fun EditorScreen(
                     onAddSampleMedia = onAddSampleMedia,
                     onAutoDocumentaryReel = onAutoDocumentaryReel,
                     onAutoAnimateAll = onAutoAnimateAll,
+                    onToggleTextMotionFx = onToggleTextMotionFx,
                     onMoveClip = onMoveClip,
                     onUpdateClip = onUpdateClip,
                     onOpenTrimCrop = onOpenTrimCropForClip,
@@ -578,6 +580,7 @@ fun EditorScreen(
                     onSendScriptToTicker = onSendScriptToTicker,
                     onAutoGenerateScenes = onAutoGenerateScenes,
                     onAutoDocumentaryReel = onAutoDocumentaryReel,
+                    onToggleTextMotionFx = onToggleTextMotionFx,
                     onUploadBgm = onUploadBgm,
                     onSelectBgmPreset = onSelectBgmPreset,
                     onUpdateAudioOptions = onUpdateAudioOptions,
@@ -623,6 +626,7 @@ fun EditorScreen(
                     onAutoGenerateScenes = onAutoGenerateScenes,
                     onAutoDocumentaryReel = onAutoDocumentaryReel,
                     onAutoMatchStickersOnly = onAutoMatchStickersOnly,
+                    onToggleTextMotionFx = onToggleTextMotionFx,
                     onUpdateSticker = onUpdateSticker,
                     onDuplicateSticker = onDuplicateSticker,
                     onShuffleCardStyles = onShuffleCardStyles,
@@ -640,7 +644,8 @@ fun EditorScreen(
                     onOpenSettings = onOpenSettings,
                     onAddOverlay = onAddOverlay,
                     onRemoveOverlay = onRemoveOverlay,
-                    onToggleProgressBar = onToggleProgressBar
+                    onToggleProgressBar = onToggleProgressBar,
+                    onToggleTextMotionFx = onToggleTextMotionFx
                 )
                 EditorToolTab.TEMPLATES -> TemplatesToolPanel(
                     project = project,
@@ -762,7 +767,7 @@ private fun PlaybackStageAndScrubber(
     onAddPenMotionSticker: () -> Unit = {},
     stageModifier: Modifier = Modifier
 ) {
-    val targetBitmapDim = if (lowRamMode) 480 else 640
+    val targetBitmapDim = if (lowRamMode) 384 else 512
     var dragEditMode by remember { mutableStateOf(false) }
     var penEditMode by remember { mutableStateOf(false) }
     var stageSize by remember { mutableStateOf(IntSize(1, 1)) }
@@ -1133,15 +1138,17 @@ private fun StageRenderCanvas(
         val w = size.width.toInt().coerceAtLeast(2)
         val h = size.height.toInt().coerceAtLeast(2)
         drawIntoCanvas { canvas ->
-            frameRenderer.renderFrame(
-                canvas = canvas.nativeCanvas,
-                width = w,
-                height = h,
-                project = project,
-                positionMs = playheadMs,
-                targetBitmapDim = targetBitmapDim,
-                allowSyncBitmapDecode = false
-            )
+            runCatching {
+                frameRenderer.renderFrame(
+                    canvas = canvas.nativeCanvas,
+                    width = w,
+                    height = h,
+                    project = project,
+                    positionMs = playheadMs,
+                    targetBitmapDim = targetBitmapDim,
+                    allowSyncBitmapDecode = false
+                )
+            }
         }
 
         if (dragEditMode) {
@@ -1212,7 +1219,7 @@ private fun TimelineClipCard(
     val thumb by produceState<Bitmap?>(initialValue = null, key1 = clip.uri) {
         if (clip.type != ClipType.ANIMATED_SCENE) {
             value = withContext(Dispatchers.IO) {
-                bitmapLoader.loadBitmap(clip.uri, targetMaxDim = 180)
+                runCatching { bitmapLoader.loadBitmap(clip.uri, targetMaxDim = 128) }.getOrNull()
             }
         }
     }
@@ -1243,7 +1250,8 @@ private fun TimelineClipCard(
                 }
             }
         } else {
-            thumb?.let { bmp ->
+            val validThumb = thumb?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
+            validThumb?.let { bmp ->
                 Image(
                     bitmap = bmp.asImageBitmap(),
                     contentDescription = clip.title,

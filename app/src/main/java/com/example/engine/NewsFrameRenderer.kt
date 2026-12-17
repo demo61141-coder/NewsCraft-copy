@@ -140,6 +140,15 @@ class NewsFrameRenderer(
         private val WHITESPACE_REGEX = Regex("""\s+""")
     }
 
+    fun release() {
+        backdropBlurHelper.release()
+        stickerBlurHelper.release()
+        filterCache.clear()
+        cachedHeadlineLayout = null
+        cachedVignetteShader = null
+        cachedEmptyShader = null
+    }
+
     private fun resolveTypeface(text: String, preferred: Typeface): Typeface {
         val hasBengali = text.any { it in '\u0980'..'\u09FF' }
         return if (hasBengali) bengaliTypeface else preferred
@@ -692,7 +701,8 @@ class NewsFrameRenderer(
             targetMaxDim = targetDim,
             videoTimeMs = sampleTime,
             allowSyncDecode = allowSyncBitmapDecode
-        ) ?: return
+        )
+        if (bmp == null || bmp.isRecycled || bmp.width <= 0 || bmp.height <= 0) return
 
         val cL = clip.cropLeft.coerceIn(0f, 0.85f)
         val cT = clip.cropTop.coerceIn(0f, 0.85f)
@@ -716,15 +726,17 @@ class NewsFrameRenderer(
 
         val baseScale = if (useBlurBackdrop) {
             val blurBmp = bitmapLoader.loadBlurredBackdrop(clip.uri, bmp)
-            srcRect.set(
-                (blurBmp.width * cL).toInt().coerceIn(0, blurBmp.width - 1),
-                (blurBmp.height * cT).toInt().coerceIn(0, blurBmp.height - 1),
-                (blurBmp.width * cR).toInt().coerceIn(1, blurBmp.width),
-                (blurBmp.height * cB).toInt().coerceIn(1, blurBmp.height)
-            )
             rectF.set(0f, 0f, width.toFloat(), height.toFloat())
-            backdropPaint.alpha = alpha
-            canvas.drawBitmap(blurBmp, srcRect, rectF, backdropPaint)
+            if (blurBmp != null && !blurBmp.isRecycled && blurBmp.width > 0 && blurBmp.height > 0) {
+                srcRect.set(
+                    (blurBmp.width * cL).toInt().coerceIn(0, blurBmp.width - 1),
+                    (blurBmp.height * cT).toInt().coerceIn(0, blurBmp.height - 1),
+                    (blurBmp.width * cR).toInt().coerceIn(1, blurBmp.width),
+                    (blurBmp.height * cB).toInt().coerceIn(1, blurBmp.height)
+                )
+                backdropPaint.alpha = alpha
+                canvas.drawBitmap(blurBmp, srcRect, rectF, backdropPaint)
+            }
             solidPaint.color = Color.argb((alpha * 0.45f).toInt(), 6, 9, 14)
             canvas.drawRect(rectF, solidPaint)
             minOf(scaleX, scaleY)
@@ -740,7 +752,7 @@ class NewsFrameRenderer(
 
         if (clip.type == ClipType.PHOTO) {
             val e = easeInOut(progress)
-            val amp = if (useBlurBackdrop) 0.55f else 1.0f
+            val amp = if (useBlurBackdrop) 0.72f else 1.0f
             when (clip.motionPreset) {
                 PhotoMotionPreset.ZOOM_IN -> motionScale = 1.0f + 0.14f * amp * e
                 PhotoMotionPreset.ZOOM_OUT -> motionScale = (1.0f + 0.14f * amp) - 0.14f * amp * e

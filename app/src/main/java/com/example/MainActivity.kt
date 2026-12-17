@@ -614,6 +614,16 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                         lowerThirdStyle = style,
                         applyStyleToAll = applyAll
                     )
+                },
+                onToggleTextMotionFx = {
+                    vm.toggleOrGenerateTextMotionGraphicsAsync { enabled, count ->
+                        val msg = if (enabled) {
+                            "টেক্সট মোশন গ্রাফিক্স চালু (${count}টি কাইনেটিক টেক্সট)!"
+                        } else {
+                            "টেক্সট মোশন গ্রাফিক্স বন্ধ করা হয়েছে"
+                        }
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
                 }
             )
         }

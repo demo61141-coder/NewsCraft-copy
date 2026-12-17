@@ -3401,15 +3401,37 @@ object OfflineStoryboardEngine {
             while (remaining > 0L) {
                 val chunk = if (remaining <= 3200L) remaining else 2200L
                 val template = clips[idx % clips.size]
+                val newsMotions = arrayOf(
+                    PhotoMotionPreset.ZOOM_IN,
+                    PhotoMotionPreset.ZOOM_OUT,
+                    PhotoMotionPreset.PAN_RIGHT,
+                    PhotoMotionPreset.ZOOM_IN,
+                    PhotoMotionPreset.ZOOM_OUT,
+                    PhotoMotionPreset.PAN_LEFT,
+                    PhotoMotionPreset.DIAG_SWEEP
+                )
+                val newsTransitions = arrayOf(
+                    NewsTransition.CROSSFADE,
+                    NewsTransition.SLIDE_LEFT,
+                    NewsTransition.ZOOM_CUT,
+                    NewsTransition.FLASH_WHITE
+                )
                 if (template.type == ClipType.PHOTO || template.type == ClipType.VIDEO) {
                     val srcDur = template.sourceDurationMs.coerceAtLeast(chunk)
                     val sliceDur = if (template.type == ClipType.VIDEO) chunk.coerceAtMost(srcDur) else chunk
+                    val step = out.size
                     out.add(
                         template.copy(
                             id = UUID.randomUUID().toString(),
                             durationMs = sliceDur,
                             trimStartMs = 0L,
                             trimEndMs = sliceDur,
+                            motionPreset = if (template.type == ClipType.PHOTO) {
+                                newsMotions[step % newsMotions.size]
+                            } else {
+                                PhotoMotionPreset.STATIC
+                            },
+                            transitionOut = newsTransitions[step % newsTransitions.size],
                             speed = 1.0f
                         )
                     )

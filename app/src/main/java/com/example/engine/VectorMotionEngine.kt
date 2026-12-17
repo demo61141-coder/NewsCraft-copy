@@ -552,45 +552,61 @@ object VectorMotionEngine {
                 return
             }
 
-            val full = ensureFullBitmap(width, height)
-            full.eraseColor(Color.TRANSPARENT)
-            fullCanvas.setBitmap(full)
-            drawBlock(fullCanvas)
+            try {
+                val full = ensureFullBitmap(width, height)
+                full.eraseColor(Color.TRANSPARENT)
+                fullCanvas.setBitmap(full)
+                drawBlock(fullCanvas)
 
-            // Downscale ratio scales smoothly with blurPx for fast Gaussian-like dual-pass blur
-            val downScale = (1.6f + blurPx * 0.42f).coerceIn(2f, 16f)
-            val sw = (width / downScale).toInt().coerceIn(24, width)
-            val sh = (height / downScale).toInt().coerceIn(24, height)
+                // Downscale ratio scales smoothly with blurPx for fast Gaussian-like dual-pass blur
+                val downScale = (1.6f + blurPx * 0.42f).coerceIn(2f, 16f)
+                val sw = (width / downScale).toInt().coerceIn(24, width)
+                val sh = (height / downScale).toInt().coerceIn(24, height)
 
-            val bA = ensureSmallBitmapA(sw, sh)
-            val bB = ensureSmallBitmapB(sw, sh)
-            smallRect.set(0, 0, sw, sh)
-            fullSrcRect.set(0, 0, width, height)
+                val bA = ensureSmallBitmapA(sw, sh)
+                val bB = ensureSmallBitmapB(sw, sh)
+                smallRect.set(0, 0, sw, sh)
+                fullSrcRect.set(0, 0, width, height)
 
-            // Downscale crisp full frame -> smallA
-            bA.eraseColor(Color.TRANSPARENT)
-            smallACanvas.setBitmap(bA)
-            passPaint.alpha = 255
-            smallACanvas.drawBitmap(full, fullSrcRect, smallRect, passPaint)
+                // Downscale crisp full frame -> smallA
+                bA.eraseColor(Color.TRANSPARENT)
+                smallACanvas.setBitmap(bA)
+                passPaint.alpha = 255
+                smallACanvas.drawBitmap(full, fullSrcRect, smallRect, passPaint)
 
-            // Dual directional box-bilinear smoothing pass between smallA & smallB
-            val spread = (blurPx / downScale * 0.55f).coerceIn(0.6f, 2.4f)
-            bB.eraseColor(Color.TRANSPARENT)
-            smallBCanvas.setBitmap(bB)
-            passPaint.alpha = 140
-            smallBCanvas.drawBitmap(bA, -spread, 0f, passPaint)
-            smallBCanvas.drawBitmap(bA, spread, 0f, passPaint)
-            smallBCanvas.drawBitmap(bA, 0f, -spread, passPaint)
-            smallBCanvas.drawBitmap(bA, 0f, spread, passPaint)
+                // Dual directional box-bilinear smoothing pass between smallA & smallB
+                val spread = (blurPx / downScale * 0.55f).coerceIn(0.6f, 2.4f)
+                bB.eraseColor(Color.TRANSPARENT)
+                smallBCanvas.setBitmap(bB)
+                passPaint.alpha = 140
+                smallBCanvas.drawBitmap(bA, -spread, 0f, passPaint)
+                smallBCanvas.drawBitmap(bA, spread, 0f, passPaint)
+                smallBCanvas.drawBitmap(bA, 0f, -spread, passPaint)
+                smallBCanvas.drawBitmap(bA, 0f, spread, passPaint)
 
-            bA.eraseColor(Color.TRANSPARENT)
-            smallACanvas.setBitmap(bA)
-            passPaint.alpha = 175
-            smallACanvas.drawBitmap(bB, -spread * 0.6f, -spread * 0.6f, passPaint)
-            smallACanvas.drawBitmap(bB, spread * 0.6f, spread * 0.6f, passPaint)
+                bA.eraseColor(Color.TRANSPARENT)
+                smallACanvas.setBitmap(bA)
+                passPaint.alpha = 175
+                smallACanvas.drawBitmap(bB, -spread * 0.6f, -spread * 0.6f, passPaint)
+                smallACanvas.drawBitmap(bB, spread * 0.6f, spread * 0.6f, passPaint)
 
-            fullDstRect.set(0, 0, width, height)
-            targetCanvas.drawBitmap(bA, smallRect, fullDstRect, blendPaint ?: blitPaint)
+                fullDstRect.set(0, 0, width, height)
+                targetCanvas.drawBitmap(bA, smallRect, fullDstRect, blendPaint ?: blitPaint)
+            } catch (_: OutOfMemoryError) {
+                release()
+                drawBlock(targetCanvas)
+            } catch (_: Throwable) {
+                drawBlock(targetCanvas)
+            }
+        }
+
+        fun release() {
+            runCatching { fullBitmap?.recycle() }
+            runCatching { smallA?.recycle() }
+            runCatching { smallB?.recycle() }
+            fullBitmap = null
+            smallA = null
+            smallB = null
         }
 
         private fun ensureFullBitmap(w: Int, h: Int): Bitmap {

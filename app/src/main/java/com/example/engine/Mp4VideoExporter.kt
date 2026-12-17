@@ -83,6 +83,9 @@ class Mp4VideoExporter(
         val (outW, outH) = resolveDimensions(project.aspectRatio, safeResolution)
         val totalDurationMs = project.totalDurationMs.coerceAtLeast(1000L)
         val hasAudio = AudioMixEncoder.hasAnyAudio(project)
+        val exportRenderer = NewsFrameRenderer(context, bitmapLoader).apply {
+            globalOverlaySettings = renderer.globalOverlaySettings
+        }
 
         try {
             // Run Audio mixing in parallel with Hardware GPU Video encoding to cut export time dramatically!
@@ -105,6 +108,7 @@ class Mp4VideoExporter(
 
                 onProgress(ExportProgress(0.02f, "Starting turbo GPU encoder (${outW}x${outH})..."))
                 val gpuSuccess = tryEncodeWithOomGuard(
+                    exportRenderer = exportRenderer,
                     project = project,
                     initialW = outW,
                     initialH = outH,
@@ -124,6 +128,7 @@ class Mp4VideoExporter(
                     bitmapLoader.clearCache()
                     onProgress(ExportProgress(0.04f, "Rendering frames (${outW}x${outH})..."))
                     val fallbackOk = tryEncodeWithOomGuard(
+                        exportRenderer = exportRenderer,
                         project = project,
                         initialW = outW,
                         initialH = outH,
@@ -167,6 +172,7 @@ class Mp4VideoExporter(
                 elapsedMs = System.currentTimeMillis() - startTime
             )
         } finally {
+            runCatching { exportRenderer.release() }
             runCatching { tempVideoFile.delete() }
             runCatching { tempAudioFile.delete() }
             bitmapLoader.clearCache()
@@ -188,6 +194,7 @@ class Mp4VideoExporter(
      * Runs video encoding with automatic OOM downscale recovery so low-RAM phones never crash.
      */
     private suspend fun tryEncodeWithOomGuard(
+        exportRenderer: NewsFrameRenderer,
         project: NewsProject,
         initialW: Int,
         initialH: Int,
@@ -200,23 +207,24 @@ class Mp4VideoExporter(
     ): Boolean {
         return try {
             if (useGpu) {
-                encodeVideoTrackGpuEgl(project, initialW, initialH, fps, bitrate, totalDurationMs, outputFile, onVideoProgress)
+                encodeVideoTrackGpuEgl(exportRenderer, project, initialW, initialH, fps, bitrate, totalDurationMs, outputFile, onVideoProgress)
             } else {
-                encodeVideoTrackBulkYuvFallback(project, initialW, initialH, fps, bitrate, totalDurationMs, outputFile, onVideoProgress)
+                encodeVideoTrackBulkYuvFallback(exportRenderer, project, initialW, initialH, fps, bitrate, totalDurationMs, outputFile, onVideoProgress)
             }
             true
         } catch (_: OutOfMemoryError) {
             runCatching { outputFile.delete() }
             bitmapLoader.clearCache()
+            exportRenderer.release()
             val downW = (((initialW * 2 / 3) + 7) / 16) * 16
             val downH = (((initialH * 2 / 3) + 7) / 16) * 16
             val safeW = downW.coerceAtLeast(320)
             val safeH = downH.coerceAtLeast(320)
             runCatching {
                 if (useGpu) {
-                    encodeVideoTrackGpuEgl(project, safeW, safeH, fps.coerceAtMost(24), (bitrate * 2) / 3, totalDurationMs, outputFile, onVideoProgress)
+                    encodeVideoTrackGpuEgl(exportRenderer, project, safeW, safeH, fps.coerceAtMost(24), (bitrate * 2) / 3, totalDurationMs, outputFile, onVideoProgress)
                 } else {
-                    encodeVideoTrackBulkYuvFallback(project, safeW, safeH, fps.coerceAtMost(24), (bitrate * 2) / 3, totalDurationMs, outputFile, onVideoProgress)
+                    encodeVideoTrackBulkYuvFallback(exportRenderer, project, safeW, safeH, fps.coerceAtMost(24), (bitrate * 2) / 3, totalDurationMs, outputFile, onVideoProgress)
                 }
             }.isSuccess
         } catch (_: Throwable) {
@@ -244,6 +252,7 @@ class Mp4VideoExporter(
      * and swaps directly into hardware H.264 encoder!
      */
     private suspend fun encodeVideoTrackGpuEgl(
+        exportRenderer: NewsFrameRenderer,
         project: NewsProject,
         width: Int,
         height: Int,
@@ -306,7 +315,7 @@ class Mp4VideoExporter(
                 val ptsUs = (frameIdx.toLong() * 1_000_000L) / fps
                 val positionMs = ptsUs / 1000L
 
-                renderer.renderFrame(
+                exportRenderer.renderFrame(
                     canvas = frameCanvas,
                     width = width,
                     height = height,
@@ -341,6 +350,7 @@ class Mp4VideoExporter(
      * Fast bulk-array YUV420 fallback if EGL14 is unavailable on an exotic device/emulator.
      */
     private suspend fun encodeVideoTrackBulkYuvFallback(
+        exportRenderer: NewsFrameRenderer,
         project: NewsProject,
         width: Int,
         height: Int,
@@ -390,7 +400,7 @@ class Mp4VideoExporter(
                             inputDone = true
                         } else {
                             val ptsUs = (frameIdx.toLong() * 1_000_000L) / fps
-                            renderer.renderFrame(
+                            exportRenderer.renderFrame(
                                 canvas = frameCanvas,
                                 width = width,
                                 height = height,

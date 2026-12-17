@@ -107,7 +107,7 @@ internal fun bgEntry(
  */
 object StickerCatalogRegistry {
     val allEntries: List<StickerCatalogEntry> by lazy {
-        ArrayList<StickerCatalogEntry>(150_000).apply {
+        ArrayList<StickerCatalogEntry>(40_000).apply {
             addAll(StickerCatalogPart1.entries)
             addAll(StickerCatalogPart2.entries)
             addAll(StickerCatalogPart3.entries)
