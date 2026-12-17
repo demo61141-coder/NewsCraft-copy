@@ -786,6 +786,62 @@ object NewsTemplateCatalog {
             sampleHeadline = "সহজ ও বৈজ্ঞানিক ব্যাখ্যায় জেনে নিন পুরো বিষয়টি",
             sampleTicker = "শিক্ষামূলক এক্সপ্লেইনার • তথ্যবহুল গবেষণা ও ধাপে ধাপে বিশ্লেষণ • ",
             defaultBgmPresetId = "studio_ambient"
+        ),
+        NewsTemplate(
+            id = "pro_motion_broadcast",
+            name = "Pro Motion Broadcast 2D",
+            category = "Motion Graphics",
+            description = "Broadcast kinetic cards, HUD corner reticles, 60fps vector scenes & crisp transitions.",
+            aspectRatio = AspectRatioOption.RATIO_9_16,
+            primaryColorHex = 0xFF06B6D4L,
+            accentColorHex = 0xFFF59E0BL,
+            lowerThirdStyle = LowerThirdStyle.MINIMAL_GLASS,
+            defaultBadgeLabel = "MOTION FX",
+            defaultMotionCycle = listOf(
+                PhotoMotionPreset.DIAG_SWEEP,
+                PhotoMotionPreset.ZOOM_IN,
+                PhotoMotionPreset.PAN_RIGHT,
+                PhotoMotionPreset.ZOOM_OUT
+            ),
+            defaultTransitionCycle = listOf(
+                NewsTransition.NEWS_SWEEP_WIPE,
+                NewsTransition.WIPE_BAR,
+                NewsTransition.IRIS_CIRCLE,
+                NewsTransition.CROSSFADE
+            ),
+            defaultClipDurationMs = 3000L,
+            defaultFilter = NewsFilter.BROADCAST_CRISP,
+            sampleHeadline = "প্রো মোশন গ্রাফিক্স: আধুনিক ব্রডকাস্ট স্টাইলে অটো এডিটিং",
+            sampleTicker = "PRO MOTION GRAPHICS PACK • 60FPS VECTOR ENGINE • ",
+            defaultBgmPresetId = "corporate_pulse"
+        ),
+        NewsTemplate(
+            id = "hud_data_motion",
+            name = "HUD Tactical Data Reel",
+            category = "Motion Graphics",
+            description = "Telemetry radar reticles, animated number counters & sleek tactical stage frames.",
+            aspectRatio = AspectRatioOption.RATIO_16_9,
+            primaryColorHex = 0xFF10B981L,
+            accentColorHex = 0xFF38BDF8L,
+            lowerThirdStyle = LowerThirdStyle.DUAL_DECK,
+            defaultBadgeLabel = "HUD LIVE",
+            defaultMotionCycle = listOf(
+                PhotoMotionPreset.ZOOM_IN,
+                PhotoMotionPreset.PAN_LEFT,
+                PhotoMotionPreset.POP_PUNCH,
+                PhotoMotionPreset.ZOOM_OUT
+            ),
+            defaultTransitionCycle = listOf(
+                NewsTransition.WIPE_BAR,
+                NewsTransition.NEWS_SWEEP_WIPE,
+                NewsTransition.ZOOM_CUT,
+                NewsTransition.SLIDE_LEFT
+            ),
+            defaultClipDurationMs = 3200L,
+            defaultFilter = NewsFilter.COOL_TECH,
+            sampleHeadline = "বিশেষ ডেটা ও রাডার বিশ্লেষণ: লাইভ গ্রাফিক্স প্রতিবেদন",
+            sampleTicker = "TACTICAL HUD • REAL-TIME VECTOR COUNTERS & MAPS • ",
+            defaultBgmPresetId = "war_tactical_tension"
         )
     )
 

@@ -230,7 +230,7 @@ fun ClipsToolPanel(
                 border = BorderStroke(1.dp, EmeraldReady.copy(alpha = 0.45f))
             ) {
                 Text(
-                    text = "ফুটেজ মোড সক্রিয়: অটো স্টিকার বন্ধ রাখা হয়েছে • স্থির ফটোতে অটো জুম-ইন / জুম-আউট নিউজ এডিট চলছে",
+                    text = "ফুটেজ মোড সক্রিয়: অটো মোশন ওভারলে বন্ধ রাখা হয়েছে • স্থির ফটোতে অটো জুম-ইন / জুম-আউট নিউজ এডিট চলছে",
                     style = MaterialTheme.typography.labelSmall,
                     color = EmeraldReady,
                     modifier = Modifier

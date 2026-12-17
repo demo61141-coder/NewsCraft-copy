@@ -143,11 +143,11 @@ enum class AutoContentStyle(val label: String, val bnLabel: String) {
 }
 
 enum class AutoVisualMode(val label: String, val bnLabel: String, val badge: String) {
-    STICKER_TEXT("Sticker + Text", "১. স্টিকার ও টেক্সট", "STICKER"),
+    STICKER_TEXT("Motion Card + Text", "১. মোশন কার্ড ও টেক্সট", "MOTION"),
     PURE_VECTOR("Pure Vector", "২. শুধু ভেক্টর", "VECTOR"),
     ANIMATION_2D("2D Animation", "৩. ২ডি অ্যানিমেশন", "2D ANIM"),
     SVG_SCENE("SVG Vector", "৪. SVG দৃশ্য", "SVG"),
-    VECTOR_STICKER_TEXT("Vector + Sticker + Text", "৫. ভেক্টর+স্টিকার+টেক্সট", "V+S+T"),
+    VECTOR_STICKER_TEXT("Vector + Motion + Text", "৫. ভেক্টর+মোশন+টেক্সট", "V+M+T"),
     SMART_ALL_MIX("Smart All-in-One", "৬. অল মিক্স (সফট ২ডি)", "ALL MIX")
 }
 
@@ -259,11 +259,11 @@ enum class StickerCategory(val label: String) {
     SVG_VECTOR("SVG ২ডি"),
     FORCES_DEFENSE("Army & Navy"),
     DOODLE_VFX("Arrows & VFX"),
-    CARTOON_SPOOKY("Comic & Spooky"),
+    CARTOON_SPOOKY("Satire & VFX"),
     TIME_EVENT("Time & Events"),
     ANIMALS("Animals"),
     SPORTS_EDU("Sports & Edu"),
-    ALERT_SOCIAL("Alert & UI"),
+    ALERT_SOCIAL("Broadcast & UI"),
     SOFT_EXPLAINER_2D("সফট এক্সপ্লেইনার ২ডি"),
     CIVIC_LAW_SECURITY("আইন, নিরাপত্তা ও সমাজ"),
     WORLD_GEO_DIPLOMACY("বিশ্ব ভূরাজনীতি ও ম্যাপ"),
@@ -286,7 +286,7 @@ enum class StickerMotion(val label: String) {
 }
 
 enum class MotionCardStyle(val label: String) {
-    NONE("Classic Sticker"),
+    NONE("Open Motion FX"),
     GLASS_PHOTO_CARD("Photo Card"),
     EDITORIAL_FRAME("Editorial Frame"),
     TACTICAL_HUD_CARD("Tactical HUD"),

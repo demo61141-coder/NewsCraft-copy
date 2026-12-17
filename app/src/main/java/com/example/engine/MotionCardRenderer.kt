@@ -657,14 +657,28 @@ object MotionCardRenderer {
             canvas.save()
             canvas.scale(animScale, animScale, cx, cy)
             val glow = 0.80f + 0.20f * abs(sin(t * 2.6f))
-            fillPaint.color = applyColorAlpha(stageRim, (animAlpha * 0.14f * glow).toInt())
-            canvas.drawCircle(cx, cy, visualSize * 0.60f, fillPaint)
-            fillPaint.color = Color.argb((animAlpha * 0.08f).toInt(), 255, 255, 255)
-            canvas.drawCircle(cx, cy, visualSize * 0.42f, fillPaint)
+            fillPaint.color = applyColorAlpha(stageRim, (animAlpha * 0.16f * glow).toInt())
+            canvas.drawCircle(cx, cy, visualSize * 0.64f, fillPaint)
+            fillPaint.color = Color.argb((animAlpha * 0.09f).toInt(), 255, 255, 255)
+            canvas.drawCircle(cx, cy, visualSize * 0.44f, fillPaint)
+
+            // Crisp broadcast HUD viewfinder corner reticles around focal stage
+            val halfStage = visualSize * 0.56f
+            val bracketLen = visualSize * 0.13f
+            strokePaint.color = applyColorAlpha(stageRim, (animAlpha * (0.34f + 0.16f * glow)).toInt())
+            strokePaint.strokeWidth = (minDim * 0.0042f).coerceIn(1.5f, 3.6f)
+            canvas.drawLine(cx - halfStage, cy - halfStage + bracketLen, cx - halfStage, cy - halfStage, strokePaint)
+            canvas.drawLine(cx - halfStage, cy - halfStage, cx - halfStage + bracketLen, cy - halfStage, strokePaint)
+            canvas.drawLine(cx + halfStage - bracketLen, cy - halfStage, cx + halfStage, cy - halfStage, strokePaint)
+            canvas.drawLine(cx + halfStage, cy - halfStage, cx + halfStage, cy - halfStage + bracketLen, strokePaint)
+            canvas.drawLine(cx - halfStage, cy + halfStage - bracketLen, cx - halfStage, cy + halfStage, strokePaint)
+            canvas.drawLine(cx - halfStage, cy + halfStage, cx - halfStage + bracketLen, cy + halfStage, strokePaint)
+            canvas.drawLine(cx + halfStage - bracketLen, cy + halfStage, cx + halfStage, cy + halfStage, strokePaint)
+            canvas.drawLine(cx + halfStage, cy + halfStage - bracketLen, cx + halfStage, cy + halfStage, strokePaint)
 
             drawInnerVisual(cx, cy, visualSize, localMs, animAlpha)
 
-            // Sleek minimal accent rule + caption pill below the open-stage vector
+            // Sleek minimal accent rule + animated progress line + caption pill below open-stage vector
             val rawFooterText = if (item.showLabelOnVideo) item.calloutBadge.ifBlank { item.label }.trim() else ""
             val footerText = if (SvgVectorSceneRenderer.containsAnyDigit(rawFooterText)) {
                 SvgVectorSceneRenderer.animateMetricCounterText(rawFooterText, localMs)
@@ -684,10 +698,15 @@ object MotionCardRenderer {
                 val pillH = textPaint.textSize + padV * 2f
                 val pillCy = (cy + visualSize * 0.58f).coerceAtMost(h * 0.70f)
                 rectF.set(cx - pillW / 2f, pillCy - pillH / 2f, cx + pillW / 2f, pillCy + pillH / 2f)
-                fillPaint.color = Color.argb((animAlpha * 0.88f).toInt(), 12, 18, 28)
+                fillPaint.color = Color.argb((animAlpha * 0.90f).toInt(), 12, 18, 28)
                 canvas.drawRoundRect(rectF, pillH * 0.32f, pillH * 0.32f, fillPaint)
+                strokePaint.color = applyColorAlpha(stageRim, (animAlpha * 0.36f).toInt())
+                strokePaint.strokeWidth = (minDim * 0.0025f).coerceIn(1f, 2f)
+                canvas.drawRoundRect(rectF, pillH * 0.32f, pillH * 0.32f, strokePaint)
                 fillPaint.color = applyColorAlpha(if (item.isNegated) Color.rgb(239, 68, 68) else stageRim, animAlpha)
                 canvas.drawRect(rectF.left, rectF.top, rectF.left + (minDim * 0.010f).coerceAtLeast(3.5f), rectF.bottom, fillPaint)
+                val beatProg = (localMs / totalDur).coerceIn(0f, 1f)
+                canvas.drawRect(rectF.left, rectF.bottom - (minDim * 0.004f).coerceAtLeast(1.8f), rectF.left + pillW * beatProg, rectF.bottom, fillPaint)
                 textPaint.color = Color.argb(animAlpha, 241, 245, 249)
                 canvas.drawText(footerText, cx + minDim * 0.003f, pillCy + textPaint.textSize * 0.34f, textPaint)
             }

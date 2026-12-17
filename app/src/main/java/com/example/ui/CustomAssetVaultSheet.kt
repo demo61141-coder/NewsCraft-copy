@@ -992,7 +992,7 @@ fun CustomAssetEditorDialog(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "চালু থাকলে ট্যাগ মিললেই ডিফল্ট স্টিকারের আগে বসবে",
+                                text = "চালু থাকলে ট্যাগ মিললেই অটো মোশন গ্রাফিক্সের আগে বসবে",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary
                             )

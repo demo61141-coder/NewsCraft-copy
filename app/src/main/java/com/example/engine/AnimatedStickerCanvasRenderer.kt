@@ -113,9 +113,9 @@ object AnimatedStickerCanvasRenderer {
 
         val minDim = minOf(w, h).toFloat()
 
-        // Subtle broadcast grid & animated environmental layer per category
-        strokePaint.color = Color.argb((alpha * 0.10f).toInt(), 255, 255, 255)
-        strokePaint.strokeWidth = 1.5f
+        // Subtle broadcast coordinate micro-grid & depth beam
+        strokePaint.color = Color.argb((alpha * 0.08f).toInt(), 255, 255, 255)
+        strokePaint.strokeWidth = 1.25f
         val step = minDim * 0.14f
         val shift = (t * 18f) % step
         var gx = -step + shift
@@ -123,6 +123,17 @@ object AnimatedStickerCanvasRenderer {
             canvas.drawLine(gx, 0f, gx, h.toFloat(), strokePaint)
             gx += step
         }
+        var gy = step * 0.5f
+        strokePaint.color = Color.argb((alpha * 0.05f).toInt(), 255, 255, 255)
+        while (gy < h) {
+            canvas.drawLine(0f, gy, w.toFloat(), gy, strokePaint)
+            gy += step
+        }
+        // Subtle diagonal broadcast key-light sweep
+        val sweepOffset = ((t * 0.16f) % 1.4f - 0.2f) * w
+        strokePaint.color = Color.argb((alpha * 0.06f).toInt(), 255, 255, 255)
+        strokePaint.strokeWidth = minDim * 0.18f
+        canvas.drawLine(sweepOffset, 0f, sweepOffset - minDim * 0.45f, h.toFloat(), strokePaint)
 
         when (cat) {
             StickerCategory.WAR_FIGHT -> {
@@ -215,10 +226,12 @@ object AnimatedStickerCanvasRenderer {
             }
         }
 
-        // Subtle zoom energy vignette
-        val pulse = 0.08f + 0.04f * sin(progress * PI).toFloat()
+        // Subtle zoom energy spotlight & upper/lower broadcast vignette framing
+        val pulse = 0.09f + 0.04f * sin(progress * PI).toFloat()
         fillPaint.color = Color.argb((alpha * pulse).toInt(), 255, 255, 255)
-        canvas.drawCircle(w * 0.5f, h * 0.40f, minDim * 0.25f, fillPaint)
+        canvas.drawCircle(w * 0.5f, h * 0.40f, minDim * 0.28f, fillPaint)
+        fillPaint.color = Color.argb((alpha * 0.26f).toInt(), 2, 4, 10)
+        canvas.drawRect(0f, h * 0.86f, w.toFloat(), h.toFloat(), fillPaint)
     }
 
     fun drawSticker(
@@ -320,11 +333,28 @@ object AnimatedStickerCanvasRenderer {
             }
         }
 
+        // Smooth cubic/overshoot entrance settle for clean Motion Graphics cadence (keeps t=0 visible)
+        val enterP = if (applyMotion && timeMs in 1L..240L) {
+            val p = timeMs / 240f
+            val inv = 1f - p
+            1f - inv * inv * inv
+        } else {
+            1f
+        }
+        val enterScale = 0.88f + 0.12f * enterP
+        val effectiveAlpha = (alpha * (0.72f + 0.28f * enterP)).toInt().coerceIn(0, 255)
+
         val r = sizePx * 0.5f
         canvas.save()
         canvas.translate(centerX + offX, centerY + offY)
-        canvas.scale(scaleX, scaleY)
+        canvas.scale(scaleX * enterScale, scaleY * enterScale)
         if (rotDeg != 0f) canvas.rotate(rotDeg)
+
+        // Subtle studio depth halo so unframed elements read as integrated motion graphics
+        if (applyMotion && effectiveAlpha > 20) {
+            fillPaint.color = Color.argb((effectiveAlpha * 0.08f).toInt(), 56, 189, 248)
+            canvas.drawCircle(0f, 0f, r * 1.12f, fillPaint)
+        }
 
         val catalogEntry = SocialAndCatalogRenderer.resolveEntry(catalogId)
         if (catalogEntry != null) {
@@ -333,13 +363,13 @@ object AnimatedStickerCanvasRenderer {
                 entry = catalogEntry,
                 r = r,
                 t = t,
-                alpha = alpha,
+                alpha = effectiveAlpha,
                 labelText = labelText,
                 typeface = typeface,
                 entityCount = entityCount
             )
         } else {
-            drawStickerCoreOnly(canvas, kind, r, t, alpha, labelText, typeface, entityCount)
+            drawStickerCoreOnly(canvas, kind, r, t, effectiveAlpha, labelText, typeface, entityCount)
         }
 
         canvas.restore()

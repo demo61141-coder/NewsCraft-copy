@@ -14,14 +14,17 @@ import android.app.Application
 import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
 import com.example.model.CustomAssetRole
+import com.example.model.MotionCardStyle
 import com.example.model.NewsFilter
 import com.example.model.NewsTemplateCatalog
 import com.example.model.NewsTransition
 import com.example.model.PhotoMotionPreset
 import com.example.model.StickerCatalogRegistry
+import com.example.model.StickerCategory
 import com.example.model.StickerMotion
 import com.example.model.SubtitlePresetStyle
 import com.example.model.SubtitleStyleConfig
+import com.example.viewmodel.EditorToolTab
 import com.example.viewmodel.NewsEditorViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -293,6 +296,32 @@ class ExampleRobolectricTest {
         val offProj = vm.currentProject.value
         assertTrue(offProj.animatedStickers.none { it.catalogId.startsWith("custom_auto_") })
         assertTrue("Manual sticker must stay when auto-match is turned OFF", offProj.animatedStickers.isNotEmpty())
+    }
+
+    @Test
+    fun `pro motion graphics pack replaces sticker labels and defaults to broadcast motion cards`() {
+        assertEquals("Motion FX", EditorToolTab.STICKERS.label)
+        assertEquals("Motion Card + Text", AutoVisualMode.STICKER_TEXT.label)
+        assertEquals("Open Motion FX", MotionCardStyle.NONE.label)
+
+        val broadcastTemplate = NewsTemplateCatalog.getById("pro_motion_broadcast")
+        val hudTemplate = NewsTemplateCatalog.getById("hud_data_motion")
+        assertEquals("pro_motion_broadcast", broadcastTemplate.id)
+        assertEquals("hud_data_motion", hudTemplate.id)
+
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = NewsEditorViewModel(app)
+        vm.startNewProjectFromTemplate(broadcastTemplate, includeSampleMedia = false)
+        vm.addAnimatedSticker(AnimatedStickerKind.TARGET_SCOPE)
+        val firstManual = vm.currentProject.value.animatedStickers.last()
+        assertEquals(MotionCardStyle.EDITORIAL_FRAME, firstManual.motionCardStyle)
+
+        val hudEntry = StickerCatalogRegistry.allEntries.first {
+            it.category == StickerCategory.DEFENSE_AVIATION_2D
+        }
+        vm.addCatalogSticker(hudEntry)
+        val catalogInserted = vm.currentProject.value.animatedStickers.last()
+        assertEquals(MotionCardStyle.TACTICAL_HUD_CARD, catalogInserted.motionCardStyle)
     }
 }
 

@@ -111,7 +111,7 @@ enum class EditorToolTab(val label: String) {
     MEDIA("Clips"),
     AUDIO("Audio"),
     SUBTITLES("SRT"),
-    STICKERS("Stickers"),
+    STICKERS("Motion FX"),
     TEXT("Text"),
     TEMPLATES("Style"),
     LOGO("Logo"),
@@ -1986,6 +1986,12 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val item = AnimatedStickerItem(
             kind = kind,
             label = kind.bnTitle,
+            calloutBadge = kind.bnTitle,
+            motionCardStyle = if (kind == AnimatedStickerKind.DYNAMIC_KEYWORD_CARD) {
+                MotionCardStyle.CYBER_KINETIC_CARD
+            } else {
+                MotionCardStyle.EDITORIAL_FRAME
+            },
             startMs = start,
             endMs = end,
             motion = kind.defaultMotion
@@ -2101,10 +2107,20 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val start = _playheadMs.value.coerceAtLeast(0L)
         val total = project.totalDurationMs.coerceAtLeast(4000L)
         val end = (start + 3500L).coerceAtLeast(start + 1200L).coerceAtMost(maxOf(total, start + 3500L))
+        val cardStyle = when (entry.category) {
+            StickerCategory.WAR_FIGHT, StickerCategory.MILITARY_BORDER, StickerCategory.DEFENSE_AVIATION_2D -> MotionCardStyle.TACTICAL_HUD_CARD
+            StickerCategory.FACT_EXPLAINER_2D, StickerCategory.TECH_MONEY, StickerCategory.ADVANCED_2D -> MotionCardStyle.CYBER_KINETIC_CARD
+            StickerCategory.STORYBOOK_2D, StickerCategory.MORAL_STORY_2D -> MotionCardStyle.DOC_CHRONICLE_CARD
+            StickerCategory.SOFT_EXPLAINER_2D, StickerCategory.FLAT_VECTOR_2D -> MotionCardStyle.SOFT_MATTE_STAGE
+            StickerCategory.POLITICAL_EXPLAINER_2D, StickerCategory.GOV_CARD -> MotionCardStyle.EDITORIAL_FRAME
+            else -> MotionCardStyle.EDITORIAL_FRAME
+        }
         val item = AnimatedStickerItem(
             kind = entry.baseKind,
             catalogId = entry.id,
             label = entry.bnTitle,
+            calloutBadge = entry.bnTitle,
+            motionCardStyle = cardStyle,
             startMs = start,
             endMs = end,
             motion = entry.motion
@@ -2168,11 +2184,12 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         }
         val project = _currentProject.value
         val start = _playheadMs.value.coerceAtLeast(0L)
-        val name = queryDisplayName(uri) ?: "GIF Sticker"
+        val name = queryDisplayName(uri) ?: "GIF Motion FX"
         val item = AnimatedStickerItem(
             kind = AnimatedStickerKind.BREAKING_SIREN,
             customGifUri = uri.toString(),
             label = name,
+            motionCardStyle = MotionCardStyle.GLASS_PHOTO_CARD,
             startMs = start,
             endMs = start + 4000L
         )
@@ -2300,7 +2317,11 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             showLabelOnVideo = !isLogoBadge,
             calloutBadge = if (isPortrait) asset.name else "",
             cardSubtext = if (isPortrait) asset.subtitle else "",
-            motionCardStyle = if (isPortrait) MotionCardStyle.GLASS_PHOTO_CARD else MotionCardStyle.NONE,
+            motionCardStyle = when {
+                isPortrait -> MotionCardStyle.GLASS_PHOTO_CARD
+                isLogoBadge -> MotionCardStyle.NONE
+                else -> MotionCardStyle.EDITORIAL_FRAME
+            },
             startMs = start,
             endMs = start + 4000L,
             xNorm = if (isPortrait || isLogoBadge) 0.50f else 0.72f,

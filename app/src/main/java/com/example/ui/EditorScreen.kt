@@ -710,7 +710,7 @@ fun EditorScreen(
                     EditorToolTab.MEDIA -> Icons.Default.Movie
                     EditorToolTab.AUDIO -> Icons.Default.MusicNote
                     EditorToolTab.SUBTITLES -> Icons.Default.Subtitles
-                    EditorToolTab.STICKERS -> Icons.Default.EmojiEmotions
+                    EditorToolTab.STICKERS -> Icons.Default.AutoAwesome
                     EditorToolTab.TEXT -> Icons.Default.TextFields
                     EditorToolTab.TEMPLATES -> Icons.Default.DashboardCustomize
                     EditorToolTab.LOGO -> Icons.Default.Verified
@@ -973,7 +973,7 @@ private fun PlaybackStageAndScrubber(
                         .padding(6.dp)
                 ) {
                     Text(
-                        text = "DRAG STICKER MODE",
+                        text = "DRAG MOTION FX MODE",
                         style = MaterialTheme.typography.labelSmall,
                         color = StudioBlack,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1107,7 +1107,7 @@ private fun PlaybackStageAndScrubber(
         ) {
             Icon(
                 imageVector = Icons.Default.OpenWith,
-                contentDescription = if (dragEditMode) "Exit Sticker Drag Mode" else "Drag Stickers on Stage",
+                contentDescription = if (dragEditMode) "Exit Motion Drag Mode" else "Drag Motion FX on Stage",
                 tint = if (dragEditMode) BroadcastCyan else TextSecondary
             )
         }

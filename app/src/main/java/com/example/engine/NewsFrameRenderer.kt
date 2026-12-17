@@ -690,20 +690,73 @@ class NewsFrameRenderer(
             if (clip.pinnedKind != null) {
                 val minDim = minOf(width, height).toFloat()
                 val visualSize = (minDim * 0.48f).coerceIn(64f, minDim * 0.72f)
+                val cx = width * 0.50f
+                val cy = height * 0.42f
+                val enterT = (localMs / 260f).coerceIn(0f, 1f)
+                val easeEnter = 1f - (1f - enterT) * (1f - enterT) * (1f - enterT)
+                val stageScale = 0.86f + 0.14f * easeEnter
+                val stageAlpha = (alpha * (0.25f + 0.75f * easeEnter)).toInt().coerceIn(0, 255)
+
+                canvas.save()
+                canvas.scale(stageScale, stageScale, cx, cy)
+
+                // Soft broadcast spotlight disc behind focal subject
+                solidPaint.color = Color.argb((stageAlpha * 0.14f).toInt(), 56, 189, 248)
+                canvas.drawCircle(cx, cy, visualSize * 0.64f, solidPaint)
+                solidPaint.color = Color.argb((stageAlpha * 0.08f).toInt(), 255, 255, 255)
+                canvas.drawCircle(cx, cy, visualSize * 0.44f, solidPaint)
+
+                // Subtle broadcast viewfinder corner reticles
+                val halfBox = visualSize * 0.58f
+                val brLen = visualSize * 0.14f
+                strokePaint.color = Color.argb((stageAlpha * 0.42f).toInt(), 56, 189, 248)
+                strokePaint.strokeWidth = (minDim * 0.004f).coerceIn(1.5f, 3.5f)
+                canvas.drawLine(cx - halfBox, cy - halfBox + brLen, cx - halfBox, cy - halfBox, strokePaint)
+                canvas.drawLine(cx - halfBox, cy - halfBox, cx - halfBox + brLen, cy - halfBox, strokePaint)
+                canvas.drawLine(cx + halfBox - brLen, cy - halfBox, cx + halfBox, cy - halfBox, strokePaint)
+                canvas.drawLine(cx + halfBox, cy - halfBox, cx + halfBox, cy - halfBox + brLen, strokePaint)
+                canvas.drawLine(cx - halfBox, cy + halfBox - brLen, cx - halfBox, cy + halfBox, strokePaint)
+                canvas.drawLine(cx - halfBox, cy + halfBox, cx - halfBox + brLen, cy + halfBox, strokePaint)
+                canvas.drawLine(cx + halfBox - brLen, cy + halfBox, cx + halfBox, cy + halfBox, strokePaint)
+                canvas.drawLine(cx + halfBox, cy + halfBox - brLen, cx + halfBox, cy + halfBox, strokePaint)
+
                 AnimatedStickerCanvasRenderer.drawSticker(
                     canvas = canvas,
                     kind = clip.pinnedKind,
-                    centerX = width * 0.50f,
-                    centerY = height * 0.44f,
+                    centerX = cx,
+                    centerY = cy,
                     sizePx = visualSize,
                     timeMs = localMs,
                     motion = clip.pinnedMotion,
-                    alpha = alpha,
+                    alpha = stageAlpha,
                     applyMotion = true,
-                    labelText = clip.pinnedLabel,
+                    labelText = "",
                     typeface = resolveTypeface(clip.pinnedLabel, headlineTypeface),
                     catalogId = clip.pinnedCatalogId
                 )
+
+                val pinnedCaption = clip.pinnedLabel.trim()
+                if (pinnedCaption.isNotBlank()) {
+                    textPaint.typeface = resolveTypeface(pinnedCaption, headlineTypeface)
+                    textPaint.textAlign = Paint.Align.CENTER
+                    textPaint.textSize = (minDim * 0.031f).coerceIn(11f, 32f)
+                    val maxW = width * 0.72f
+                    val m = textPaint.measureText(pinnedCaption)
+                    if (m > maxW && m > 1f) textPaint.textSize *= (maxW / m)
+                    val padH = textPaint.textSize * 0.85f
+                    val padV = textPaint.textSize * 0.34f
+                    val pillW = textPaint.measureText(pinnedCaption) + padH * 2f
+                    val pillH = textPaint.textSize + padV * 2f
+                    val pillCy = (cy + visualSize * 0.62f).coerceAtMost(height * 0.70f)
+                    rectF.set(cx - pillW / 2f, pillCy - pillH / 2f, cx + pillW / 2f, pillCy + pillH / 2f)
+                    solidPaint.color = Color.argb((stageAlpha * 0.88f).toInt(), 12, 18, 28)
+                    canvas.drawRoundRect(rectF, pillH * 0.30f, pillH * 0.30f, solidPaint)
+                    solidPaint.color = Color.argb(stageAlpha, 56, 189, 248)
+                    canvas.drawRect(rectF.left, rectF.top, rectF.left + (minDim * 0.010f).coerceAtLeast(3.5f), rectF.bottom, solidPaint)
+                    textPaint.color = Color.argb(stageAlpha, 241, 245, 249)
+                    canvas.drawText(pinnedCaption, cx + minDim * 0.003f, pillCy + textPaint.textSize * 0.34f, textPaint)
+                }
+                canvas.restore()
             }
             return
         }
@@ -1738,21 +1791,27 @@ class NewsFrameRenderer(
                         )
                         layerCanvas.restore()
                     }
-                    else -> AnimatedStickerCanvasRenderer.drawSticker(
-                        canvas = layerCanvas,
-                        kind = effectiveItem.kind,
-                        centerX = cx,
-                        centerY = cy,
-                        sizePx = stickerSize,
-                        timeMs = localTimeMs,
-                        motion = effectiveItem.motion,
-                        alpha = 255,
-                        applyMotion = true,
-                        labelText = if (effectiveItem.showLabelOnVideo) effectiveItem.label else "",
-                        typeface = resolveTypeface(effectiveItem.label, headlineTypeface),
-                        catalogId = effectiveItem.catalogId,
-                        entityCount = effectiveItem.entityCount
-                    )
+                    else -> {
+                        if (effectiveItem.showLabelOnVideo) {
+                            solidPaint.color = Color.argb(38, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+                            layerCanvas.drawCircle(cx, cy, stickerSize * 0.62f, solidPaint)
+                        }
+                        AnimatedStickerCanvasRenderer.drawSticker(
+                            canvas = layerCanvas,
+                            kind = effectiveItem.kind,
+                            centerX = cx,
+                            centerY = cy,
+                            sizePx = stickerSize,
+                            timeMs = localTimeMs,
+                            motion = effectiveItem.motion,
+                            alpha = 255,
+                            applyMotion = true,
+                            labelText = if (effectiveItem.showLabelOnVideo) effectiveItem.label else "",
+                            typeface = resolveTypeface(effectiveItem.label, headlineTypeface),
+                            catalogId = effectiveItem.catalogId,
+                            entityCount = effectiveItem.entityCount
+                        )
+                    }
                 }
                 layerCanvas.restore()
 

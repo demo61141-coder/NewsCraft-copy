@@ -260,7 +260,7 @@ fun StickerToolPanel(
                         )
                     }
                     Text(
-                        text = "গল্প, নিউজ, সফট ২ডি ও তথ্যবহুল স্টাইলে ৬টি দৃশ্য মোডে (ভেক্টর, স্টিকার+টেক্সট, ২ডি এনিমেশন, SVG ও অল-মিক্স) অটো দৃশ্য তৈরি হবে।",
+                        text = "গল্প, নিউজ, সফট ২ডি ও তথ্যবহুল স্টাইলে ৬টি মোশন গ্রাফিক্স মোডে (ভেক্টর, মোশন কার্ড+টেক্সট, ২ডি এনিমেশন, SVG ও অল-মিক্স) অটো দৃশ্য তৈরি হবে।",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -324,7 +324,7 @@ fun StickerToolPanel(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "আপনার ফটো/ভিডিও ফুটেজ আপলোড থাকায় অটো স্টিকার বন্ধ আছে। স্থির ফটোতে অটো জুম-ইন/জুম-আউট নিউজ এডিট চলছে — চাইলে শুধু নিচের বাটন থেকে টেক্সট মোশন গ্রাফিক্স চালু করতে পারেন বা নিচ থেকে ম্যানুয়াল স্টিকার যোগ করতে পারেন।",
+                                    text = "আপনার ফটো/ভিডিও ফুটেজ আপলোড থাকায় অটো মোশন ওভারলে বন্ধ আছে। স্থির ফটোতে অটো জুম-ইন/জুম-আউট নিউজ এডিট চলছে — চাইলে নিচের বাটন থেকে টেক্সট মোশন গ্রাফিক্স চালু করতে পারেন বা নিচ থেকে ম্যানুয়াল মোশন গ্রাফিক্স যোগ করতে পারেন।",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = BreakingAmber
                                 )
@@ -371,7 +371,7 @@ fun StickerToolPanel(
                                 .minimumInteractiveComponentSize()
                                 .testTag("auto_match_stickers_button")
                         ) {
-                            Text("Match Stickers Only (Keep Current Clips)", color = BroadcastCyan, maxLines = 1)
+                            Text("Auto Motion Match (Keep Current Clips)", color = BroadcastCyan, maxLines = 1)
                         }
                     }
                 }
@@ -408,7 +408,7 @@ fun StickerToolPanel(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Active Stickers (${project.animatedStickers.size})",
+                            "Active Motion FX (${project.animatedStickers.size})",
                             style = MaterialTheme.typography.labelLarge,
                             color = TextPrimary
                         )
@@ -419,7 +419,7 @@ fun StickerToolPanel(
                             ) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = BreakingAmber, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Upgrade Cards", color = BreakingAmber)
+                                Text("Pro Motion Cards", color = BreakingAmber)
                             }
                             TextButton(onClick = onClearAllStickers) {
                                 Text("Clear All", color = NewsCrimson)
@@ -476,13 +476,13 @@ fun StickerToolPanel(
                                                 .minimumInteractiveComponentSize()
                                                 .testTag("duplicate_sticker_button")
                                         ) {
-                                            Icon(Icons.Default.ContentCopy, contentDescription = "Duplicate sticker", tint = BreakingAmber, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.ContentCopy, contentDescription = "Duplicate motion FX", tint = BreakingAmber, modifier = Modifier.size(18.dp))
                                         }
                                         IconButton(
                                             onClick = { onRemoveSticker(selectedSticker.id) },
                                             modifier = Modifier.minimumInteractiveComponentSize()
                                         ) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Remove sticker", tint = NewsCrimson, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Delete, contentDescription = "Remove motion FX", tint = NewsCrimson, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -872,14 +872,17 @@ fun StickerToolPanel(
                 ) {
                     val packHeaderLabel = if (selectedCategory == StickerCategory.STORYBOOK_2D) {
                         val storyCount = StickerCatalogRegistry.storybookVirtualResourceCount
-                        "গল্প প্যাক (${filteredEntries.size} বেস / ${storyCount / 1000}K+ ভ্যারিয়েন্ট)"
+                        "গল্প মোশন প্যাক (${filteredEntries.size} বেস / ${storyCount / 1000}K+ ভ্যারিয়েন্ট)"
                     } else {
-                        "Pack (${filteredEntries.size}/${allCatalog.size})"
+                        "Pro Motion Graphics Pack (${filteredEntries.size}/${allCatalog.size})"
                     }
                     Text(
                         packHeaderLabel,
                         style = MaterialTheme.typography.titleSmall,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         OutlinedButton(
@@ -951,6 +954,80 @@ fun StickerToolPanel(
                         style = MaterialTheme.typography.labelSmall,
                         color = BroadcastCyan
                     )
+                }
+
+                // Pro Broadcast Motion Graphics Pack Banner + 1-Tap Pro FX Kits
+                Surface(
+                    color = StudioSurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BreakingAmber.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pro_motion_pack_banner")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Pro Motion Graphics Engine (0KB Bloat)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = BreakingAmber,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                color = BroadcastCyan.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = "60fps VECTOR",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BroadcastCyan,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "২ জিবি ভারী ফাইল ছাড়াই 1080p-তে শার্প রিয়েল-টাইম ২ডি ভেক্টর, HUD রাডার, চার্ট ও মোশন কার্ড রেন্ডার হয়।",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                        val motionKits = remember {
+                            listOf(
+                                "HUD & Radar" to StickerCategory.DEFENSE_AVIATION_2D,
+                                "2D Morph & Neon" to StickerCategory.ADVANCED_2D,
+                                "Fact & Charts" to StickerCategory.FACT_EXPLAINER_2D,
+                                "Soft 2D" to StickerCategory.SOFT_EXPLAINER_2D,
+                                "SVG Vectors" to StickerCategory.SVG_VECTOR,
+                                "News Politics" to StickerCategory.POLITICAL_EXPLAINER_2D
+                            )
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(motionKits) { (kitTitle, kitCat) ->
+                                val isKitSel = selectedCategory == kitCat && searchQuery.isBlank()
+                                FilterChip(
+                                    selected = isKitSel,
+                                    onClick = {
+                                        searchQuery = ""
+                                        selectedCategory = if (isKitSel) StickerCategory.ALL else kitCat
+                                    },
+                                    label = { Text(kitTitle, maxLines = 1) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = BreakingAmber,
+                                        selectedLabelColor = StudioBlack
+                                    ),
+                                    modifier = Modifier.testTag("motion_kit_${kitCat.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
                 }
 
                 OutlinedTextField(
