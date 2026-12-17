@@ -68,6 +68,9 @@ object SocialAndCatalogRenderer {
         if (FactNewsDioramaShapes.drawFactNewsBackdrop(canvas, w, h, themeId, progress, localMs, alpha)) {
             return true
         }
+        if (SoftExplainerDioramaShapes.drawSoftBackdrop(canvas, w, h, themeId, progress, localMs, alpha)) {
+            return true
+        }
         val t = localMs / 1000f
         val minDim = minOf(w, h).toFloat()
 

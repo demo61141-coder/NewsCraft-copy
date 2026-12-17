@@ -75,6 +75,10 @@ import com.example.model.StickerCatalogPart82
 import com.example.model.StickerCatalogPart83
 import com.example.model.StickerCatalogPart84
 import com.example.model.StickerCatalogPart85
+import com.example.model.StickerCatalogPart86
+import com.example.model.StickerCatalogPart87
+import com.example.model.StickerCatalogPart88
+import com.example.model.StickerCatalogPart89
 import com.example.model.StickerCatalogRegistry
 import com.example.model.StickerCategory
 import com.example.model.StickerMotion
@@ -2436,6 +2440,112 @@ class ExampleUnitTest {
         )
         val newsKindsInStory = storyBoard.stickers.filter { it.kind.name.startsWith("NEWS_") && it.kind != AnimatedStickerKind.NEWS_PRESENTER && it.kind != AnimatedStickerKind.NEWS_CLIPPING_3D }
         assertTrue("STORYBOOK_2D must not leak modern NEWS_* dioramas: $newsKindsInStory", newsKindsInStory.isEmpty())
+    }
+
+    @Test
+    fun softRefCategories_50kResources_andHybridVisualModes() {
+        // 1. Verify all 6 AutoVisualMode entries exist cleanly
+        assertEquals(6, AutoVisualMode.entries.size)
+        assertTrue(AutoVisualMode.VECTOR_STICKER_TEXT in AutoVisualMode.entries)
+        assertTrue(AutoVisualMode.SMART_ALL_MIX in AutoVisualMode.entries)
+        assertTrue(MotionCardStyle.SOFT_MATTE_STAGE in MotionCardStyle.entries)
+
+        // 2. Verify Parts 86..89 volume (>= 5,000 concrete = 50,000+ virtual) and 4 new categories
+        val softConcreteCount = StickerCatalogPart86.entries.size +
+            StickerCatalogPart87.entries.size +
+            StickerCatalogPart88.entries.size +
+            StickerCatalogPart89.entries.size
+        assertTrue("Expected >= 5,000 concrete entries in Parts 86..89 (50,000+ virtual), got $softConcreteCount", softConcreteCount >= 5_000)
+        assertTrue("Expected >= 50,000 virtual entries from Parts 86..89", softConcreteCount * 10L >= 50_000L)
+
+        for (cat in listOf(
+            StickerCategory.SOFT_EXPLAINER_2D,
+            StickerCategory.CIVIC_LAW_SECURITY,
+            StickerCategory.WORLD_GEO_DIPLOMACY,
+            StickerCategory.ECON_SOCIETY_FOOD
+        )) {
+            val catCount = StickerCatalogRegistry.entriesForCategory(cat).size
+            assertTrue("Expected >= 1,300 entries in category $cat, got $catCount", catCount >= 1_300)
+        }
+
+        val allEntries = StickerCatalogRegistry.allEntries
+        val uniqueIds = HashSet<String>(allEntries.size * 2)
+        val duplicates = allEntries.mapNotNull { if (!uniqueIds.add(it.id)) it.id else null }
+        assertTrue("Duplicate catalog IDs found after Parts 86..89: ${duplicates.take(10)}", duplicates.isEmpty())
+        assertTrue(
+            "Expected compact compoundFallbackEntries (<= 4500), got ${StickerCatalogRegistry.compoundFallbackEntries.size}",
+            StickerCatalogRegistry.compoundFallbackEntries.size <= 4_500
+        )
+
+        val bgThemes = StickerCatalogRegistry.entriesForCategory(StickerCategory.BACKGROUNDS)
+            .map { it.sceneBgTheme }.toSet()
+        for (expectedBg in listOf(
+            "BG_SOFT_REF_TEAL_MIST",
+            "BG_SOFT_REF_CREAM_PAPER",
+            "BG_SOFT_REF_SLATE_CORAL",
+            "BG_SOFT_REF_OLIVE_SAGE",
+            "BG_SOFT_REF_SAND_AMBER",
+            "BG_SOFT_REF_NAVY_PASTEL"
+        )) {
+            assertTrue("Expected $expectedBg in BACKGROUNDS catalog", expectedBg in bgThemes)
+        }
+
+        // 3. Verify all 8 SOFT_* reference-style animated dioramas match Bengali explainer scripts
+        val softChecks = listOf(
+            "পক্ষে বিপক্ষে যুক্তিতর্ক ও নৈতিকতা বিবেচনা" to AnimatedStickerKind.SOFT_DECISION_BALANCE_CARD,
+            "সামাজিক বন্ধন ও নাগরিক অধিকার নিয়ে স্বেচ্ছাসেবক দল" to AnimatedStickerKind.SOFT_SOCIETY_COMMUNITY_CIRCLE,
+            "বৈশ্বিক কূটনীতি ও দ্বিপাক্ষিক চুক্তি নিয়ে আলোচনা" to AnimatedStickerKind.SOFT_DIPLOMACY_GLOBE_ARCS,
+            "ঘটনাপ্রবাহ ও পর্যায়ক্রম ধরে গবেষণা ধাপ" to AnimatedStickerKind.SOFT_TIMELINE_CHAPTER_FLOW,
+            "সংসার খরচ ও জীবনযাত্রার ব্যয় বৃদ্ধির বাজার দর" to AnimatedStickerKind.SOFT_ECONOMY_BASKET_TREND,
+            "সুপ্রিম কোর্ট ও হাইকোর্ট মামলার চার্জশিট প্রক্রিয়া" to AnimatedStickerKind.SOFT_COURTHOUSE_VERDICT_PILLAR,
+            "ডিজিটাল নিরাপত্তা ও সাইবার অপরাধ থেকে তথ্য সুরক্ষা" to AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT,
+            "পরিবেশ সুরক্ষা ও জলবায়ু ঝুঁকি মোকাবিলায় সবুজায়ন" to AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF
+        )
+        for ((sentence, expectedKind) in softChecks) {
+            val hits = OfflineStoryboardEngine.matchStickersForText(sentence)
+            assertTrue("Expected $expectedKind for '$sentence', got $hits", expectedKind in hits)
+        }
+
+        // 4. End-to-end storyboard generation in VECTOR_STICKER_TEXT and SMART_ALL_MIX modes
+        val hybridCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3_500L, text = "বৈশ্বিক কূটনীতি ও বাণিজ্য পথ নিয়ে নতুন দ্বিপাক্ষিক চুক্তি"),
+            SubtitleCue(index = 2, startMs = 3_500L, endMs = 7_000L, text = "সংসার খরচ ও মাসিক বাজেটে মূল্যস্ফীতির প্রভাব বিশ্লেষণ"),
+            SubtitleCue(index = 3, startMs = 7_000L, endMs = 10_500L, text = "ডিজিটাল নিরাপত্তা নিশ্চিত করতে ৬ সদস্যের বিশেষ দল গঠন"),
+            SubtitleCue(index = 4, startMs = 10_500L, endMs = 14_000L, text = "পরিবেশ সুরক্ষা ও নদী রক্ষা নিয়ে ঘটনাপ্রবাহ ও গবেষণা ধাপ")
+        )
+        val vstBoard = OfflineStoryboardEngine.generateStoryboard(
+            cues = hybridCues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE, NewsTransition.FLASH_WHITE),
+            visualMode = AutoVisualMode.VECTOR_STICKER_TEXT,
+            includeEndCard = false,
+            targetTotalDurationMs = 14_000L
+        )
+        assertEquals(14_000L, vstBoard.sceneClips.sumOf { it.durationMs })
+        assertTrue(
+            "Expected SOFT_MATTE_STAGE or ELI5_CLEAN_VECTOR cards in VECTOR_STICKER_TEXT mode",
+            vstBoard.stickers.any {
+                it.motionCardStyle == MotionCardStyle.SOFT_MATTE_STAGE ||
+                    it.motionCardStyle == MotionCardStyle.ELI5_CLEAN_VECTOR
+            }
+        )
+        assertTrue(
+            "Expected soft backdrops BG_SOFT_REF_* in VECTOR_STICKER_TEXT mode, got ${vstBoard.sceneClips.map { it.sceneThemeId }}",
+            vstBoard.sceneClips.any { it.sceneThemeId.startsWith("BG_SOFT_REF_") }
+        )
+
+        val mixBoard = OfflineStoryboardEngine.generateStoryboard(
+            cues = hybridCues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE, NewsTransition.SLIDE_LEFT),
+            visualMode = AutoVisualMode.SMART_ALL_MIX,
+            includeEndCard = false,
+            targetTotalDurationMs = 14_000L
+        )
+        assertEquals(14_000L, mixBoard.sceneClips.sumOf { it.durationMs })
+        assertTrue("Expected propagated entityCount 6 in SMART_ALL_MIX mode", mixBoard.stickers.any { it.entityCount == 6 })
+        assertTrue(
+            "Expected varied stickers in SMART_ALL_MIX without forcing SVG on every cue, got ${mixBoard.stickers.map { it.motionCardStyle }}",
+            mixBoard.stickers.any { it.motionCardStyle != MotionCardStyle.SVG_STAGE }
+        )
     }
 }
 

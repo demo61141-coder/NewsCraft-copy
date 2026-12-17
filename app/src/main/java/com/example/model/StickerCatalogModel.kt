@@ -193,6 +193,10 @@ object StickerCatalogRegistry {
             addAll(StickerCatalogPart83.entries)
             addAll(StickerCatalogPart84.entries)
             addAll(StickerCatalogPart85.entries)
+            addAll(StickerCatalogPart86.entries)
+            addAll(StickerCatalogPart87.entries)
+            addAll(StickerCatalogPart88.entries)
+            addAll(StickerCatalogPart89.entries)
         }
     }
 
@@ -505,7 +509,7 @@ object StickerCatalogRegistry {
                 entry.keywords.none { it.length >= 5 }
             ) continue
             val kindCount = perKindCounts[entry.baseKind] ?: 0
-            if (kindCount >= 12) continue
+            if (kindCount >= 10) continue
             val firstKw = foldBengaliChars(entry.keywords.firstOrNull().orEmpty())
             if (seenSeedKeys.add(entry.baseKind to firstKw)) {
                 perKindCounts[entry.baseKind] = kindCount + 1

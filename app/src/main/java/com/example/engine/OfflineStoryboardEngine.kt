@@ -845,7 +845,8 @@ object OfflineStoryboardEngine {
         parentContextText: String = "",
         preferredCategories: Set<StickerCategory> = emptySet(),
         requiredCategories: Set<StickerCategory>? = null,
-        isStoryFableContext: Boolean = false
+        isStoryFableContext: Boolean = false,
+        allowOptionalSvg: Boolean = false
     ): List<StickerCatalogEntry> {
         val rawLower = foldBnText(text)
         val parentLower = if (parentContextText.isNotBlank() && parentContextText != text) {
@@ -1136,6 +1137,48 @@ object OfflineStoryboardEngine {
         if (hasFoodInspectionSignal) seedNewsKind(AnimatedStickerKind.NEWS_FOOD_CRISIS_INSPECTION, 15)
         if (hasRobberyTerrorCrimeSignal) seedNewsKind(AnimatedStickerKind.NEWS_ROBBERY_TERROR_CRIME, 12)
 
+        // 8 Soft Reference-Style Explainer Detectors (active when not in classic folk-story fable mode)
+        val hasSoftBalanceSignal = !effectiveStoryMode &&
+            listOf("পক্ষে বিপক্ষে", "সুবিধা অসুবিধা", "নৈতিকতা", "বিবেচনা", "যুক্তিতর্ক", "আইনের শাসন", "ethics balance", "dilemma compare").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasSoftCommunitySignal = !effectiveStoryMode &&
+            listOf("সামাজিক বন্ধন", "তরুণ প্রজন্ম", "জননিরাপত্তা", "নাগরিক অধিকার", "স্বেচ্ছাসেবক", "সম্মিলিত একতা", "citizens circle", "civic unity").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasSoftDiplomacySignal = !effectiveStoryMode &&
+            listOf("বৈশ্বিক কূটনীতি", "দ্বিপাক্ষিক চুক্তি", "সমঝোতা স্মারক", "পররাষ্ট্র মন্ত্রণালয়", "আন্তর্জাতিক সম্পর্ক", "বাণিজ্য পথ", "global diplomacy").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasSoftTimelineSignal = !effectiveStoryMode &&
+            listOf("ঘটনাপ্রবাহ", "পর্যায়ক্রম", "ধারাবাহিকতা", "উৎপত্তি ও বিবর্তন", "গবেষণা ধাপ", "অর্থনৈতিক রোডম্যাপ", "story timeline").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasSoftEconomySignal = !effectiveStoryMode &&
+            listOf("সংসার খরচ", "জীবনযাত্রার ব্যয়", "আয় ব্যয়", "মাসিক বাজেট", "বাজার দর", "মূল্যস্ফীতি", "household budget").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasSoftCourtSignal = !effectiveStoryMode &&
+            listOf("সুপ্রিম কোর্ট", "হাইকোর্ট", "সাংবিধানিক", "চার্জশিট", "অভিযোগপত্র", "আইনি প্রক্রিয়া", "বিচার বিভাগ", "supreme court").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasSoftTechShieldSignal = !effectiveStoryMode &&
+            listOf("ডিজিটাল নিরাপত্তা", "সাইবার নিরাপত্তা", "তথ্য সুরক্ষা", "অনলাইন প্রতারণা", "হ্যাকিং প্রতিরোধ", "সাইবার অপরাধ", "digital safety").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        val hasSoftClimateSignal = !effectiveStoryMode &&
+            listOf("পরিবেশ সুরক্ষা", "জলবায়ু ঝুঁকি", "নদী রক্ষা", "সবুজায়ন", "বৃক্ষরোপণ", "পরিবেশবান্ধব", "কৃষি খাত", "green ecology").any {
+                combinedContextLower.contains(foldBnText(it))
+            }
+        if (hasSoftBalanceSignal) seedNewsKind(AnimatedStickerKind.SOFT_DECISION_BALANCE_CARD, 14)
+        if (hasSoftCommunitySignal) seedNewsKind(AnimatedStickerKind.SOFT_SOCIETY_COMMUNITY_CIRCLE, 14)
+        if (hasSoftDiplomacySignal) seedNewsKind(AnimatedStickerKind.SOFT_DIPLOMACY_GLOBE_ARCS, 14)
+        if (hasSoftTimelineSignal) seedNewsKind(AnimatedStickerKind.SOFT_TIMELINE_CHAPTER_FLOW, 14)
+        if (hasSoftEconomySignal) seedNewsKind(AnimatedStickerKind.SOFT_ECONOMY_BASKET_TREND, 14)
+        if (hasSoftCourtSignal) seedNewsKind(AnimatedStickerKind.SOFT_COURTHOUSE_VERDICT_PILLAR, 14)
+        if (hasSoftTechShieldSignal) seedNewsKind(AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT, 14)
+        if (hasSoftClimateSignal) seedNewsKind(AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF, 14)
+
         if (hitScores.isEmpty()) return emptyList()
 
         // Award strong phrase-match bonus to multi-word keywords (e.g., "বাংলাদেশ বিমান বাহিনী", "অজ্ঞাত উড়ন্ত বস্তু")
@@ -1266,7 +1309,9 @@ object OfflineStoryboardEngine {
                 if (requiredCategories != null) {
                     entry.category in requiredCategories
                 } else {
-                    entry.category != StickerCategory.SVG_VECTOR || StickerCategory.SVG_VECTOR in preferredCategories
+                    entry.category != StickerCategory.SVG_VECTOR ||
+                        allowOptionalSvg ||
+                        StickerCategory.SVG_VECTOR in preferredCategories
                 }
             }
             .map { (entry, rawHits) ->
@@ -1499,6 +1544,14 @@ object OfflineStoryboardEngine {
                 if (hasChildAbuseSignal && entry.baseKind == AnimatedStickerKind.NEWS_CHILD_PROTECTION_ABUSE) adjusted += 38
                 if (hasFoodInspectionSignal && entry.baseKind == AnimatedStickerKind.NEWS_FOOD_CRISIS_INSPECTION) adjusted += 32
                 if (hasRobberyTerrorCrimeSignal && entry.baseKind == AnimatedStickerKind.NEWS_ROBBERY_TERROR_CRIME) adjusted += 18
+                if (hasSoftBalanceSignal && entry.baseKind == AnimatedStickerKind.SOFT_DECISION_BALANCE_CARD) adjusted += 22
+                if (hasSoftCommunitySignal && entry.baseKind == AnimatedStickerKind.SOFT_SOCIETY_COMMUNITY_CIRCLE) adjusted += 22
+                if (hasSoftDiplomacySignal && entry.baseKind == AnimatedStickerKind.SOFT_DIPLOMACY_GLOBE_ARCS) adjusted += 22
+                if (hasSoftTimelineSignal && entry.baseKind == AnimatedStickerKind.SOFT_TIMELINE_CHAPTER_FLOW) adjusted += 22
+                if (hasSoftEconomySignal && entry.baseKind == AnimatedStickerKind.SOFT_ECONOMY_BASKET_TREND) adjusted += 22
+                if (hasSoftCourtSignal && entry.baseKind == AnimatedStickerKind.SOFT_COURTHOUSE_VERDICT_PILLAR) adjusted += 24
+                if (hasSoftTechShieldSignal && entry.baseKind == AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT) adjusted += 22
+                if (hasSoftClimateSignal && entry.baseKind == AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF) adjusted += 22
 
                 if (entry.id in recentIds) adjusted -= 60
                 if (entry.baseKind == lastPrimaryKind) {
@@ -2183,6 +2236,14 @@ object OfflineStoryboardEngine {
             "BG_PARTICLE_STARFIELD_2D",
             "BG_DUOTONE_STUDIO_2D"
         )
+        val softRefBgPool = listOf(
+            "BG_SOFT_REF_TEAL_MIST",
+            "BG_SOFT_REF_CREAM_PAPER",
+            "BG_SOFT_REF_SLATE_CORAL",
+            "BG_SOFT_REF_OLIVE_SAGE",
+            "BG_SOFT_REF_SAND_AMBER",
+            "BG_SOFT_REF_NAVY_PASTEL"
+        )
         val svgBgPool = listOf(
             "BG_FACT_BLUEPRINT_SCHEMATIC",
             "BG_FACT_TACTICAL_GRID_MINT",
@@ -2193,8 +2254,12 @@ object OfflineStoryboardEngine {
             "BG_MOTION_PRISM_2D"
         )
         val vectorBgPool = listOf(
+            "BG_SOFT_REF_TEAL_MIST",
+            "BG_SOFT_REF_SLATE_CORAL",
+            "BG_SOFT_REF_NAVY_PASTEL",
             "BG_ELI5_EMERALD_STAGE",
             "BG_FACT_TACTICAL_GRID_MINT",
+            "BG_SOFT_REF_OLIVE_SAGE",
             "BG_FACT_BLUEPRINT_SCHEMATIC",
             "BG_DUOTONE_STUDIO_2D",
             "BG_MOTION_PRISM_2D",
@@ -2219,10 +2284,26 @@ object OfflineStoryboardEngine {
         val educationBgPool = listOf(
             "BG_STORY_EDU_MOTIVATION", "BG_INFO_CLEAN_SLATE", "BG_FACT_TACTICAL_GRID_MINT", "BG_ELI5_EMERALD_STAGE", "BG_TECH_CIRCUIT"
         )
+        val isStoryStyle = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
+            resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
         val bgRotationPool = when (visualMode) {
             AutoVisualMode.SVG_SCENE -> svgBgPool
-            AutoVisualMode.PURE_VECTOR -> vectorBgPool
-            AutoVisualMode.ANIMATION_2D -> (vectorBgPool + infoBgPool + eli5BgPool).distinct()
+            AutoVisualMode.PURE_VECTOR -> if (isStoryStyle) (softRefBgPool + storybookBgPool).distinct() else vectorBgPool
+            AutoVisualMode.ANIMATION_2D -> (softRefBgPool + vectorBgPool + infoBgPool + eli5BgPool).distinct()
+            AutoVisualMode.VECTOR_STICKER_TEXT -> if (isStoryStyle) {
+                (storybookBgPool + softRefBgPool).distinct()
+            } else {
+                (softRefBgPool + vectorBgPool + factExplainerBgPool).distinct()
+            }
+            AutoVisualMode.SMART_ALL_MIX -> if (isStoryStyle) {
+                (storybookBgPool + softRefBgPool).distinct()
+            } else {
+                (softRefBgPool + vectorBgPool + factExplainerBgPool + eli5BgPool + listOf(
+                    "BG_NEWS_TAC_BD_MAP_DARK",
+                    "BG_NEWS_TAC_NIGHT_WATCH",
+                    "BG_NEWS_TAC_HOSPITAL_PULSE"
+                )).distinct()
+            }
             AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
                 AutoContentStyle.STORYBOOK_2D -> storybookBgPool
                 AutoContentStyle.ISLAMIC_MORAL_STORY -> islamicMoralBgPool
@@ -2310,10 +2391,14 @@ object OfflineStoryboardEngine {
                 .sortedBy { if (it.role == CustomAssetRole.PERSON_PORTRAIT) 0 else 1 }
                 .take(2)
 
+            val storyContextActive = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
+                resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
             val preferredCategory = when (visualMode) {
                 AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
-                AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
+                AutoVisualMode.PURE_VECTOR -> if (storyContextActive) StickerCategory.STORYBOOK_2D else StickerCategory.FLAT_VECTOR_2D
                 AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
+                AutoVisualMode.VECTOR_STICKER_TEXT -> if (storyContextActive) StickerCategory.STORYBOOK_2D else StickerCategory.SOFT_EXPLAINER_2D
+                AutoVisualMode.SMART_ALL_MIX -> if (storyContextActive) StickerCategory.STORYBOOK_2D else null
                 AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
                     AutoContentStyle.STORYBOOK_2D -> StickerCategory.STORYBOOK_2D
                     AutoContentStyle.DEFENSE_GEO_2D -> StickerCategory.DEFENSE_AVIATION_2D
@@ -2327,6 +2412,10 @@ object OfflineStoryboardEngine {
             val modePreferredCategories = when (visualMode) {
                 AutoVisualMode.PURE_VECTOR -> setOf(
                     StickerCategory.FLAT_VECTOR_2D,
+                    StickerCategory.SOFT_EXPLAINER_2D,
+                    StickerCategory.CIVIC_LAW_SECURITY,
+                    StickerCategory.WORLD_GEO_DIPLOMACY,
+                    StickerCategory.ECON_SOCIETY_FOOD,
                     StickerCategory.ADVANCED_2D,
                     StickerCategory.FACT_EXPLAINER_2D,
                     StickerCategory.POLITICAL_EXPLAINER_2D,
@@ -2338,6 +2427,7 @@ object OfflineStoryboardEngine {
                 AutoVisualMode.ANIMATION_2D -> setOf(
                     StickerCategory.ADVANCED_2D,
                     StickerCategory.FLAT_VECTOR_2D,
+                    StickerCategory.SOFT_EXPLAINER_2D,
                     StickerCategory.ELI5_EXPLAINER_2D,
                     StickerCategory.DEFENSE_AVIATION_2D,
                     StickerCategory.MORAL_STORY_2D,
@@ -2345,6 +2435,25 @@ object OfflineStoryboardEngine {
                     StickerCategory.FACT_EXPLAINER_2D,
                     StickerCategory.POLITICAL_EXPLAINER_2D
                 )
+                AutoVisualMode.VECTOR_STICKER_TEXT -> setOf(
+                    StickerCategory.SOFT_EXPLAINER_2D,
+                    StickerCategory.CIVIC_LAW_SECURITY,
+                    StickerCategory.WORLD_GEO_DIPLOMACY,
+                    StickerCategory.ECON_SOCIETY_FOOD,
+                    StickerCategory.FLAT_VECTOR_2D,
+                    StickerCategory.FACT_EXPLAINER_2D,
+                    StickerCategory.ELI5_EXPLAINER_2D,
+                    StickerCategory.POLITICAL_EXPLAINER_2D,
+                    StickerCategory.DEFENSE_AVIATION_2D,
+                    StickerCategory.STORYBOOK_2D,
+                    StickerCategory.MORAL_STORY_2D,
+                    StickerCategory.MILITARY_BORDER,
+                    StickerCategory.CRIME_CONFLICT,
+                    StickerCategory.HEALTH_RESCUE,
+                    StickerCategory.GOV_CARD,
+                    StickerCategory.BUSINESS_CORP
+                )
+                AutoVisualMode.SMART_ALL_MIX -> emptySet()
                 AutoVisualMode.SVG_SCENE -> setOf(StickerCategory.SVG_VECTOR)
                 AutoVisualMode.STICKER_TEXT -> emptySet()
             }
@@ -2364,8 +2473,6 @@ object OfflineStoryboardEngine {
             } else {
                 parentProfile.intent
             }
-            val storyContextActive = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
-                resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
             var matchedEntries = matchCatalogForBeat(
                 text = beat.text,
                 recentIds = recentCatalogIds,
@@ -2379,7 +2486,8 @@ object OfflineStoryboardEngine {
                 parentContextText = beat.parentCueText,
                 preferredCategories = modePreferredCategories,
                 requiredCategories = modeRequiredCategories,
-                isStoryFableContext = storyContextActive
+                isStoryFableContext = storyContextActive,
+                allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
             )
             // If sliced sub-beat had no direct keywords (e.g., verb tail), inspect parent cue with strict anti-repeat
             if (matchedEntries.isEmpty() && beat.parentCueText != beat.text) {
@@ -2396,7 +2504,8 @@ object OfflineStoryboardEngine {
                     parentContextText = beat.parentCueText,
                     preferredCategories = modePreferredCategories,
                     requiredCategories = modeRequiredCategories,
-                    isStoryFableContext = storyContextActive
+                    isStoryFableContext = storyContextActive,
+                    allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
                 )
             }
 
@@ -2405,11 +2514,13 @@ object OfflineStoryboardEngine {
                 AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                 AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
                 AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
+                AutoVisualMode.VECTOR_STICKER_TEXT,
+                AutoVisualMode.SMART_ALL_MIX -> StickerCategory.SOFT_EXPLAINER_2D
                 AutoVisualMode.STICKER_TEXT -> StickerCategory.ALERT_SOCIAL
             }
             val candidateBgs = contextualBgsForCategory(primaryCat, primaryEntry?.sceneBgTheme)
             val lastBg = recentBgs.lastOrNull()
-            val storyPreferredBg = if (visualMode == AutoVisualMode.STICKER_TEXT) {
+            val storyPreferredBg = if (visualMode == AutoVisualMode.STICKER_TEXT || storyContextActive) {
                 val inferred = inferDocumentaryDioramaBg(beat.text, beat.parentCueText, resolvedStyle)
                 val isDocumentaryFamily = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
                     resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
@@ -2434,7 +2545,15 @@ object OfflineStoryboardEngine {
             }
             val chosenBg = when {
                 visualMode == AutoVisualMode.SVG_SCENE || visualMode == AutoVisualMode.PURE_VECTOR || visualMode == AutoVisualMode.ANIMATION_2D ->
-                    bgRotationPool.firstOrNull { it != lastBg && it !in recentBgs }
+                    (if (storyContextActive && storyPreferredBg != null && storyPreferredBg != lastBg) storyPreferredBg else null)
+                        ?: bgRotationPool.firstOrNull { it != lastBg && it !in recentBgs }
+                        ?: candidateBgs.firstOrNull { it != lastBg && it !in recentBgs }
+                        ?: bgRotationPool.filter { it != lastBg }.minByOrNull { bgUsageCounts[it] ?: 0 }
+                        ?: bgRotationPool.first { it != lastBg }
+                visualMode == AutoVisualMode.VECTOR_STICKER_TEXT || visualMode == AutoVisualMode.SMART_ALL_MIX ->
+                    (if (storyContextActive && storyPreferredBg != null && storyPreferredBg != lastBg) storyPreferredBg else null)
+                        ?: primaryEntry?.sceneBgTheme?.takeIf { it.startsWith("BG_SOFT_REF_") && it != lastBg && it !in recentBgs }
+                        ?: bgRotationPool.firstOrNull { it != lastBg && it !in recentBgs }
                         ?: candidateBgs.firstOrNull { it != lastBg && it !in recentBgs }
                         ?: bgRotationPool.filter { it != lastBg }.minByOrNull { bgUsageCounts[it] ?: 0 }
                         ?: bgRotationPool.first { it != lastBg }
@@ -2553,6 +2672,22 @@ object OfflineStoryboardEngine {
                 AutoVisualMode.PURE_VECTOR -> MotionCardStyle.VECTOR_STAGE
                 AutoVisualMode.ANIMATION_2D -> MotionCardStyle.NONE
                 AutoVisualMode.SVG_SCENE -> MotionCardStyle.SVG_STAGE
+                AutoVisualMode.VECTOR_STICKER_TEXT -> when {
+                    storyContextActive -> MotionCardStyle.SOFT_MATTE_STAGE
+                    idx % 3 == 0 -> MotionCardStyle.SOFT_MATTE_STAGE
+                    idx % 3 == 1 -> MotionCardStyle.ELI5_CLEAN_VECTOR
+                    else -> MotionCardStyle.VECTOR_STAGE
+                }
+                AutoVisualMode.SMART_ALL_MIX -> when (primaryEntry?.category) {
+                    StickerCategory.SVG_VECTOR -> MotionCardStyle.SVG_STAGE
+                    StickerCategory.ADVANCED_2D -> MotionCardStyle.NONE
+                    StickerCategory.STORYBOOK_2D, StickerCategory.MORAL_STORY_2D -> MotionCardStyle.CREAM_STORY_CARD
+                    else -> when (idx % 3) {
+                        0 -> MotionCardStyle.SOFT_MATTE_STAGE
+                        1 -> MotionCardStyle.ELI5_CLEAN_VECTOR
+                        else -> MotionCardStyle.FACT_HUD_CARD
+                    }
+                }
                 AutoVisualMode.STICKER_TEXT -> pickMotionCardStyle(
                     category = primaryCat,
                     idx = idx,
@@ -2570,7 +2705,9 @@ object OfflineStoryboardEngine {
                 StickerMotion.SPIN_ORBIT,
                 StickerMotion.GLIDE_RISE
             )
-            val isNonStickerTextMode = visualMode != AutoVisualMode.STICKER_TEXT
+            val isNonStickerTextMode = visualMode == AutoVisualMode.PURE_VECTOR ||
+                visualMode == AutoVisualMode.ANIMATION_2D ||
+                visualMode == AutoVisualMode.SVG_SCENE
             val beatEntityCount = extractEntityCountForBeat(beat.text).let {
                 if (it > 0) it else extractEntityCountForBeat(beat.parentCueText)
             }
@@ -2832,6 +2969,20 @@ object OfflineStoryboardEngine {
                     AutoVisualMode.SVG_SCENE -> inferSvgKindForBeat(beat.text, beat.parentCueText, resolvedSemanticIntent)
                     AutoVisualMode.PURE_VECTOR, AutoVisualMode.ANIMATION_2D ->
                         inferFlatVectorFallbackKind(beat.text, resolvedSemanticIntent, idx)
+                    AutoVisualMode.VECTOR_STICKER_TEXT,
+                    AutoVisualMode.SMART_ALL_MIX -> when {
+                        storyContextActive -> storybookFallbacks[idx % storybookFallbacks.size]
+                        else -> listOf(
+                            AnimatedStickerKind.SOFT_DECISION_BALANCE_CARD,
+                            AnimatedStickerKind.SOFT_SOCIETY_COMMUNITY_CIRCLE,
+                            AnimatedStickerKind.SOFT_DIPLOMACY_GLOBE_ARCS,
+                            AnimatedStickerKind.SOFT_TIMELINE_CHAPTER_FLOW,
+                            AnimatedStickerKind.SOFT_ECONOMY_BASKET_TREND,
+                            AnimatedStickerKind.SOFT_COURTHOUSE_VERDICT_PILLAR,
+                            AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT,
+                            AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF
+                        )[idx % 8]
+                    }
                     AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
                         AutoContentStyle.STORYBOOK_2D -> storybookFallbacks[idx % storybookFallbacks.size]
                         AutoContentStyle.ISLAMIC_MORAL_STORY -> AnimatedStickerKind.MORAL_DUA_HANDS_CHARACTER
@@ -2852,7 +3003,7 @@ object OfflineStoryboardEngine {
                     }
                 }
                 val fallbackMotion = if (
-                    visualMode == AutoVisualMode.ANIMATION_2D &&
+                    (visualMode == AutoVisualMode.ANIMATION_2D || visualMode == AutoVisualMode.SMART_ALL_MIX) &&
                     (fallbackKind.defaultMotion == StickerMotion.FLOAT || fallbackKind.defaultMotion == StickerMotion.PULSE)
                 ) {
                     anim2dMotionCycle[idx % anim2dMotionCycle.size]
@@ -2863,6 +3014,8 @@ object OfflineStoryboardEngine {
                     AutoVisualMode.ANIMATION_2D -> 1.56f
                     AutoVisualMode.SVG_SCENE -> 1.18f
                     AutoVisualMode.PURE_VECTOR -> 1.16f
+                    AutoVisualMode.VECTOR_STICKER_TEXT -> 1.14f
+                    AutoVisualMode.SMART_ALL_MIX -> 1.18f
                     AutoVisualMode.STICKER_TEXT -> 1.08f
                 }
                 stickers.add(
@@ -2890,12 +3043,14 @@ object OfflineStoryboardEngine {
                     AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                     AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
                     AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
+                    AutoVisualMode.VECTOR_STICKER_TEXT,
+                    AutoVisualMode.SMART_ALL_MIX -> StickerCategory.SOFT_EXPLAINER_2D
                     AutoVisualMode.STICKER_TEXT -> StickerCategory.ALERT_SOCIAL
                 }
             }
 
             // Editorial documentary & explainer-comic staggered headline + starburst + stamp + leader-callout overlays
-            // Kept strictly off in PURE_VECTOR / ANIMATION_2D / SVG_SCENE (which display exact numbers on clean visual stages)
+            // Kept focused on STICKER_TEXT mode so PURE_VECTOR, ANIMATION_2D, SVG_SCENE, VECTOR_STICKER_TEXT & SMART_ALL_MIX stay clean
             val isExplainerComicStyle = resolvedStyle == AutoContentStyle.DOCUMENTARY ||
                 resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
                 resolvedStyle == AutoContentStyle.DEFENSE_GEO_2D ||
@@ -2915,7 +3070,7 @@ object OfflineStoryboardEngine {
                 resolvedStyle == AutoContentStyle.ACCIDENT_CRIME ||
                 documentaryMode
 
-            if (!isNonStickerTextMode && isExplainerComicStyle) {
+            if (visualMode == AutoVisualMode.STICKER_TEXT && isExplainerComicStyle) {
                 val isNewCue = beat.parentCueText != lastParentCueText
                 if (isNewCue) {
                     lastParentCueText = beat.parentCueText
@@ -3641,6 +3796,10 @@ object OfflineStoryboardEngine {
         StickerCategory.FLAT_VECTOR_2D -> "ফ্ল্যাট ভেক্টর ২ডি"
         StickerCategory.ADVANCED_2D -> "অ্যাডভান্স অ্যানিমেশন ২ডি"
         StickerCategory.SVG_VECTOR -> "SVG ২ডি দৃশ্য"
+        StickerCategory.SOFT_EXPLAINER_2D -> "সফট এক্সপ্লেইনার ২ডি"
+        StickerCategory.CIVIC_LAW_SECURITY -> "আইন ও নাগরিক নিরাপত্তা"
+        StickerCategory.WORLD_GEO_DIPLOMACY -> "বিশ্ব ভূরাজনীতি ও কূটনীতি"
+        StickerCategory.ECON_SOCIETY_FOOD -> "অর্থনীতি, সমাজ ও খাদ্য"
         StickerCategory.RIVER_BOAT, StickerCategory.WATER_SKY -> "RIVER & WEATHER"
         StickerCategory.AIR_SKY -> "AVIATION & SKY"
         StickerCategory.CITY_ROAD -> "URBAN & TRANSIT"
@@ -3976,6 +4135,17 @@ object OfflineStoryboardEngine {
             AnimatedStickerKind.NEWS_CHILD_PROTECTION_ABUSE,
             AnimatedStickerKind.NEWS_WOUNDED_TARGET_HUD -> AutoSfxKind.ALERT_BUZZ
 
+            AnimatedStickerKind.SOFT_DECISION_BALANCE_CARD,
+            AnimatedStickerKind.SOFT_SOCIETY_COMMUNITY_CIRCLE,
+            AnimatedStickerKind.SOFT_DIPLOMACY_GLOBE_ARCS,
+            AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT,
+            AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF -> AutoSfxKind.TECH_CHIME
+
+            AnimatedStickerKind.SOFT_TIMELINE_CHAPTER_FLOW,
+            AnimatedStickerKind.SOFT_ECONOMY_BASKET_TREND -> AutoSfxKind.DATA_TICK
+
+            AnimatedStickerKind.SOFT_COURTHOUSE_VERDICT_PILLAR -> AutoSfxKind.STAMP_THUD
+
             else -> AutoSfxKind.POP_BUBBLE
         }
     }
@@ -4225,6 +4395,47 @@ object OfflineStoryboardEngine {
                         "BG_MOTION_PRISM_2D"
                     )
                 )
+            StickerCategory.SOFT_EXPLAINER_2D ->
+                list.addAll(
+                    listOf(
+                        "BG_SOFT_REF_TEAL_MIST",
+                        "BG_SOFT_REF_CREAM_PAPER",
+                        "BG_SOFT_REF_OLIVE_SAGE",
+                        "BG_SOFT_REF_NAVY_PASTEL",
+                        "BG_SOFT_REF_SAND_AMBER",
+                        "BG_SOFT_REF_SLATE_CORAL"
+                    )
+                )
+            StickerCategory.CIVIC_LAW_SECURITY ->
+                list.addAll(
+                    listOf(
+                        "BG_SOFT_REF_NAVY_PASTEL",
+                        "BG_SOFT_REF_CREAM_PAPER",
+                        "BG_SOFT_REF_TEAL_MIST",
+                        "BG_SOFT_REF_SLATE_CORAL",
+                        "BG_SOFT_REF_SAND_AMBER"
+                    )
+                )
+            StickerCategory.WORLD_GEO_DIPLOMACY ->
+                list.addAll(
+                    listOf(
+                        "BG_SOFT_REF_TEAL_MIST",
+                        "BG_SOFT_REF_NAVY_PASTEL",
+                        "BG_SOFT_REF_CREAM_PAPER",
+                        "BG_SOFT_REF_OLIVE_SAGE",
+                        "BG_SOFT_REF_SAND_AMBER"
+                    )
+                )
+            StickerCategory.ECON_SOCIETY_FOOD ->
+                list.addAll(
+                    listOf(
+                        "BG_SOFT_REF_CREAM_PAPER",
+                        "BG_SOFT_REF_OLIVE_SAGE",
+                        "BG_SOFT_REF_SAND_AMBER",
+                        "BG_SOFT_REF_TEAL_MIST",
+                        "BG_SOFT_REF_SLATE_CORAL"
+                    )
+                )
             StickerCategory.SPORTS_EDU ->
                 list.addAll(listOf("BG_SPORTS_ARENA", "BG_LUXURY_GOLD_OBSIDIAN", "BG_COSMOS_NEBULA", "BG_SKY_DAYLIGHT"))
             StickerCategory.AIR_SKY ->
@@ -4273,6 +4484,10 @@ object OfflineStoryboardEngine {
         StickerCategory.FLAT_VECTOR_2D -> "Clean Flat-Vector 2D Studio Stage Backdrop"
         StickerCategory.ADVANCED_2D -> "Advanced Analytical Infographic & Blueprint Backdrop"
         StickerCategory.SVG_VECTOR -> "Scalable SVG Vector Blueprint Stage Backdrop"
+        StickerCategory.SOFT_EXPLAINER_2D -> "Soft Reference-Style Matte 2D Explainer Backdrop"
+        StickerCategory.CIVIC_LAW_SECURITY -> "Soft Civic Law, Court & Public Safety Backdrop"
+        StickerCategory.WORLD_GEO_DIPLOMACY -> "Soft World Geopolitics, Map & Diplomacy Backdrop"
+        StickerCategory.ECON_SOCIETY_FOOD -> "Soft Economy, Household & Society 2D Backdrop"
         StickerCategory.WAR_FIGHT -> "Conflict & Incident Backdrop"
         StickerCategory.CRIME_CONFLICT -> "Crime, Knife & Brawl Backdrop"
         StickerCategory.HEALTH_RESCUE -> "Search, Medical & Rescue Backdrop"

@@ -2514,6 +2514,13 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             return ComputedStoryboardResult(updatedProject = baseProject, stickerCount = 0)
         }
 
+        val targetDurMs = when {
+            baseProject.audio.voiceoverDurationMs > 1_500L -> baseProject.audio.voiceoverDurationMs
+            !isAutoOrEmptySubs -> cues.maxOfOrNull { it.endMs } ?: 0L
+            project.clips.isNotEmpty() && project.totalDurationMs > 1_500L -> project.totalDurationMs
+            else -> 0L
+        }
+
         val useDocMode = baseProject.contentStyle == AutoContentStyle.DOCUMENTARY ||
             baseProject.contentStyle == AutoContentStyle.SOCIAL_LIFESTYLE
         val generated = OfflineStoryboardEngine.generateStoryboard(
@@ -2522,7 +2529,8 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             documentaryMode = useDocMode,
             contentStyle = baseProject.contentStyle,
             customAssets = assetsSnapshot,
-            visualMode = mode
+            visualMode = mode,
+            targetTotalDurationMs = targetDurMs
         )
 
         val finalClips = if (!hasRealUserMedia) generated.sceneClips else baseProject.clips

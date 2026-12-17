@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material.icons.filled.MusicNote
@@ -81,6 +83,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.StudioSettings
 import com.example.engine.BgmPresetCatalog
 import com.example.model.AspectRatioOption
@@ -1996,18 +1999,24 @@ fun VisualModeSwitcherSection(
                             AutoVisualMode.PURE_VECTOR -> EmeraldReady
                             AutoVisualMode.ANIMATION_2D -> BreakingAmber
                             AutoVisualMode.SVG_SCENE -> BroadcastCyan
+                            AutoVisualMode.VECTOR_STICKER_TEXT -> MaterialTheme.colorScheme.tertiary
+                            AutoVisualMode.SMART_ALL_MIX -> MaterialTheme.colorScheme.primary
                         }
                         val subLabel = when (mode) {
                             AutoVisualMode.STICKER_TEXT -> "কার্ড ও টেক্সট"
                             AutoVisualMode.PURE_VECTOR -> "শুধু ২ডি ভেক্টর"
                             AutoVisualMode.ANIMATION_2D -> "২ডি মোশন দৃশ্য"
                             AutoVisualMode.SVG_SCENE -> "স্কেলেবল SVG পাথ"
+                            AutoVisualMode.VECTOR_STICKER_TEXT -> "ভেক্টর+কার্ড+টেক্সট"
+                            AutoVisualMode.SMART_ALL_MIX -> "অটো ২ডি+ভেক্টর+SVG"
                         }
                         val icon = when (mode) {
                             AutoVisualMode.STICKER_TEXT -> Icons.Default.Subtitles
                             AutoVisualMode.PURE_VECTOR -> Icons.Default.Tune
                             AutoVisualMode.ANIMATION_2D -> Icons.Default.Animation
                             AutoVisualMode.SVG_SCENE -> Icons.Default.AutoAwesome
+                            AutoVisualMode.VECTOR_STICKER_TEXT -> Icons.Default.Layers
+                            AutoVisualMode.SMART_ALL_MIX -> Icons.Default.AutoFixHigh
                         }
                         Surface(
                             onClick = { onSelectMode(mode) },
@@ -2023,9 +2032,9 @@ fun VisualModeSwitcherSection(
                                 .testTag("visual_mode_${mode.name.lowercase()}")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
                                     imageVector = icon,
@@ -2036,14 +2045,20 @@ fun VisualModeSwitcherSection(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = mode.bnLabel,
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 14.sp
+                                        ),
                                         color = if (isSelected) TextPrimary else TextPrimary.copy(alpha = 0.9f),
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = subLabel,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp
+                                        ),
                                         color = if (isSelected) accentColor else TextSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -2059,6 +2074,9 @@ fun VisualModeSwitcherSection(
                                 }
                             }
                         }
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

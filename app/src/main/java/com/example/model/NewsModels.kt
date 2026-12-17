@@ -146,7 +146,9 @@ enum class AutoVisualMode(val label: String, val bnLabel: String, val badge: Str
     STICKER_TEXT("Sticker + Text", "১. স্টিকার ও টেক্সট", "STICKER"),
     PURE_VECTOR("Pure Vector", "২. শুধু ভেক্টর", "VECTOR"),
     ANIMATION_2D("2D Animation", "৩. ২ডি অ্যানিমেশন", "2D ANIM"),
-    SVG_SCENE("SVG Vector", "৪. SVG দৃশ্য", "SVG")
+    SVG_SCENE("SVG Vector", "৪. SVG দৃশ্য", "SVG"),
+    VECTOR_STICKER_TEXT("Vector + Sticker + Text", "৫. ভেক্টর+স্টিকার+টেক্সট", "V+S+T"),
+    SMART_ALL_MIX("Smart All-in-One", "৬. অল মিক্স (সফট ২ডি)", "ALL MIX")
 }
 
 enum class SubtitleLineMode(val label: String) {
@@ -261,7 +263,11 @@ enum class StickerCategory(val label: String) {
     TIME_EVENT("Time & Events"),
     ANIMALS("Animals"),
     SPORTS_EDU("Sports & Edu"),
-    ALERT_SOCIAL("Alert & UI")
+    ALERT_SOCIAL("Alert & UI"),
+    SOFT_EXPLAINER_2D("সফট এক্সপ্লেইনার ২ডি"),
+    CIVIC_LAW_SECURITY("আইন, নিরাপত্তা ও সমাজ"),
+    WORLD_GEO_DIPLOMACY("বিশ্ব ভূরাজনীতি ও ম্যাপ"),
+    ECON_SOCIETY_FOOD("অর্থনীতি, সমাজ ও খাদ্য")
 }
 
 enum class StickerMotion(val label: String) {
@@ -298,7 +304,8 @@ enum class MotionCardStyle(val label: String) {
     DEFENSE_RADAR_HUD("Defense Radar HUD"),
     ELI5_CLEAN_VECTOR("ELI5 Flat Vector"),
     VECTOR_STAGE("Pure Vector Stage"),
-    SVG_STAGE("SVG Vector Stage")
+    SVG_STAGE("SVG Vector Stage"),
+    SOFT_MATTE_STAGE("Soft Matte Stage")
 }
 
 enum class AutoSfxKind(val label: String) {
@@ -877,6 +884,16 @@ enum class AnimatedStickerKind(
     NEWS_CHILD_PROTECTION_ABUSE("Child Protection & Abuse Shield", "শিশু নির্যাতন প্রতিরোধ ও সুরক্ষা বর্ম", StickerCategory.FAMILY_LIFE, StickerMotion.PULSE, listOf("child protection", "child abuse shield", "শিশু নির্যাতন", "শিশু অপব্যবহার", "শিশু শ্রম", "শিশু সুরক্ষা", "হেল্পলাইন ১০৯৮", "অসহায় শিশু")),
     NEWS_FOOD_CRISIS_INSPECTION("Food Crisis, Ration & Adulteration Check", "খাদ্য সংকট, ভেজাল অভিযান ও বাজার তদারকি", StickerCategory.BUSINESS_CORP, StickerMotion.BOUNCE, listOf("food crisis inspection", "food adulteration", "খাদ্য", "খাদ্য সংকট", "ভেজাল খাদ্য", "রেশন বিতরণ", "বাজার তদারকি", "চাল ডাল মজুত", "নিরাপদ খাদ্য")),
     NEWS_ROBBERY_TERROR_CRIME("Robbery, Terror & Homicide Investigation", "ডাকাতি, সন্ত্রাস, খুনাখুনি ও অপরাধ তদন্ত", StickerCategory.CRIME_CONFLICT, StickerMotion.SHAKE, listOf("robbery terror crime", "homicide investigation", "ডাকাত", "ডাকাতি", "সন্ত্রাসী কর্মকাণ্ড", "খুনাখুনি", "মারামারি", "অপব্যবহার", "ভুল তদন্ত", "অপরাধ দমন")),
+
+    // 8 Soft Reference-Style Broadcast Explainer 2D Dioramas (Matte Pastel & Clean Editorial Grammar)
+    SOFT_DECISION_BALANCE_CARD("Soft Decision & Ethics Balance", "সিদ্ধান্ত, নৈতিকতা ও তুলনামূলক পাল্লা", StickerCategory.SOFT_EXPLAINER_2D, StickerMotion.FLOAT, listOf("soft balance", "ethics dilemma", "choice compare", "সিদ্ধান্ত", "নৈতিকতা", "তুলনা", "পক্ষে বিপক্ষে", "ভালো মন্দ", "বিবেচনা", "যুক্তি")),
+    SOFT_SOCIETY_COMMUNITY_CIRCLE("Soft Community & Unity Network", "সমাজ, জনগণ ও সম্মিলিত মানুষ", StickerCategory.SOFT_EXPLAINER_2D, StickerMotion.POP_SPRING, listOf("soft community", "society circle", "citizens group", "সমাজ", "নাগরিক", "জনসাধারণ", "মানবসম্পদ", "একতা", "সম্প্রদায়", "সংগঠন", "সদস্য দল")),
+    SOFT_DIPLOMACY_GLOBE_ARCS("Soft Global Diplomacy & Trade Arcs", "বিশ্ব মানচিত্র, কূটনীতি ও যোগাযোগ", StickerCategory.WORLD_GEO_DIPLOMACY, StickerMotion.FLOAT, listOf("soft diplomacy", "global trade arcs", "world relation", "বিশ্ব মানচিত্র", "কূটনীতি", "আন্তর্জাতিক সম্পর্ক", "বাণিজ্য পথ", "বৈশ্বিক", "দূতাবাস", "চুক্তি")),
+    SOFT_TIMELINE_CHAPTER_FLOW("Soft 3-Step Timeline Progression", "ঘটনাপ্রবাহ, ইতিহাস ও ধাপ রেখা", StickerCategory.SOFT_EXPLAINER_2D, StickerMotion.GLIDE_RISE, listOf("soft timeline", "chapter progression", "history steps", "ঘটনাপ্রবাহ", "ইতিহাস", "ধারাবাহিকতা", "পর্যায়ক্রম", "অধ্যায়", "পটভূমি", "বিবর্তন")),
+    SOFT_ECONOMY_BASKET_TREND("Soft Economy, Budget & Household Dial", "অর্থনীতি, বাজার ও জীবনযাত্রা ব্যয়", StickerCategory.ECON_SOCIETY_FOOD, StickerMotion.PULSE, listOf("soft economy", "household budget", "market price dial", "জীবনযাত্রার ব্যয়", "সংসার খরচ", "বাজার দর", "বাজেট", "আয় ব্যয়", "মূল্যস্ফীতি", "সাশ্রয়")),
+    SOFT_COURTHOUSE_VERDICT_PILLAR("Soft Justice, Constitution & Probe", "আদালত, সংবিধান ও আইনি প্রক্রিয়া", StickerCategory.CIVIC_LAW_SECURITY, StickerMotion.PULSE, listOf("soft court", "constitution pillar", "legal inquiry", "আদালত", "সংবিধান", "আইনি প্রক্রিয়া", "হাইকোর্ট", "সুপ্রিম কোর্ট", "বিচার বিভাগ", "রায়", "অভিযোগপত্র")),
+    SOFT_TECH_SHIELD_VAULT("Soft Cyber Safety & Digital Shield", "ডিজিটাল সুরক্ষা, ডেটা ও প্রযুক্তি", StickerCategory.SOFT_EXPLAINER_2D, StickerMotion.PULSE, listOf("soft cyber safety", "digital trust", "privacy vault", "ডিজিটাল নিরাপত্তা", "সাইবার সুরক্ষা", "ডেটা নিরাপত্তা", "অ্যাপ সুরক্ষা", "অনলাইন প্রতারণা", "সচেতনতা")),
+    SOFT_NATURE_CLIMATE_LEAF("Soft Nature, Climate & Agro Harmony", "পরিবেশ, জলবায়ু ও কৃষি ভারসাম্য", StickerCategory.ECON_SOCIETY_FOOD, StickerMotion.FLOAT, listOf("soft climate", "agro leaf", "eco balance", "পরিবেশ", "জলবায়ু", "সবুজায়ন", "নবায়নযোগ্য শক্তি", "কৃষি খাত", "বন্যপ্রাণী", "নদী রক্ষা")),
 
     VECTOR_MORPH_SHAPE("2D Vector Morph", "ভেক্টর মর্ফ শেপ", StickerCategory.ADVANCED_2D, StickerMotion.PULSE, listOf("morph", "shape morph", "vector morph", "pen shape", "মর্ফ", "শেপ অ্যানিমেশন")),
     PEN_MOTION_PATH("Pen Curve Path", "পেন কার্ভ পাথ", StickerCategory.DOODLE_VFX, StickerMotion.FLOAT, listOf("pen tool", "bezier", "curve path", "পেন টুল", "কার্ভ পাথ")),

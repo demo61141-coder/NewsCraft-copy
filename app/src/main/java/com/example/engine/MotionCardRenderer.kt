@@ -167,6 +167,66 @@ object MotionCardRenderer {
             return
         }
 
+        if (item.motionCardStyle == MotionCardStyle.SOFT_MATTE_STAGE) {
+            val visualSize = (minDim * 0.50f * baseScale).coerceIn(minDim * 0.30f, minDim * 0.66f)
+            canvas.save()
+            canvas.scale(animScale, animScale, cx, cy)
+
+            // Soft diffused outer halo + gentle frosted matte card without harsh neon boxes
+            val glow = 0.88f + 0.12f * abs(sin(t * 2.1f))
+            fillPaint.color = Color.argb((animAlpha * 0.14f * glow).toInt(), 94, 234, 212)
+            canvas.drawCircle(cx, cy, visualSize * 0.60f, fillPaint)
+            rectF.set(cx - visualSize * 0.54f, cy - visualSize * 0.52f, cx + visualSize * 0.54f, cy + visualSize * 0.52f)
+            fillPaint.color = Color.argb((animAlpha * 0.24f).toInt(), 18, 30, 42)
+            canvas.drawRoundRect(rectF, visualSize * 0.14f, visualSize * 0.14f, fillPaint)
+
+            drawInnerVisual(cx, cy, visualSize * 0.94f, localMs, animAlpha)
+
+            val rawFooter = if (item.showLabelOnVideo) item.calloutBadge.ifBlank { item.label }.trim() else ""
+            val footerText = if (SvgVectorSceneRenderer.containsAnyDigit(rawFooter)) {
+                SvgVectorSceneRenderer.animateMetricCounterText(rawFooter, localMs)
+            } else {
+                rawFooter
+            }
+            if (footerText.isNotBlank()) {
+                textPaint.typeface = headlineFace
+                textPaint.textAlign = Paint.Align.CENTER
+                textPaint.textSize = (minDim * 0.031f).coerceIn(11f, 32f)
+                val maxW = w * 0.72f
+                val m = textPaint.measureText(footerText)
+                if (m > maxW && m > 1f) textPaint.textSize *= (maxW / m)
+                val padH = textPaint.textSize * 0.82f
+                val padV = textPaint.textSize * 0.34f
+                val pillW = textPaint.measureText(footerText) + padH * 2f
+                val pillH = textPaint.textSize + padV * 2f
+                val pillCy = (cy + visualSize * 0.58f).coerceAtMost(h * 0.71f)
+                val rad = pillH * 0.50f
+                rectF.set(cx - pillW / 2f, pillCy - pillH / 2f, cx + pillW / 2f, pillCy + pillH / 2f)
+                fillPaint.color = Color.argb((animAlpha * 0.90f).toInt(), 20, 32, 44)
+                canvas.drawRoundRect(rectF, rad, rad, fillPaint)
+                strokePaint.color = Color.argb((animAlpha * 0.45f).toInt(), 94, 234, 212)
+                strokePaint.strokeWidth = (minDim * 0.0028f).coerceAtLeast(1.3f)
+                canvas.drawRoundRect(rectF, rad, rad, strokePaint)
+                textPaint.color = Color.argb(animAlpha, 240, 253, 250)
+                canvas.drawText(footerText, cx, pillCy + textPaint.textSize * 0.34f, textPaint)
+            }
+
+            if (item.isNegated) {
+                val rx = (cx + visualSize * 0.44f).coerceAtMost(w - minDim * 0.07f)
+                val ry = (cy - visualSize * 0.44f).coerceAtLeast(minDim * 0.07f)
+                val badgeR = (visualSize * 0.14f).coerceIn(12f, minDim * 0.055f)
+                fillPaint.color = Color.argb(animAlpha, 220, 38, 38)
+                canvas.drawCircle(rx, ry, badgeR, fillPaint)
+                strokePaint.color = Color.argb(animAlpha, 255, 255, 255)
+                strokePaint.strokeWidth = (badgeR * 0.24f).coerceAtLeast(2f)
+                val arm = badgeR * 0.45f
+                canvas.drawLine(rx - arm, ry - arm, rx + arm, ry + arm, strokePaint)
+                canvas.drawLine(rx + arm, ry - arm, rx - arm, ry + arm, strokePaint)
+            }
+            canvas.restore()
+            return
+        }
+
         if (item.motionCardStyle == MotionCardStyle.DOC_EDITORIAL_CLEAN) {
             val visualSize = (minDim * 0.46f * baseScale).coerceIn(minDim * 0.28f, minDim * 0.62f)
             canvas.save()
@@ -729,6 +789,7 @@ object MotionCardRenderer {
             MotionCardStyle.ELI5_CLEAN_VECTOR,
             MotionCardStyle.VECTOR_STAGE,
             MotionCardStyle.SVG_STAGE,
+            MotionCardStyle.SOFT_MATTE_STAGE,
             MotionCardStyle.NONE -> Triple(
                 Color.argb(animAlpha, 14, 18, 28),
                 Color.argb(animAlpha, 8, 12, 20),

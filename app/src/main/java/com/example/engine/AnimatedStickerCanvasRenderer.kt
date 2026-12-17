@@ -84,6 +84,10 @@ object AnimatedStickerCanvasRenderer {
             StickerCategory.FLAT_VECTOR_2D -> Color.rgb(10, 30, 26) to Color.rgb(4, 12, 12)
             StickerCategory.ADVANCED_2D -> Color.rgb(10, 24, 42) to Color.rgb(4, 10, 18)
             StickerCategory.SVG_VECTOR -> Color.rgb(12, 24, 38) to Color.rgb(5, 11, 20)
+            StickerCategory.SOFT_EXPLAINER_2D -> Color.rgb(16, 46, 52) to Color.rgb(8, 22, 26)
+            StickerCategory.CIVIC_LAW_SECURITY -> Color.rgb(20, 32, 54) to Color.rgb(10, 16, 28)
+            StickerCategory.WORLD_GEO_DIPLOMACY -> Color.rgb(18, 38, 60) to Color.rgb(9, 18, 30)
+            StickerCategory.ECON_SOCIETY_FOOD -> Color.rgb(28, 44, 38) to Color.rgb(12, 20, 18)
             StickerCategory.FORCES_DEFENSE -> Color.rgb(16, 48, 28) to Color.rgb(8, 18, 22)
             StickerCategory.DOODLE_VFX -> Color.rgb(42, 16, 74) to Color.rgb(8, 12, 26)
             StickerCategory.CARTOON_SPOOKY -> Color.rgb(36, 14, 58) to Color.rgb(10, 8, 22)
@@ -577,6 +581,7 @@ object AnimatedStickerCanvasRenderer {
             AnimatedStickerKind.PEN_MOTION_PATH -> drawPenMotionBadge(canvas, r, t, alpha)
             else -> {
                 if (!FactNewsDioramaShapes.drawFactNewsDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&
+                    !SoftExplainerDioramaShapes.drawSoftDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&
                     !StorytellingDioramaShapes.drawStoryDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !NewsExpandedDioramaShapes.drawExpandedDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !StoryFableDioramaShapes.drawStoryFableDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
