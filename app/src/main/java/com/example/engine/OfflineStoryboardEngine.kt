@@ -192,6 +192,30 @@ object OfflineStoryboardEngine {
         "accident", "crash", "road accident", "fire", "corruption", "bribe", "crime", "arrest", "fraud", "scam",
         "kidnapping", "robbery", "child abuse"
     )
+    private val accidentDisasterSignals = listOf(
+        "সড়ক দুর্ঘটনা", "মহাসড়কে দুর্ঘটনা", "বাস", "ট্রাক", "লরি", "পিকআপ", "অটোরিকশা", "সিএনজি", "মোটরসাইকেল",
+        "সংঘর্ষ", "চাপায়", "ধাক্কা", "মুখোমুখি", "উল্টে", "অগ্নিকাণ্ড", "আগুন", "শর্টসার্কিট", "পুড়ে", "ফায়ার সার্ভিস",
+        "বিধ্বস্ত", "উড়োজাহাজ বিধ্বস্ত", "বিমান বিধ্বস্ত", "লঞ্চ ডুবি", "দগ্ধ", "আহত", "নিহত", "দোকান পুড়ে",
+        "collision", "crash", "short circuit", "fire", "arson", "blaze", "plane crash", "injured", "killed"
+    )
+    private val crimeInvestigationSignals = listOf(
+        "ছুরিকাঘাত", "মরদেহ উদ্ধার", "লাশ উদ্ধার", "ময়নাতদন্ত", "সুরতহাল", "পিবিআই", "হাতুড়ি", "রশি",
+        "হত্যাকাণ্ড", "খুন", "খুনাখুনি", "আত্মহত্যা", "গলা কেটে", "গলা কাটার", "নির্যাতন", "অপহরণ", "জিম্মি",
+        "ছিনতাই", "ডাকাতি", "গ্রেপ্তার", "গ্রেফতার", "আসামি", "মামলা", "থানা", "তদন্ত", "পুলিশি অভিযান",
+        "murder", "forensic", "autopsy", "stabbing", "abduction", "robbery", "pbi", "crime scene"
+    )
+    private val politicsDiplomacySignals = listOf(
+        "বিএনপি", "আওয়ামী লীগ", "জামায়াত", "ধাওয়া-পাল্টা", "ধাওয়া পাল্টা", "ককটেল", "টিয়ারশেল", "কাঁদানে গ্যাস",
+        "হাতাহাতি", "বিক্ষোভ", "মিছিল", "সমাবেশ", "অবরোধ", "নির্বাচন", "গঙ্গার পানি", "পানিবণ্টন", "ফারাক্কা",
+        "সীমান্তে ড্রোন", "কূটনীতি", "চুক্তি", "দিল্লি", "পররাষ্ট্র", "প্রধানমন্ত্রী", "সংসদ",
+        "protest", "teargas", "cocktail", "water treaty", "border drone", "diplomacy", "election"
+    )
+    private val economyTechSignals = listOf(
+        "সঞ্চয়পত্র", "নিবন্ধন মাশুল", "মাশুল", "বিলিয়নিয়ার", "ইলন মাস্ক", "সম্পদের পরিমাণ", "নিলামে", "কোটি রুপি",
+        "জেমিনাই", "টাইটানিয়াম", "সাইবার নিরাপত্তা", "সাইবার হামলা", "ম্যালওয়্যার", "জিরো-ডে", "কোড বিশ্লেষণ",
+        "এআই", "হ্যাকার", "ফিশিং", "ডিপফেক", "টাকার ক্ষতি",
+        "billionaire", "net worth", "auction", "cybersecurity", "malware", "zero-day", "gemini titanium"
+    )
     private val warConflictSignals = listOf(
         "যুদ্ধ", "যুদ্ধবিরতি", "রণাঙ্গন", "সামরিক সংঘাত", "বোমা হামলা", "গোলাবর্ষণ", "আগ্রাসন", "সেনা অভিযান",
         "আন্তর্জাতিক সংঘাত", "নিষেধাজ্ঞা", "ক্ষেপণাস্ত্র হামলা", "যুদ্ধবিমান হামলা", "সশস্ত্র সংঘাত",
@@ -657,6 +681,10 @@ object OfflineStoryboardEngine {
         val motivationHits = motivationSignals.count { lower.contains(foldBnText(it)) }
         val businessHits = businessSignals.count { lower.contains(foldBnText(it)) }
         val accidentHits = accidentCrimeSignals.count { lower.contains(foldBnText(it)) }
+        val accidentDisasterHits = accidentDisasterSignals.count { lower.contains(foldBnText(it)) }
+        val crimeInvestigationHits = crimeInvestigationSignals.count { lower.contains(foldBnText(it)) }
+        val politicsDiplomacyHits = politicsDiplomacySignals.count { lower.contains(foldBnText(it)) }
+        val economyTechHits = economyTechSignals.count { lower.contains(foldBnText(it)) }
         val warHits = warConflictSignals.count { lower.contains(foldBnText(it)) }
         val educationHits = educationSignals.count { lower.contains(foldBnText(it)) }
         val infoHits = informativeSignals.count { lower.contains(foldBnText(it)) }
@@ -666,9 +694,20 @@ object OfflineStoryboardEngine {
         val topScore = maxOf(
             storybookHits, islamicMoralHits, eli5Hits, politicalHits, factHits, defenseHits,
             roastHits, funnyHits, sportsHits, motivationHits, businessHits,
-            accidentHits, warHits, educationHits, infoHits, lifestyleHits, docHits
+            accidentHits, accidentDisasterHits, crimeInvestigationHits, politicsDiplomacyHits, economyTechHits,
+            warHits, educationHits, infoHits, lifestyleHits, docHits
         )
         if (topScore == 0) return AutoContentStyle.BREAKING_NEWS
+
+        // Preserve ACCIDENT_CRIME whenever corruption/bribe/irregularity co-occurs with accident/fire
+        val hasCorruptionCue = lower.contains(foldBnText("ঘুষ")) ||
+            lower.contains(foldBnText("অনিয়ম")) ||
+            lower.contains(foldBnText("দুর্নীতি")) ||
+            lower.contains("bribe") ||
+            lower.contains("corruption")
+        if (hasCorruptionCue && accidentHits >= 2 && accidentHits >= topScore - 1) {
+            return AutoContentStyle.ACCIDENT_CRIME
+        }
 
         return when {
             storybookHits == topScore -> AutoContentStyle.STORYBOOK_2D
@@ -684,6 +723,11 @@ object OfflineStoryboardEngine {
             sportsHits == topScore -> AutoContentStyle.SPORTS
             motivationHits == topScore -> AutoContentStyle.MOTIVATIONAL
             businessHits == topScore -> AutoContentStyle.BUSINESS
+            accidentHits == topScore && hasCorruptionCue -> AutoContentStyle.ACCIDENT_CRIME
+            accidentDisasterHits == topScore -> AutoContentStyle.ACCIDENT_DISASTER
+            crimeInvestigationHits == topScore -> AutoContentStyle.CRIME_INVESTIGATION
+            politicsDiplomacyHits == topScore -> AutoContentStyle.POLITICS_DIPLOMACY
+            economyTechHits == topScore -> AutoContentStyle.ECONOMY_TECH
             accidentHits == topScore -> AutoContentStyle.ACCIDENT_CRIME
             warHits == topScore -> AutoContentStyle.WAR_CONFLICT
             educationHits == topScore -> AutoContentStyle.EDUCATION
@@ -847,7 +891,39 @@ object OfflineStoryboardEngine {
         requiredCategories: Set<StickerCategory>? = null,
         isStoryFableContext: Boolean = false,
         allowOptionalSvg: Boolean = false
-    ): List<StickerCatalogEntry> {
+    ): List<StickerCatalogEntry> = matchCatalogWithConfidence(
+        text = text,
+        recentIds = recentIds,
+        recentKinds = recentKinds,
+        lastPrimaryKind = lastPrimaryKind,
+        kindUsageCounts = kindUsageCounts,
+        lastCategory = lastCategory,
+        preferredCategory = preferredCategory,
+        enableSemanticFallback = enableSemanticFallback,
+        semanticIntent = semanticIntent,
+        parentContextText = parentContextText,
+        preferredCategories = preferredCategories,
+        requiredCategories = requiredCategories,
+        isStoryFableContext = isStoryFableContext,
+        allowOptionalSvg = allowOptionalSvg
+    ).first
+
+    private fun matchCatalogWithConfidence(
+        text: String,
+        recentIds: Collection<String>,
+        recentKinds: Collection<AnimatedStickerKind>,
+        lastPrimaryKind: AnimatedStickerKind?,
+        kindUsageCounts: Map<AnimatedStickerKind, Int>,
+        lastCategory: StickerCategory?,
+        preferredCategory: StickerCategory? = null,
+        enableSemanticFallback: Boolean = false,
+        semanticIntent: BeatSemanticIntent = BeatSemanticIntent.NONE,
+        parentContextText: String = "",
+        preferredCategories: Set<StickerCategory> = emptySet(),
+        requiredCategories: Set<StickerCategory>? = null,
+        isStoryFableContext: Boolean = false,
+        allowOptionalSvg: Boolean = false
+    ): Pair<List<StickerCatalogEntry>, Int> {
         val rawLower = foldBnText(text)
         val parentLower = if (parentContextText.isNotBlank() && parentContextText != text) {
             foldBnText(parentContextText)
@@ -867,7 +943,7 @@ object OfflineStoryboardEngine {
         } else {
             emptyList()
         }
-        if (stemmedTokens.isEmpty() && parentDomainTokens.isEmpty()) return emptyList()
+        if (stemmedTokens.isEmpty() && parentDomainTokens.isEmpty()) return emptyList<StickerCatalogEntry>() to 0
 
         val index = StickerCatalogRegistry.keywordIndex
         val hitScores = HashMap<StickerCatalogEntry, Int>(64)
@@ -933,6 +1009,7 @@ object OfflineStoryboardEngine {
         }
 
         // Deep semantic script analyzer: refine ambiguous matches or elevate bare narrative beats with ADV_*/FLAT_* vectors
+        val syntheticSemanticBoost = HashMap<StickerCatalogEntry, Int>()
         if (enableSemanticFallback && semanticIntent != BeatSemanticIntent.NONE) {
             val preferredKinds = semanticIntent.preferredKinds
             val maxRawBeforeBoost = hitScores.values.maxOrNull() ?: 0
@@ -940,12 +1017,15 @@ object OfflineStoryboardEngine {
                 for (k in preferredKinds) {
                     val catEntry = StickerCatalogRegistry.defaultForKind(k)
                     val cur = hitScores[catEntry] ?: 0
-                    hitScores[catEntry] = maxOf(cur, 6) + if (cur > 0) 4 else 0
+                    val nextScore = maxOf(cur, 6) + if (cur > 0) 4 else 0
+                    hitScores[catEntry] = nextScore
+                    syntheticSemanticBoost[catEntry] = (syntheticSemanticBoost[catEntry] ?: 0) + (nextScore - cur)
                 }
             } else {
                 for (entry in hitScores.keys.toList()) {
                     if (entry.baseKind in preferredKinds) {
                         hitScores[entry] = (hitScores[entry] ?: 0) + 5
+                        syntheticSemanticBoost[entry] = (syntheticSemanticBoost[entry] ?: 0) + 5
                     }
                 }
             }
@@ -1179,7 +1259,7 @@ object OfflineStoryboardEngine {
         if (hasSoftTechShieldSignal) seedNewsKind(AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT, 14)
         if (hasSoftClimateSignal) seedNewsKind(AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF, 14)
 
-        if (hitScores.isEmpty()) return emptyList()
+        if (hitScores.isEmpty()) return emptyList<StickerCatalogEntry>() to 0
 
         // Award strong phrase-match bonus to multi-word keywords (e.g., "বাংলাদেশ বিমান বাহিনী", "অজ্ঞাত উড়ন্ত বস্তু")
         val stemmedJoinedText = stemmedTokens.joinToString(" ")
@@ -1570,9 +1650,11 @@ object OfflineStoryboardEngine {
 
         // Filter out heavily penalized off-domain hits so semantic/fallback can step in cleanly
         val viable = scored.filter { it.third > -50 }.toList()
-        if (viable.isEmpty()) return emptyList()
+        if (viable.isEmpty()) return emptyList<StickerCatalogEntry>() to 0
 
-        val first = viable.first().first
+        val firstTriple = viable.first()
+        val first = firstTriple.first
+        val bestConfidence = (firstTriple.second - (syntheticSemanticBoost[first] ?: 0)).coerceAtLeast(0)
         // Pick a second distinct visual from a different baseKind only occasionally when fresh
         val second = viable.drop(1)
             .firstOrNull { (cand, rawHits, _) ->
@@ -1583,7 +1665,8 @@ object OfflineStoryboardEngine {
                     cand.id !in recentIds
             }?.first
 
-        return if (second != null) listOf(first, second) else listOf(first)
+        val list = if (second != null) listOf(first, second) else listOf(first)
+        return list to bestConfidence
     }
 
     fun extractFocusKeyword(text: String): String {
@@ -1802,9 +1885,11 @@ object OfflineStoryboardEngine {
 
         val targetBeatMs = when (resolvedStyle) {
             AutoContentStyle.ROASTING_NEWS, AutoContentStyle.FUNNY_MEME -> 1400L
-            AutoContentStyle.SPORTS, AutoContentStyle.ACCIDENT_CRIME -> 1450L
+            AutoContentStyle.SPORTS, AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER -> 1450L
+            AutoContentStyle.CRIME_INVESTIGATION -> 1600L
+            AutoContentStyle.POLITICS_DIPLOMACY -> 1650L
+            AutoContentStyle.ECONOMY_TECH, AutoContentStyle.BUSINESS -> 1650L
             AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION -> 1600L
-            AutoContentStyle.BUSINESS -> 1650L
             AutoContentStyle.SOCIAL_LIFESTYLE -> 1650L
             AutoContentStyle.WAR_CONFLICT, AutoContentStyle.MOTIVATIONAL -> 1800L
             AutoContentStyle.STORYBOOK_2D, AutoContentStyle.ISLAMIC_MORAL_STORY -> 1900L
@@ -1821,14 +1906,15 @@ object OfflineStoryboardEngine {
         val overlays = mutableListOf<TextOverlayItem>()
 
         val motionCycle = when (resolvedStyle) {
-            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.FUNNY_MEME, AutoContentStyle.SPORTS, AutoContentStyle.ACCIDENT_CRIME -> listOf(
+            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.FUNNY_MEME, AutoContentStyle.SPORTS,
+            AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER -> listOf(
                 PhotoMotionPreset.POP_PUNCH,
                 PhotoMotionPreset.FLASH_PULSE,
                 PhotoMotionPreset.ZOOM_IN,
                 PhotoMotionPreset.HEARTBEAT,
                 PhotoMotionPreset.TILT_DRIFT
             )
-            AutoContentStyle.INFORMATIVE, AutoContentStyle.BUSINESS, AutoContentStyle.EDUCATION -> listOf(
+            AutoContentStyle.INFORMATIVE, AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH, AutoContentStyle.EDUCATION -> listOf(
                 PhotoMotionPreset.ZOOM_IN,
                 PhotoMotionPreset.DIAG_SWEEP,
                 PhotoMotionPreset.PAN_RIGHT,
@@ -1876,7 +1962,7 @@ object OfflineStoryboardEngine {
         }
 
         val effectiveTransitions = when (resolvedStyle) {
-            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.ACCIDENT_CRIME -> listOf(
+            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER -> listOf(
                 NewsTransition.RGB_SPLIT_GLITCH,
                 NewsTransition.ZOOM_CUT,
                 NewsTransition.GLITCH_SCAN,
@@ -1888,7 +1974,7 @@ object OfflineStoryboardEngine {
                 NewsTransition.ZOOM_CUT,
                 NewsTransition.NEWS_SWEEP_WIPE
             )
-            AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION, AutoContentStyle.BUSINESS -> listOf(
+            AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION, AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH -> listOf(
                 NewsTransition.NEWS_SWEEP_WIPE,
                 NewsTransition.SLIDE_LEFT,
                 NewsTransition.WIPE_BAR,
@@ -1909,7 +1995,7 @@ object OfflineStoryboardEngine {
                 NewsTransition.SLIDE_LEFT,
                 NewsTransition.DIP_BLACK
             )
-            AutoContentStyle.POLITICAL_EXPLAINER_2D -> listOf(
+            AutoContentStyle.POLITICAL_EXPLAINER_2D, AutoContentStyle.POLITICS_DIPLOMACY -> listOf(
                 NewsTransition.NEWS_SWEEP_WIPE,
                 NewsTransition.CROSSFADE,
                 NewsTransition.SLIDE_LEFT,
@@ -1921,7 +2007,7 @@ object OfflineStoryboardEngine {
                 NewsTransition.ZOOM_CUT,
                 NewsTransition.IRIS_CIRCLE
             )
-            AutoContentStyle.DOCUMENTARY -> listOf(
+            AutoContentStyle.DOCUMENTARY, AutoContentStyle.CRIME_INVESTIGATION -> listOf(
                 NewsTransition.IRIS_CIRCLE,
                 NewsTransition.NEWS_SWEEP_WIPE,
                 NewsTransition.ZOOM_CUT,
@@ -1935,11 +2021,11 @@ object OfflineStoryboardEngine {
             }
         }
         val beatFilter = when (resolvedStyle) {
-            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.ACCIDENT_CRIME -> NewsFilter.ROAST_HIGH_CONTRAST
+            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER -> NewsFilter.ROAST_HIGH_CONTRAST
             AutoContentStyle.FUNNY_MEME -> NewsFilter.COMEDY_POP
             AutoContentStyle.STORYBOOK_2D, AutoContentStyle.ISLAMIC_MORAL_STORY, AutoContentStyle.MOTIVATIONAL -> NewsFilter.ISLAMIC_WARM_GOLD
             AutoContentStyle.DEFENSE_GEO_2D, AutoContentStyle.WAR_CONFLICT -> NewsFilter.FIELD_REPORT_RAW
-            AutoContentStyle.DOCUMENTARY -> NewsFilter.CINEMA_DRAMA
+            AutoContentStyle.DOCUMENTARY, AutoContentStyle.CRIME_INVESTIGATION -> NewsFilter.CINEMA_DRAMA
             AutoContentStyle.INFORMATIVE, AutoContentStyle.FACT_EXPLAINER_2D, AutoContentStyle.SPORTS -> NewsFilter.VIRAL_PUNCH
             else -> NewsFilter.BROADCAST_CRISP
         }
@@ -1971,13 +2057,13 @@ object OfflineStoryboardEngine {
                 MotionCardStyle.DOC_EDITORIAL_CLEAN,
                 MotionCardStyle.GLASS_PHOTO_CARD
             )
-            AutoContentStyle.BUSINESS -> listOf(
+            AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH -> listOf(
                 MotionCardStyle.CYBER_KINETIC_CARD,
                 MotionCardStyle.FACT_HUD_CARD,
                 MotionCardStyle.LUXURY_GOLD_CARD,
                 MotionCardStyle.NEON_GLASS_HOLO
             )
-            AutoContentStyle.ACCIDENT_CRIME -> listOf(
+            AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER, AutoContentStyle.CRIME_INVESTIGATION -> listOf(
                 MotionCardStyle.TACTICAL_HUD_CARD,
                 MotionCardStyle.ROAST_MEME_CARD,
                 MotionCardStyle.EDITORIAL_FRAME,
@@ -1988,6 +2074,11 @@ object OfflineStoryboardEngine {
                 MotionCardStyle.TACTICAL_HUD_CARD,
                 MotionCardStyle.DOC_CHRONICLE_CARD,
                 MotionCardStyle.EDITORIAL_FRAME
+            )
+            AutoContentStyle.POLITICS_DIPLOMACY -> listOf(
+                MotionCardStyle.POLITICAL_EDITORIAL_CARD,
+                MotionCardStyle.EDITORIAL_FRAME,
+                MotionCardStyle.DOC_CHRONICLE_CARD
             )
             AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION -> listOf(
                 MotionCardStyle.CYBER_KINETIC_CARD,
@@ -2309,14 +2400,15 @@ object OfflineStoryboardEngine {
                 AutoContentStyle.ISLAMIC_MORAL_STORY -> islamicMoralBgPool
                 AutoContentStyle.FACT_EXPLAINER_2D -> factExplainerBgPool
                 AutoContentStyle.POLITICAL_EXPLAINER_2D -> politicalExplainerBgPool
+                AutoContentStyle.POLITICS_DIPLOMACY -> documentaryBgPool + politicalExplainerBgPool
                 AutoContentStyle.DEFENSE_GEO_2D -> defenseGeoBgPool
                 AutoContentStyle.ELI5_EXPLAINER_2D -> eli5BgPool
                 AutoContentStyle.ROASTING_NEWS -> roastBgPool + documentaryBgPool
                 AutoContentStyle.FUNNY_MEME -> funnyBgPool + infoBgPool
                 AutoContentStyle.SPORTS -> sportsBgPool + infoBgPool
                 AutoContentStyle.MOTIVATIONAL -> motivationBgPool + infoBgPool
-                AutoContentStyle.BUSINESS -> businessBgPool + infoBgPool
-                AutoContentStyle.ACCIDENT_CRIME -> accidentCrimeBgPool + documentaryBgPool
+                AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH -> businessBgPool + infoBgPool
+                AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER, AutoContentStyle.CRIME_INVESTIGATION -> accidentCrimeBgPool + documentaryBgPool
                 AutoContentStyle.WAR_CONFLICT -> warConflictBgPool + defenseGeoBgPool
                 AutoContentStyle.EDUCATION -> educationBgPool + infoBgPool
                 AutoContentStyle.INFORMATIVE -> infoBgPool + documentaryBgPool
@@ -2343,11 +2435,12 @@ object OfflineStoryboardEngine {
             AutoContentStyle.FACT_EXPLAINER_2D,
             AutoContentStyle.POLITICAL_EXPLAINER_2D,
             AutoContentStyle.ELI5_EXPLAINER_2D -> OverlayStyle.DOC_FACT_CHIP
-            AutoContentStyle.DEFENSE_GEO_2D, AutoContentStyle.WAR_CONFLICT -> OverlayStyle.DOC_HEADLINE_OCHRE
+            AutoContentStyle.DEFENSE_GEO_2D, AutoContentStyle.WAR_CONFLICT, AutoContentStyle.POLITICS_DIPLOMACY -> OverlayStyle.DOC_HEADLINE_OCHRE
             AutoContentStyle.ROASTING_NEWS -> OverlayStyle.ROAST_STAMP
             AutoContentStyle.FUNNY_MEME, AutoContentStyle.MOTIVATIONAL -> OverlayStyle.AMBER_TAG
-            AutoContentStyle.SPORTS, AutoContentStyle.BUSINESS, AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION -> OverlayStyle.NEON_SLAM
-            AutoContentStyle.ACCIDENT_CRIME -> OverlayStyle.RED_PILL
+            AutoContentStyle.SPORTS, AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH,
+            AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION -> OverlayStyle.NEON_SLAM
+            AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER, AutoContentStyle.CRIME_INVESTIGATION -> OverlayStyle.RED_PILL
             AutoContentStyle.SOCIAL_LIFESTYLE -> OverlayStyle.DOC_HEADLINE_OCHRE
             AutoContentStyle.DOCUMENTARY -> OverlayStyle.DARK_BOX
             else -> OverlayStyle.RED_PILL
@@ -2473,7 +2566,20 @@ object OfflineStoryboardEngine {
             } else {
                 parentProfile.intent
             }
-            var matchedEntries = matchCatalogForBeat(
+            val isNonStickerTextModeForMatch = visualMode == AutoVisualMode.PURE_VECTOR ||
+                visualMode == AutoVisualMode.ANIMATION_2D ||
+                visualMode == AutoVisualMode.SVG_SCENE
+            val eventReenactmentSpec = if (
+                customBgAsset == null &&
+                customFgAssets.isEmpty() &&
+                !storyContextActive &&
+                !isNonStickerTextModeForMatch
+            ) {
+                EventReenactmentMatcher.matchEventForBeat(beat.text, beat.parentCueText, resolvedStyle)
+            } else {
+                null
+            }
+            var (matchedEntries, matchConfidence) = matchCatalogWithConfidence(
                 text = beat.text,
                 recentIds = recentCatalogIds,
                 recentKinds = recentKinds,
@@ -2489,9 +2595,9 @@ object OfflineStoryboardEngine {
                 isStoryFableContext = storyContextActive,
                 allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
             )
-            // If sliced sub-beat had no direct keywords (e.g., verb tail), inspect parent cue with strict anti-repeat
-            if (matchedEntries.isEmpty() && beat.parentCueText != beat.text) {
-                matchedEntries = matchCatalogForBeat(
+            // If sliced sub-beat had weak/no direct keywords (e.g., verb tail), inspect parent cue with strict anti-repeat
+            if ((matchedEntries.isEmpty() || matchConfidence < 6) && beat.parentCueText != beat.text) {
+                val parentMatch = matchCatalogWithConfidence(
                     text = beat.parentCueText,
                     recentIds = recentCatalogIds,
                     recentKinds = recentKinds,
@@ -2507,6 +2613,32 @@ object OfflineStoryboardEngine {
                     isStoryFableContext = storyContextActive,
                     allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
                 )
+                if (matchedEntries.isEmpty()) {
+                    matchedEntries = parentMatch.first
+                }
+                if (parentMatch.second > matchConfidence) {
+                    matchConfidence = parentMatch.second
+                }
+            }
+
+            val hasConcreteSemanticIntent = resolvedSemanticIntent != BeatSemanticIntent.NONE &&
+                resolvedSemanticIntent != BeatSemanticIntent.SPEAKER_QUOTE
+            val isConfidentCatalogMatch = matchedEntries.isNotEmpty() &&
+                (matchConfidence >= 6 || hasConcreteSemanticIntent)
+            val isNewsKineticEligible = customBgAsset == null &&
+                customFgAssets.isEmpty() &&
+                !storyContextActive &&
+                !isNonStickerTextModeForMatch &&
+                (visualMode == AutoVisualMode.STICKER_TEXT ||
+                    visualMode == AutoVisualMode.VECTOR_STICKER_TEXT ||
+                    visualMode == AutoVisualMode.SMART_ALL_MIX)
+            val clipReenactmentSpec = when {
+                eventReenactmentSpec != null -> eventReenactmentSpec
+                isNewsKineticEligible && !isConfidentCatalogMatch -> {
+                    val cutMetric = beatProfile.metric ?: parentProfile.metric
+                    EventReenactmentMatcher.buildTextMotionCutSpec(beat.text, beat.parentCueText, cutMetric)
+                }
+                else -> ""
             }
 
             val primaryEntry: StickerCatalogEntry? = matchedEntries.firstOrNull()
@@ -2661,7 +2793,8 @@ object OfflineStoryboardEngine {
                         motionPreset = motionCycle[idx % motionCycle.size],
                         transitionOut = transitionOut,
                         filter = beatFilter,
-                        sceneThemeId = chosenBg
+                        sceneThemeId = chosenBg,
+                        reenactmentSpec = clipReenactmentSpec
                     )
                 )
             }
@@ -2759,7 +2892,9 @@ object OfflineStoryboardEngine {
                 }
             }
 
-            if (customFgAssets.isNotEmpty()) {
+            if (clipReenactmentSpec.isNotBlank()) {
+                // Keyframed event reenactment or TEXT_MOTION_CUT owns the stage cleanly without mismatched random stickers.
+            } else if (customFgAssets.isNotEmpty()) {
                 customFgAssets.forEachIndexed { cIdx, asset ->
                     val isPortrait = asset.role == CustomAssetRole.PERSON_PORTRAIT
                     val isLogoBadge = asset.role == CustomAssetRole.LOGO_BADGE
@@ -3063,14 +3198,23 @@ object OfflineStoryboardEngine {
                 resolvedStyle == AutoContentStyle.ROASTING_NEWS ||
                 resolvedStyle == AutoContentStyle.WAR_CONFLICT ||
                 resolvedStyle == AutoContentStyle.BUSINESS ||
+                resolvedStyle == AutoContentStyle.ECONOMY_TECH ||
                 resolvedStyle == AutoContentStyle.EDUCATION ||
                 resolvedStyle == AutoContentStyle.MOTIVATIONAL ||
                 resolvedStyle == AutoContentStyle.BREAKING_NEWS ||
                 resolvedStyle == AutoContentStyle.SPORTS ||
                 resolvedStyle == AutoContentStyle.ACCIDENT_CRIME ||
+                resolvedStyle == AutoContentStyle.ACCIDENT_DISASTER ||
+                resolvedStyle == AutoContentStyle.CRIME_INVESTIGATION ||
+                resolvedStyle == AutoContentStyle.POLITICS_DIPLOMACY ||
                 documentaryMode
 
-            if (visualMode == AutoVisualMode.STICKER_TEXT && isExplainerComicStyle) {
+            if (clipReenactmentSpec.isNotBlank()) {
+                // Keep full-stage keyframed reenactment & kinetic text cuts clean without mid-stage overlay collision
+                if (beat.parentCueText != lastParentCueText) {
+                    lastParentCueText = beat.parentCueText
+                }
+            } else if (visualMode == AutoVisualMode.STICKER_TEXT && isExplainerComicStyle) {
                 val isNewCue = beat.parentCueText != lastParentCueText
                 if (isNewCue) {
                     lastParentCueText = beat.parentCueText
@@ -3294,9 +3438,11 @@ object OfflineStoryboardEngine {
             AutoContentStyle.FUNNY_MEME -> SubtitlePresetStyle.MEME_IMPACT to SubtitleAnimation.BOUNCE_WORD
             AutoContentStyle.SPORTS -> SubtitlePresetStyle.MEME_IMPACT to SubtitleAnimation.WORD_HIGHLIGHT
             AutoContentStyle.MOTIVATIONAL -> SubtitlePresetStyle.DOC_YELLOW_STROKE to SubtitleAnimation.POP_IN
-            AutoContentStyle.BUSINESS, AutoContentStyle.EDUCATION, AutoContentStyle.INFORMATIVE ->
+            AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH, AutoContentStyle.EDUCATION, AutoContentStyle.INFORMATIVE ->
                 SubtitlePresetStyle.KINETIC_NEON to SubtitleAnimation.WORD_HIGHLIGHT
-            AutoContentStyle.ACCIDENT_CRIME -> SubtitlePresetStyle.ROAST_CRIMSON to SubtitleAnimation.POP_IN
+            AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER -> SubtitlePresetStyle.ROAST_CRIMSON to SubtitleAnimation.POP_IN
+            AutoContentStyle.CRIME_INVESTIGATION -> SubtitlePresetStyle.DOC_YELLOW_STROKE to SubtitleAnimation.POP_IN
+            AutoContentStyle.POLITICS_DIPLOMACY -> SubtitlePresetStyle.POLITICS_WHITE_PILL to SubtitleAnimation.WORD_HIGHLIGHT
             AutoContentStyle.SOCIAL_LIFESTYLE -> SubtitlePresetStyle.DOC_WORD_BOX to SubtitleAnimation.WORD_HIGHLIGHT
             AutoContentStyle.DOCUMENTARY -> SubtitlePresetStyle.DOC_YELLOW_STROKE to SubtitleAnimation.POP_IN
             else -> SubtitlePresetStyle.HIGHLIGHTER_PEN to SubtitleAnimation.POP_IN
@@ -3307,16 +3453,17 @@ object OfflineStoryboardEngine {
             AutoContentStyle.FUNNY_MEME -> "comedy_quirky_bounce"
             AutoContentStyle.SPORTS -> "sports_stadium_drive"
             AutoContentStyle.MOTIVATIONAL -> "motivation_inspire"
-            AutoContentStyle.BUSINESS -> "business_corporate_pulse"
+            AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH -> "business_corporate_pulse"
             AutoContentStyle.WAR_CONFLICT, AutoContentStyle.DEFENSE_GEO_2D -> "war_tactical_tension"
             AutoContentStyle.STORYBOOK_2D -> "studio_ambient"
             AutoContentStyle.ISLAMIC_MORAL_STORY -> "islamic_nasheed_pad"
             AutoContentStyle.INFORMATIVE, AutoContentStyle.FACT_EXPLAINER_2D,
             AutoContentStyle.EDUCATION, AutoContentStyle.ELI5_EXPLAINER_2D -> "studio_ambient"
             AutoContentStyle.DOCUMENTARY, AutoContentStyle.POLITICAL_EXPLAINER_2D,
+            AutoContentStyle.POLITICS_DIPLOMACY, AutoContentStyle.CRIME_INVESTIGATION,
             AutoContentStyle.SOCIAL_LIFESTYLE -> "doc_suspense_drone"
-            AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.BREAKING_NEWS,
-            AutoContentStyle.AUTO_DETECT -> "urgent_pulse"
+            AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER,
+            AutoContentStyle.BREAKING_NEWS, AutoContentStyle.AUTO_DETECT -> "urgent_pulse"
         }
 
         val finalCues = if (
@@ -3325,6 +3472,9 @@ object OfflineStoryboardEngine {
             resolvedStyle == AutoContentStyle.ELI5_EXPLAINER_2D ||
             resolvedStyle == AutoContentStyle.FACT_EXPLAINER_2D ||
             resolvedStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D ||
+            resolvedStyle == AutoContentStyle.POLITICS_DIPLOMACY ||
+            resolvedStyle == AutoContentStyle.CRIME_INVESTIGATION ||
+            resolvedStyle == AutoContentStyle.ECONOMY_TECH ||
             resolvedStyle == AutoContentStyle.INFORMATIVE ||
             resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
             resolvedStyle == AutoContentStyle.SOCIAL_LIFESTYLE ||
@@ -3723,6 +3873,8 @@ object OfflineStoryboardEngine {
         return name to roleWords
     }
 
+    internal fun extractSpeakerNameHint(sentence: String): String? = extractSpeakerAndRole(sentence)?.first
+
     private fun extractQuoteStatement(sentence: String): String? {
         val markers = listOf("জানিয়েছেন", "জানিয়েছেন", "বলেছেন", "দেখেন")
         val found = markers.firstOrNull { sentence.contains(it) } ?: return null
@@ -3735,6 +3887,7 @@ object OfflineStoryboardEngine {
         AutoContentStyle.ISLAMIC_MORAL_STORY -> "ইসলামিক গল্প"
         AutoContentStyle.FACT_EXPLAINER_2D -> "01  ফ্যাক্ট বিশ্লেষণ"
         AutoContentStyle.POLITICAL_EXPLAINER_2D -> "আজকের প্রসঙ্গ"
+        AutoContentStyle.POLITICS_DIPLOMACY -> "রাজনীতি ও কূটনীতি"
         AutoContentStyle.DEFENSE_GEO_2D -> "DEFENSE • AIRSPACE OPS"
         AutoContentStyle.ELI5_EXPLAINER_2D -> "সহজ ভাষায় ELI5"
         AutoContentStyle.ROASTING_NEWS -> "ROAST DESK • HOT TAKE"
@@ -3742,7 +3895,10 @@ object OfflineStoryboardEngine {
         AutoContentStyle.SPORTS -> "খেলাধুলা • SPORTS REEL"
         AutoContentStyle.MOTIVATIONAL -> "অনুপ্রেরণা • MINDSET"
         AutoContentStyle.BUSINESS -> "অর্থনীতি ও ব্যবসা"
+        AutoContentStyle.ECONOMY_TECH -> "অর্থনীতি ও প্রযুক্তি"
         AutoContentStyle.ACCIDENT_CRIME -> "জরুরি সতর্কতা ও তদন্ত"
+        AutoContentStyle.ACCIDENT_DISASTER -> "দুর্ঘটনা ও উদ্ধার"
+        AutoContentStyle.CRIME_INVESTIGATION -> "অপরাধ ও ফরেনসিক"
         AutoContentStyle.WAR_CONFLICT -> "যুদ্ধ ও কূটনীতি"
         AutoContentStyle.EDUCATION -> "শিক্ষা ও বিজ্ঞান ব্যাখ্যা"
         AutoContentStyle.INFORMATIVE -> "EXPLAINER • FACT FILE"
@@ -3762,15 +3918,15 @@ object OfflineStoryboardEngine {
             contentStyle == AutoContentStyle.STORYBOOK_2D ||
                 contentStyle == AutoContentStyle.ISLAMIC_MORAL_STORY -> MotionCardStyle.CREAM_STORY_CARD
             contentStyle == AutoContentStyle.FACT_EXPLAINER_2D -> MotionCardStyle.FACT_HUD_CARD
-            contentStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D -> MotionCardStyle.POLITICAL_EDITORIAL_CARD
+            contentStyle == AutoContentStyle.POLITICAL_EXPLAINER_2D || contentStyle == AutoContentStyle.POLITICS_DIPLOMACY -> MotionCardStyle.POLITICAL_EDITORIAL_CARD
             contentStyle == AutoContentStyle.DEFENSE_GEO_2D || contentStyle == AutoContentStyle.WAR_CONFLICT -> MotionCardStyle.DEFENSE_RADAR_HUD
             contentStyle == AutoContentStyle.ELI5_EXPLAINER_2D -> MotionCardStyle.ELI5_CLEAN_VECTOR
             contentStyle == AutoContentStyle.ROASTING_NEWS && idx % 2 == 0 -> MotionCardStyle.ROAST_MEME_CARD
             contentStyle == AutoContentStyle.FUNNY_MEME && idx % 2 == 0 -> MotionCardStyle.COMIC_POP_CARD
             contentStyle == AutoContentStyle.SPORTS && idx % 2 == 0 -> MotionCardStyle.CYBER_KINETIC_CARD
             contentStyle == AutoContentStyle.MOTIVATIONAL && idx % 2 == 0 -> MotionCardStyle.LUXURY_GOLD_CARD
-            contentStyle == AutoContentStyle.BUSINESS && idx % 2 == 0 -> MotionCardStyle.FACT_HUD_CARD
-            contentStyle == AutoContentStyle.ACCIDENT_CRIME && idx % 2 == 0 -> MotionCardStyle.TACTICAL_HUD_CARD
+            (contentStyle == AutoContentStyle.BUSINESS || contentStyle == AutoContentStyle.ECONOMY_TECH) && idx % 2 == 0 -> MotionCardStyle.FACT_HUD_CARD
+            (contentStyle == AutoContentStyle.ACCIDENT_CRIME || contentStyle == AutoContentStyle.ACCIDENT_DISASTER || contentStyle == AutoContentStyle.CRIME_INVESTIGATION) && idx % 2 == 0 -> MotionCardStyle.TACTICAL_HUD_CARD
             contentStyle == AutoContentStyle.EDUCATION && idx % 2 == 0 -> MotionCardStyle.DOC_EDITORIAL_CLEAN
             contentStyle == AutoContentStyle.INFORMATIVE && idx % 2 == 0 -> MotionCardStyle.CYBER_KINETIC_CARD
             contentStyle == AutoContentStyle.SOCIAL_LIFESTYLE && idx % 2 == 0 -> MotionCardStyle.DOC_EDITORIAL_CLEAN

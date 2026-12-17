@@ -382,6 +382,7 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
                         put("pinnedCatalogId", c.pinnedCatalogId)
                         put("pinnedLabel", c.pinnedLabel)
                         put("pinnedMotion", c.pinnedMotion.name)
+                        put("reenactmentSpec", c.reenactmentSpec)
                     })
                 }
             })
@@ -558,7 +559,8 @@ class NewsProjectRepository(private val dao: NewsProjectDao) {
                         },
                         pinnedCatalogId = o.optString("pinnedCatalogId", ""),
                         pinnedLabel = o.optString("pinnedLabel", ""),
-                        pinnedMotion = enumOrDefault(o.optString("pinnedMotion"), StickerMotion.FLOAT)
+                        pinnedMotion = enumOrDefault(o.optString("pinnedMotion"), StickerMotion.FLOAT),
+                        reenactmentSpec = o.optString("reenactmentSpec", "")
                     )
                 )
             }

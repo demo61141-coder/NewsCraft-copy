@@ -14,8 +14,12 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import com.example.engine.BitmapLoader
+import com.example.engine.EventReenactmentCodec
+import com.example.engine.EventReenactmentMatcher
 import com.example.engine.LottieMotionPackEngine
 import com.example.engine.NewsFrameRenderer
+import com.example.engine.ParsedReenactmentSpec
+import com.example.engine.ReenactmentType
 import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
 import com.example.model.CustomAssetRole
@@ -389,6 +393,138 @@ class ExampleRobolectricTest {
         renderer.renderFrame(canvas, 540, 960, proj, 1200L, 768)
         renderer.renderFrame(canvas, 540, 960, proj, 2800L, 768)
         bmp.recycle()
+    }
+
+    @Test
+    fun `event reenactments render across keyframes and persist reenactmentSpec in repository`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val renderer = NewsFrameRenderer(context, BitmapLoader(context))
+        val collisionSpec = EventReenactmentMatcher.matchEventForBeat(
+            beatText = "ব্রাহ্মণবাড়িয়ায় লরির চাপায় অটোরিকশার ৩ যাত্রী নিহত, আহত ২ জন",
+            parentCueText = "ব্রাহ্মণবাড়িয়ায় লরির চাপায় অটোরিকশার ৩ যাত্রী নিহত, আহত ২ জন",
+            style = AutoContentStyle.ACCIDENT_DISASTER
+        )!!
+        val fireSpec = EventReenactmentMatcher.matchEventForBeat(
+            beatText = "শর্টসার্কিট থেকে অগ্নিকাণ্ডে ১০ দোকান পুড়ে ৫০ লাখ টাকার ক্ষতি",
+            parentCueText = "শর্টসার্কিট থেকে অগ্নিকাণ্ডে ১০ দোকান পুড়ে ৫০ লাখ টাকার ক্ষতি",
+            style = AutoContentStyle.ACCIDENT_DISASTER
+        )!!
+        val textCutSpec = EventReenactmentMatcher.buildTextMotionCutSpec(
+            beatText = "বিস্তারিত প্রতিবেদনে বিষয়টি উল্লেখ করা হয়েছে",
+            parentCueText = "বিস্তারিত প্রতিবেদনে বিষয়টি উল্লেখ করা হয়েছে",
+            metric = null
+        )
+
+        val clipTypesToTest = listOf(
+            collisionSpec,
+            fireSpec,
+            EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.CRIME_FORENSICS,
+                    leftActor = "CLUE_EVIDENCE",
+                    rightActor = "HANDCUFFS",
+                    statBadge = "গ্রেপ্তার ২",
+                    headlinePhrase = "পুলিশি তদন্ত ও গ্রেপ্তার",
+                    subTag = "অপরাধ ও তদন্ত"
+                )
+            ),
+            EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.PROTEST_CLASH,
+                    leftActor = "CROWD_A",
+                    rightActor = "POLICE_RIOT",
+                    statBadge = "ককটেল ও টিয়ারশেল",
+                    headlinePhrase = "সড়কে বিক্ষোভ ও সংঘর্ষ",
+                    subTag = "মাঠপর্যায়ের দৃশ্য"
+                )
+            ),
+            EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.BORDER_RIVER_DRONE,
+                    leftActor = "RIVER_BARRAGE",
+                    rightActor = "FLOW_METER",
+                    statBadge = "পানিবণ্টন সংকট",
+                    headlinePhrase = "গঙ্গা চুক্তি ও নদী প্রবাহ",
+                    subTag = "কূটনীতি ও সীমান্ত"
+                )
+            ),
+            EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.AIR_WATER_DISASTER,
+                    leftActor = "PLANE",
+                    rightActor = "HELI_RESCUE",
+                    statBadge = "নিহত ২৯ • জীবিত ১৬",
+                    headlinePhrase = "বিমান দুর্ঘটনা ও উদ্ধার",
+                    subTag = "ডকুমেন্টারি দৃশ্য"
+                )
+            ),
+            EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.CYBER_AI_SHIELD,
+                    leftActor = "CODE_MATRIX",
+                    rightActor = "AI_SHIELD",
+                    statBadge = "AI সাইবার প্রতিরক্ষা",
+                    headlinePhrase = "এআই কোড স্ক্যান ও সাইবার সুরক্ষা",
+                    subTag = "প্রযুক্তি বিশ্লেষণ"
+                )
+            ),
+            EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.WEALTH_MARKET_STAT,
+                    leftActor = "TREND_CHART",
+                    rightActor = "COIN_VAULT",
+                    statBadge = "৫০ লাখ টাকা",
+                    headlinePhrase = "অর্থনীতি ও বাজার",
+                    subTag = "ডেটা ও অর্থনীতি"
+                )
+            ),
+            textCutSpec
+        )
+
+        val bmp = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        clipTypesToTest.forEach { spec ->
+            val proj = NewsProject(
+                title = "Event Test",
+                contentStyle = AutoContentStyle.ACCIDENT_DISASTER,
+                headlineText = "সংবাদ পুনর্নির্মাণ",
+                clips = listOf(
+                    MediaClip(
+                        id = "ev_clip",
+                        uri = "scene://BG_BREAKING_RED",
+                        type = ClipType.ANIMATED_SCENE,
+                        sceneThemeId = "BG_BREAKING_RED",
+                        durationMs = 3000L,
+                        reenactmentSpec = spec
+                    )
+                )
+            )
+            // Render early approach, collision/impact peak, and post-impact stat callout keyframes
+            renderer.renderFrame(canvas, 540, 960, proj, 450L, 768)
+            renderer.renderFrame(canvas, 540, 960, proj, 1200L, 768)
+            renderer.renderFrame(canvas, 540, 960, proj, 2250L, 768)
+        }
+        bmp.recycle()
+
+        // Verify Room JSON persistence preserves reenactmentSpec and new AutoContentStyle values
+        val db = NewsCutDatabase.getInstance(context)
+        val repo = NewsProjectRepository(db.projectDao())
+        val savedProj = NewsProject(
+            title = "Road Collision News",
+            contentStyle = AutoContentStyle.ACCIDENT_DISASTER,
+            clips = listOf(
+                MediaClip(
+                    uri = "scene://BG_CRIME_SIREN",
+                    type = ClipType.ANIMATED_SCENE,
+                    sceneThemeId = "BG_CRIME_SIREN",
+                    durationMs = 3000L,
+                    reenactmentSpec = collisionSpec
+                )
+            )
+        )
+        val roundtrip = repo.decodeProject(repo.encodeProject(savedProj))
+        assertEquals(AutoContentStyle.ACCIDENT_DISASTER, roundtrip.contentStyle)
+        assertEquals(collisionSpec, roundtrip.clips.first().reenactmentSpec)
     }
 }
 

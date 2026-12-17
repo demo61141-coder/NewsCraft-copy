@@ -711,6 +711,21 @@ class NewsFrameRenderer(
                 localMs = localMs,
                 alpha = alpha
             )
+            if (clip.reenactmentSpec.isNotBlank() && EventReenactmentRenderer.drawEventReenactment(
+                    canvas = canvas,
+                    w = width,
+                    h = height,
+                    specRaw = clip.reenactmentSpec,
+                    progress = progress,
+                    localMs = localMs,
+                    alpha = alpha,
+                    headlineFace = headlineTypeface,
+                    bengaliFace = bengaliTypeface,
+                    monoFace = monoTypeface
+                )
+            ) {
+                return
+            }
             if (clip.pinnedKind != null) {
                 val minDim = minOf(width, height).toFloat()
                 val visualSize = (minDim * 0.48f).coerceIn(64f, minDim * 0.72f)

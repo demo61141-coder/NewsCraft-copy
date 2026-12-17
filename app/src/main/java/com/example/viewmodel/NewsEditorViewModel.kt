@@ -1736,9 +1736,10 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         AutoContentStyle.STORYBOOK_2D -> "storybook_2d"
         AutoContentStyle.SPORTS -> "sports_highlight"
         AutoContentStyle.MOTIVATIONAL -> "motivation_story"
-        AutoContentStyle.BUSINESS -> "business_market"
+        AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH -> "business_market"
         AutoContentStyle.WAR_CONFLICT, AutoContentStyle.DEFENSE_GEO_2D -> "war_conflict_brief"
-        AutoContentStyle.ACCIDENT_CRIME -> "accident_crime_alert"
+        AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER, AutoContentStyle.CRIME_INVESTIGATION -> "accident_crime_alert"
+        AutoContentStyle.POLITICS_DIPLOMACY -> "breaking_24"
         AutoContentStyle.EDUCATION -> "education_explainer"
         AutoContentStyle.ROASTING_NEWS -> "roast_expose_desk"
         AutoContentStyle.FUNNY_MEME -> "funny_viral_meme"
@@ -1753,8 +1754,12 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         AutoContentStyle.SPORTS -> "মাঠে দুর্দান্ত খেলায় শেষ মুহূর্তে গোল ও চ্যাম্পিয়ন শিরোপা জয়। গ্যালারি জুড়ে দর্শকদের উল্লাস ও নতুন রেকর্ড অর্জন।"
         AutoContentStyle.MOTIVATIONAL -> "সফলতা একদিনে আসে না, ধৈর্য ও অধ্যবসায় ধরে এগিয়ে চলুন। আজকের ছোট পদক্ষেপই আগামী দিনের বড় স্বপ্ন পূরণ করবে।"
         AutoContentStyle.BUSINESS -> "নতুন স্টার্টআপ ও ব্যবসায় বিনিয়োগের আগে বাজার বিশ্লেষণ জরুরি। সঠিক পরিকল্পনা ও অর্থনৈতিক কৌশলে মুনাফা দ্বিগুণ হয়।"
+        AutoContentStyle.ECONOMY_TECH -> "সঞ্চয়পত্রের নতুন নিবন্ধন মাশুল এবং জেমিনাই টাইটানিয়াম এআই সাইবার নিরাপত্তা ব্যবস্থা নিয়ে নতুন প্রতিবেদন। ডিজিটাল সুরক্ষা ও বাজার পরিসংখ্যান বিশ্লেষণ।"
         AutoContentStyle.WAR_CONFLICT -> "সীমান্ত অঞ্চলে উত্তেজনা বৃদ্ধির পর কূটনৈতিক আলোচনা ও যুদ্ধবিরতির উদ্যোগ। আন্তর্জাতিক পর্যবেক্ষকরা পরিস্থিতি নিবিড়ভাবে পর্যবেক্ষণ করছেন।"
         AutoContentStyle.ACCIDENT_CRIME -> "মহাসড়কে দুর্ঘটনা ও অনিয়ম রোধে প্রশাসনের জরুরি অভিযান শুরু। তদন্ত শেষে দোষীদের বিরুদ্ধে কঠোর ব্যবস্থা নেওয়া হবে।"
+        AutoContentStyle.ACCIDENT_DISASTER -> "মহাসড়কে বাস ও পিকআপ সংঘর্ষ, আহত ২ জন। ফায়ার সার্ভিস ঘটনাস্থলে পৌঁছে উদ্ধার কার্যক্রম শুরু করেছে।"
+        AutoContentStyle.CRIME_INVESTIGATION -> "ছুরিকাঘাত ও হত্যার ঘটনায় পিবিআই তদন্তে মূল আসামি গ্রেপ্তার। ঘটনাস্থল থেকে গুরুত্বপূর্ণ আলামত উদ্ধার করা হয়েছে।"
+        AutoContentStyle.POLITICS_DIPLOMACY -> "দুই পক্ষের বিক্ষোভ ও ধাওয়া-পাল্টা ধাওয়ার পর এলাকায় অতিরিক্ত পুলিশ মোতায়েন। গঙ্গার পানিবণ্টন চুক্তি ও সীমান্ত কূটনীতি নিয়ে আলোচনা চলছে।"
         AutoContentStyle.EDUCATION -> "সহজ ধাপে বিজ্ঞান ও প্রযুক্তির মূল ধারণা আজ জেনে নিন। পড়াশোনা ও ক্যারিয়ারে এগিয়ে থাকতে নিয়মিত চর্চা জরুরি।"
         AutoContentStyle.ISLAMIC_MORAL_STORY -> "নামাজ ও শোকরিয়ার মাধ্যমে জীবনে শান্তি ও বরকত নেমে আসে। সৎ আচরণ ও ধৈর্যের প্রতিদান দুনিয়া ও আখিরাতে উজ্জ্বল।"
         AutoContentStyle.ROASTING_NEWS -> "চাপাবাজি আর ভুয়া দাবির মুখোশ আজ তথ্যপ্রমাণসহ উন্মোচন করা হলো। আসল হিসাব দেখলে সবাই অবাক হয়ে যাবেন।"
@@ -1826,6 +1831,9 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 AutoContentStyle.DOCUMENTARY,
                 AutoContentStyle.FACT_EXPLAINER_2D,
                 AutoContentStyle.POLITICAL_EXPLAINER_2D,
+                AutoContentStyle.POLITICS_DIPLOMACY,
+                AutoContentStyle.CRIME_INVESTIGATION,
+                AutoContentStyle.ECONOMY_TECH,
                 AutoContentStyle.ELI5_EXPLAINER_2D,
                 AutoContentStyle.ISLAMIC_MORAL_STORY,
                 AutoContentStyle.SOCIAL_LIFESTYLE,

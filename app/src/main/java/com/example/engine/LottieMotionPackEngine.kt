@@ -211,7 +211,6 @@ object LottieMotionPackEngine {
             LottieDrawable().apply {
                 composition = comp
                 setRenderMode(RenderMode.SOFTWARE)
-                setIgnoreDisabledSystemAnimations(true)
             }
         }
         if (drawable.composition !== comp) {

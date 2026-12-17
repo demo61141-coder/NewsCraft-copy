@@ -137,6 +137,10 @@ enum class AutoContentStyle(val label: String, val bnLabel: String) {
     MOTIVATIONAL("Motivational", "মোটিভেশনাল"),
     BUSINESS("Business & Economy", "ব্যবসা ও অর্থনীতি"),
     ACCIDENT_CRIME("Accident & Crime", "দুর্ঘটনা ও অপরাধ"),
+    ACCIDENT_DISASTER("Accident & Fire", "দুর্ঘটনা ও আগুন"),
+    CRIME_INVESTIGATION("Crime & Forensics", "অপরাধ ও তদন্ত"),
+    POLITICS_DIPLOMACY("Politics & Border", "রাজনীতি ও কূটনীতি"),
+    ECONOMY_TECH("Economy & Tech", "অর্থনীতি ও প্রযুক্তি"),
     WAR_CONFLICT("War & Conflict", "যুদ্ধ ও সংঘাত"),
     EDUCATION("Educational Explainer", "শিক্ষামূলক ব্যাখ্যা"),
     BREAKING_NEWS("Breaking News", "ব্রেকিং নিউজ")
@@ -959,7 +963,8 @@ data class MediaClip(
     val pinnedKind: AnimatedStickerKind? = null,
     val pinnedCatalogId: String = "",
     val pinnedLabel: String = "",
-    val pinnedMotion: StickerMotion = StickerMotion.FLOAT
+    val pinnedMotion: StickerMotion = StickerMotion.FLOAT,
+    val reenactmentSpec: String = ""
 )
 
 data class TextOverlayItem(

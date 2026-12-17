@@ -2,10 +2,14 @@ package com.example
 
 import com.example.engine.AudioMixEncoder
 import com.example.engine.BeatSemanticIntent
+import com.example.engine.EventReenactmentCodec
+import com.example.engine.EventReenactmentMatcher
 import com.example.engine.OfflineStoryboardEngine
 import com.example.engine.ProceduralBgmSynth
+import com.example.engine.ReenactmentType
 import com.example.engine.SrtParser
 import com.example.engine.SvgVectorSceneRenderer
+import com.example.engine.VehicleVariant
 import com.example.engine.YuvConverter
 import com.example.model.AnimatedStickerItem
 import com.example.model.AnimatedStickerKind
@@ -2565,6 +2569,89 @@ class ExampleUnitTest {
         assertEquals(12_000L, synced.sumOf { it.durationMs })
         val motions = synced.map { it.motionPreset }.toSet()
         assertTrue("Expected ZOOM_IN and ZOOM_OUT alternating motions, got $motions", PhotoMotionPreset.ZOOM_IN in motions && PhotoMotionPreset.ZOOM_OUT in motions)
+    }
+
+    @Test
+    fun `event reenactments animate collisions disasters crime and eliminate mismatched stickers`() {
+        // 1. Exact Bengali collision scenarios + casualty extraction
+        val busPickupSpec = EventReenactmentMatcher.matchEventForBeat(
+            beatText = "বাস ও পিকআপ সংঘর্ষ, আহত ২",
+            parentCueText = "বাস ও পিকআপ সংঘর্ষ, আহত ২",
+            style = AutoContentStyle.BREAKING_NEWS
+        )
+        assertTrue("Expected COLLISION_CRASH spec for bus-pickup collision", busPickupSpec != null)
+        val parsedBus = EventReenactmentCodec.decode(busPickupSpec!!)!!
+        assertEquals(ReenactmentType.COLLISION_CRASH, parsedBus.type)
+        assertEquals(VehicleVariant.BUS.name, parsedBus.leftActor)
+        assertEquals(VehicleVariant.PICKUP.name, parsedBus.rightActor)
+        assertEquals("আহত ২", parsedBus.statBadge)
+
+        val lorryAutoSpec = EventReenactmentMatcher.matchEventForBeat(
+            beatText = "ব্রাহ্মণবাড়িয়ায় লরির চাপায় অটোরিকশার ৩ যাত্রী নিহত, আহত ২ জন",
+            parentCueText = "ব্রাহ্মণবাড়িয়ায় লরির চাপায় অটোরিকশার ৩ যাত্রী নিহত, আহত ২ জন",
+            style = AutoContentStyle.ACCIDENT_DISASTER
+        )
+        val parsedLorry = EventReenactmentCodec.decode(lorryAutoSpec!!)!!
+        assertEquals(ReenactmentType.COLLISION_CRASH, parsedLorry.type)
+        assertEquals(VehicleVariant.TRUCK.name, parsedLorry.leftActor)
+        assertEquals(VehicleVariant.AUTO_RICKSHAW.name, parsedLorry.rightActor)
+        assertEquals("নিহত ৩ • আহত ২", parsedLorry.statBadge)
+
+        // 2. All 4 news sub-category classifications
+        assertEquals(
+            AutoContentStyle.ACCIDENT_DISASTER,
+            OfflineStoryboardEngine.detectContentStyle("মহাসড়কে বাস ও পিকআপ সংঘর্ষ, শর্টসার্কিট থেকে অগ্নিকাণ্ড ও ফায়ার সার্ভিস উদ্ধার")
+        )
+        assertEquals(
+            AutoContentStyle.CRIME_INVESTIGATION,
+            OfflineStoryboardEngine.detectContentStyle("ছুরিকাঘাত ও হাতুড়ি দিয়ে হত্যা, ময়নাতদন্ত ও পিবিআই অভিযানে গ্রেপ্তার")
+        )
+        assertEquals(
+            AutoContentStyle.POLITICS_DIPLOMACY,
+            OfflineStoryboardEngine.detectContentStyle("বিএনপি-আওয়ামী লীগ ধাওয়া-পাল্টা, ককটেল, টিয়ারশেল ও গঙ্গার পানিবণ্টন চুক্তি")
+        )
+        assertEquals(
+            AutoContentStyle.ECONOMY_TECH,
+            OfflineStoryboardEngine.detectContentStyle("সঞ্চয়পত্রের নিবন্ধন মাশুল, বিলিয়নিয়ার তালিকা ও জেমিনাই টাইটানিয়াম এআই সাইবার নিরাপত্তা")
+        )
+
+        // 3. Fire, Crime Forensics, Protest, Border/River, Air Disaster, Cyber AI, Wealth Stat reenactments
+        val scenarios = listOf(
+            "বাজারে শর্টসার্কিট থেকে অগ্নিকাণ্ডে ১০ দোকান পুড়ে ৫০ লাখ টাকার ক্ষতি" to ReenactmentType.FIRE_ARSON_BLAST,
+            "ছুরিকাঘাত ও হাতুড়ি দিয়ে হত্যার ঘটনায় পিবিআই অভিযানে গ্রেপ্তার ১" to ReenactmentType.CRIME_FORENSICS,
+            "বিক্ষোভ মিছিলে ককটেল বিস্ফোরণ ও টিয়ারশেল নিক্ষেপ" to ReenactmentType.PROTEST_CLASH,
+            "শুষ্ক মৌসুমে গঙ্গার পানিবণ্টন চুক্তি ও সীমান্তে ড্রোন নজরদারি" to ReenactmentType.BORDER_RIVER_DRONE,
+            "পাহাড়ে উড়োজাহাজ বিধ্বস্ত হয়ে ২৯ জন নিহত ও ১৬ জন জীবিত উদ্ধার" to ReenactmentType.AIR_WATER_DISASTER,
+            "জেমিনাই টাইটানিয়াম এআই ম্যালওয়্যার ও জিরো-ডে সাইবার নিরাপত্তা বিশ্লেষণ" to ReenactmentType.CYBER_AI_SHIELD,
+            "ইলন মাস্ক ও বিশ্বের শীর্ষ বিলিয়নিয়ারদের সম্পদের পরিমাণ এবং নিবন্ধন মাশুল" to ReenactmentType.WEALTH_MARKET_STAT
+        )
+        scenarios.forEach { (line, expectedType) ->
+            val raw = EventReenactmentMatcher.matchEventForBeat(line, line, AutoContentStyle.BREAKING_NEWS)
+            val decoded = raw?.let { EventReenactmentCodec.decode(it) }
+            assertTrue("Expected $expectedType for '$line', got $decoded", decoded?.type == expectedType)
+        }
+
+        // 4. End-to-end storyboard: vague conversational line gets TEXT_MOTION_CUT and ZERO random forced stickers
+        val cues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3000L, text = "মহাসড়কে বাস ও পিকআপ সংঘর্ষ, আহত ২ জন"),
+            SubtitleCue(index = 2, startMs = 3000L, endMs = 6000L, text = "এই বিষয়ে স্থানীয়রা বিস্তারিত জানিয়েছেন বলে জানা গেছে")
+        )
+        val board = OfflineStoryboardEngine.generateStoryboard(
+            cues = cues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE),
+            visualMode = AutoVisualMode.STICKER_TEXT,
+            includeEndCard = false,
+            targetTotalDurationMs = 6000L
+        )
+        assertTrue("Expected at least 2 scene clips", board.sceneClips.size >= 2)
+        val firstSpec = EventReenactmentCodec.decode(board.sceneClips.first().reenactmentSpec)
+        val lastSpec = EventReenactmentCodec.decode(board.sceneClips.last().reenactmentSpec)
+        assertEquals(ReenactmentType.COLLISION_CRASH, firstSpec?.type)
+        assertEquals(ReenactmentType.TEXT_MOTION_CUT, lastSpec?.type)
+        assertTrue(
+            "Expected zero forced random stickers on reenactment & TEXT_MOTION_CUT beats, got ${board.stickers}",
+            board.stickers.isEmpty()
+        )
     }
 }
 
