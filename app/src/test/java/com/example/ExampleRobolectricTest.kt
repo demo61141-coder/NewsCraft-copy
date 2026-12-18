@@ -16,8 +16,12 @@ import android.graphics.Canvas
 import com.example.engine.BitmapLoader
 import com.example.engine.EventReenactmentCodec
 import com.example.engine.EventReenactmentMatcher
+import com.example.engine.FactDocCinemaCodec
+import com.example.engine.FactDocCinemaRenderer
+import com.example.engine.FactDocSceneType
 import com.example.engine.LottieMotionPackEngine
 import com.example.engine.NewsFrameRenderer
+import com.example.engine.ParsedFactDocSpec
 import com.example.engine.ParsedReenactmentSpec
 import com.example.engine.ReenactmentType
 import com.example.model.AutoEditMode
@@ -525,6 +529,89 @@ class ExampleRobolectricTest {
         val roundtrip = repo.decodeProject(repo.encodeProject(savedProj))
         assertEquals(AutoContentStyle.ACCIDENT_DISASTER, roundtrip.contentStyle)
         assertEquals(collisionSpec, roundtrip.clips.first().reenactmentSpec)
+    }
+
+    @Test
+    fun factDocCinema_rendersAll18ScenesAndCreatesCleanStickerFreeProject() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val loader = BitmapLoader(context)
+        val renderer = NewsFrameRenderer(context, loader)
+        val bmp = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+
+        // Render every single FactDocSceneType across early & late animation keyframes
+        FactDocSceneType.entries.forEachIndexed { idx, sceneType ->
+            val spec = FactDocCinemaCodec.encode(
+                ParsedFactDocSpec(
+                    type = sceneType,
+                    subVariant = "DEFAULT",
+                    chapterNo = String.format("%02d", idx + 1),
+                    chapterTitle = "অধ্যায় ${idx + 1} বিশ্লেষণ",
+                    heroNumber = "৩৪ জন",
+                    pillPrimary = "বাংলাদেশ • ২৫০ কিমি",
+                    pillSecondary = "তথ্য ও প্রমাণ বিশ্লেষণ",
+                    headlineText = "বিশেষ অনুসন্ধানী প্রতিবেদন",
+                    coordTag = "23.810° N  90.412° E",
+                    countValue = 34
+                )
+            )
+            assertTrue(
+                "FactDocCinemaRenderer failed on ${sceneType.name} at p=0.18",
+                FactDocCinemaRenderer.drawFactDocScene(
+                    canvas = canvas,
+                    w = 540,
+                    h = 960,
+                    specRaw = spec,
+                    progress = 0.18f,
+                    localMs = 540L,
+                    alpha = 255,
+                    headlineFace = android.graphics.Typeface.DEFAULT_BOLD,
+                    bengaliFace = android.graphics.Typeface.DEFAULT,
+                    monoFace = android.graphics.Typeface.MONOSPACE
+                )
+            )
+            assertTrue(
+                "FactDocCinemaRenderer failed on ${sceneType.name} at p=0.82",
+                FactDocCinemaRenderer.drawFactDocScene(
+                    canvas = canvas,
+                    w = 540,
+                    h = 960,
+                    specRaw = spec,
+                    progress = 0.82f,
+                    localMs = 2460L,
+                    alpha = 255,
+                    headlineFace = android.graphics.Typeface.DEFAULT_BOLD,
+                    bengaliFace = android.graphics.Typeface.DEFAULT,
+                    monoFace = android.graphics.Typeface.MONOSPACE
+                )
+            )
+        }
+
+        // Verify ViewModel dedicated Fact-Doc Cinema Studio creator produces sticker-free project & renders via NewsFrameRenderer
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = NewsEditorViewModel(app)
+        val clipCount = vm.createFactDocCinemaProject()
+        assertTrue("Expected >= 6 Fact-Doc clips, got $clipCount", clipCount >= 6)
+        val project = vm.currentProject.value
+        assertEquals(AutoVisualMode.FACT_DOC_CINEMA, project.visualMode)
+        assertTrue("Expected zero stickers in Fact-Doc Cinema project", project.animatedStickers.isEmpty())
+        assertTrue("Expected zero mid-screen text overlays", project.textOverlays.isEmpty())
+        assertFalse(project.showLiveBadge)
+        assertFalse(project.showLowerThird)
+        assertFalse(project.showTicker)
+        assertEquals(SubtitlePresetStyle.FACT_MINT_PILL, project.subtitles.preset)
+        assertTrue(project.clips.all { FactDocCinemaCodec.isFactDocSpec(it.reenactmentSpec) })
+
+        renderer.renderFrame(canvas, 540, 960, project, 600L, 768)
+        renderer.renderFrame(canvas, 540, 960, project, 5200L, 768)
+        bmp.recycle()
+
+        // Verify Room JSON persistence preserves AutoVisualMode.FACT_DOC_CINEMA + FDOC| specs
+        val db = NewsCutDatabase.getInstance(context)
+        val repo = NewsProjectRepository(db.projectDao())
+        val roundtrip = repo.decodeProject(repo.encodeProject(project))
+        assertEquals(AutoVisualMode.FACT_DOC_CINEMA, roundtrip.visualMode)
+        assertEquals(project.clips.first().reenactmentSpec, roundtrip.clips.first().reenactmentSpec)
     }
 }
 

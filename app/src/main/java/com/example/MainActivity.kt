@@ -363,6 +363,12 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                         Toast.makeText(context, "ELI5 2D স্টুডিও প্রস্তুত ($count অ্যানিমেশন)!", Toast.LENGTH_SHORT).show()
                     }
                 },
+                onFactDocCinemaProject = {
+                    navController.navigate(ROUTE_EDITOR)
+                    vm.createFactDocCinemaProjectAsync { count ->
+                        Toast.makeText(context, "ফ্যাক্ট সিনেমা স্টুডিও প্রস্তুত ($count দৃশ্য • স্টিকার ছাড়া)!", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onOpenTemplateGallery = {
                     navController.navigate(ROUTE_TEMPLATES)
                 },

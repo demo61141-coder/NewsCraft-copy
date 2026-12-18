@@ -121,6 +121,7 @@ fun HomeScreen(
     onQuickSampleProject: () -> Unit,
     onAutoDocumentaryProject: () -> Unit,
     onEli5ExplainerProject: () -> Unit,
+    onFactDocCinemaProject: () -> Unit = {},
     onOpenTemplateGallery: () -> Unit,
     onSelectTemplate: (NewsTemplate) -> Unit,
     onOpenProject: (NewsProject) -> Unit,
@@ -537,6 +538,78 @@ fun HomeScreen(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = "Open Auto Video Studio",
                                 tint = BroadcastCyan,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Dedicated Fact-Doc Dark Cinema Documentary Studio (Zero Stickers — Reference Video Style)
+            item {
+                Surface(
+                    onClick = onFactDocCinemaProject,
+                    color = Color(0xFF06131C),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.35.dp, Color(0xFF2EF2A7).copy(alpha = 0.82f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_fact_doc_cinema_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    color = Color(0xFF2EF2A7),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "স্টিকার ছাড়া",
+                                        color = Color(0xFF050A14),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "ফ্যাক্ট সিনেমা স্টুডিও (Fact-Doc)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Color(0xFFECFDF5),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "ম্যাপ, রাডার, যুদ্ধবিমান, চুক্তি, দুর্ঘটনা ও নিউজের হুবহু ডকুমেন্টারি অ্যানিমেশন — কোনো স্টিকার ছাড়া!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF99F6E4),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF2EF2A7).copy(alpha = 0.20f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MovieCreation,
+                                contentDescription = "Open Fact-Doc Cinema Studio",
+                                tint = Color(0xFF2EF2A7),
                                 modifier = Modifier.size(21.dp)
                             )
                         }

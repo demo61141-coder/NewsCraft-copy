@@ -2377,7 +2377,14 @@ object OfflineStoryboardEngine {
         )
         val isStoryStyle = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
             resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
+        val isFactDocMode = visualMode == AutoVisualMode.FACT_DOC_CINEMA
         val bgRotationPool = when (visualMode) {
+            AutoVisualMode.FACT_DOC_CINEMA -> listOf(
+                "BG_FACT_OBSIDIAN_RADAR",
+                "BG_DEF_NIGHT_INTERCEPT",
+                "BG_FACT_TACTICAL_GRID_MINT",
+                "BG_RADAR_OPS_DARK"
+            )
             AutoVisualMode.SVG_SCENE -> svgBgPool
             AutoVisualMode.PURE_VECTOR -> if (isStoryStyle) (softRefBgPool + storybookBgPool).distinct() else vectorBgPool
             AutoVisualMode.ANIMATION_2D -> (softRefBgPool + vectorBgPool + infoBgPool + eli5BgPool).distinct()
@@ -2452,6 +2459,14 @@ object OfflineStoryboardEngine {
 
         val enabledCustomAssets = customAssets.filter { it.enabled && it.imageUri.isNotBlank() }
         var lastCustomParentCue = ""
+        val factDocSpecs = if (isFactDocMode) {
+            FactDocCinemaPlanner.planScenesForBeats(
+                beats = beats.map { it.text to it.parentCueText },
+                style = resolvedStyle
+            )
+        } else {
+            emptyList()
+        }
 
         beats.forEachIndexed { idx, beat ->
             val minBeatFloor = if (targetTotalDurationMs > 0L) 250L else 1000L
@@ -2487,6 +2502,7 @@ object OfflineStoryboardEngine {
             val storyContextActive = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
                 resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
             val preferredCategory = when (visualMode) {
+                AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
                 AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                 AutoVisualMode.PURE_VECTOR -> if (storyContextActive) StickerCategory.STORYBOOK_2D else StickerCategory.FLAT_VECTOR_2D
                 AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
@@ -2503,6 +2519,7 @@ object OfflineStoryboardEngine {
                 }
             }
             val modePreferredCategories = when (visualMode) {
+                AutoVisualMode.FACT_DOC_CINEMA -> emptySet()
                 AutoVisualMode.PURE_VECTOR -> setOf(
                     StickerCategory.FLAT_VECTOR_2D,
                     StickerCategory.SOFT_EXPLAINER_2D,
@@ -2568,7 +2585,8 @@ object OfflineStoryboardEngine {
             }
             val isNonStickerTextModeForMatch = visualMode == AutoVisualMode.PURE_VECTOR ||
                 visualMode == AutoVisualMode.ANIMATION_2D ||
-                visualMode == AutoVisualMode.SVG_SCENE
+                visualMode == AutoVisualMode.SVG_SCENE ||
+                isFactDocMode
             val eventReenactmentSpec = if (
                 customBgAsset == null &&
                 customFgAssets.isEmpty() &&
@@ -2579,24 +2597,28 @@ object OfflineStoryboardEngine {
             } else {
                 null
             }
-            var (matchedEntries, matchConfidence) = matchCatalogWithConfidence(
-                text = beat.text,
-                recentIds = recentCatalogIds,
-                recentKinds = recentKinds,
-                lastPrimaryKind = lastPrimaryKind,
-                kindUsageCounts = kindUsageCounts,
-                lastCategory = lastCategory,
-                preferredCategory = preferredCategory,
-                enableSemanticFallback = true,
-                semanticIntent = beatProfile.intent,
-                parentContextText = beat.parentCueText,
-                preferredCategories = modePreferredCategories,
-                requiredCategories = modeRequiredCategories,
-                isStoryFableContext = storyContextActive,
-                allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
-            )
+            var (matchedEntries, matchConfidence) = if (isFactDocMode) {
+                emptyList<StickerCatalogEntry>() to 0
+            } else {
+                matchCatalogWithConfidence(
+                    text = beat.text,
+                    recentIds = recentCatalogIds,
+                    recentKinds = recentKinds,
+                    lastPrimaryKind = lastPrimaryKind,
+                    kindUsageCounts = kindUsageCounts,
+                    lastCategory = lastCategory,
+                    preferredCategory = preferredCategory,
+                    enableSemanticFallback = true,
+                    semanticIntent = beatProfile.intent,
+                    parentContextText = beat.parentCueText,
+                    preferredCategories = modePreferredCategories,
+                    requiredCategories = modeRequiredCategories,
+                    isStoryFableContext = storyContextActive,
+                    allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
+                )
+            }
             // If sliced sub-beat had weak/no direct keywords (e.g., verb tail), inspect parent cue with strict anti-repeat
-            if ((matchedEntries.isEmpty() || matchConfidence < 6) && beat.parentCueText != beat.text) {
+            if (!isFactDocMode && (matchedEntries.isEmpty() || matchConfidence < 6) && beat.parentCueText != beat.text) {
                 val parentMatch = matchCatalogWithConfidence(
                     text = beat.parentCueText,
                     recentIds = recentCatalogIds,
@@ -2633,6 +2655,7 @@ object OfflineStoryboardEngine {
                     visualMode == AutoVisualMode.VECTOR_STICKER_TEXT ||
                     visualMode == AutoVisualMode.SMART_ALL_MIX)
             val clipReenactmentSpec = when {
+                isFactDocMode && customBgAsset == null -> factDocSpecs.getOrElse(idx) { "" }
                 eventReenactmentSpec != null -> eventReenactmentSpec
                 isNewsKineticEligible && !isConfidentCatalogMatch -> {
                     val cutMetric = beatProfile.metric ?: parentProfile.metric
@@ -2643,6 +2666,7 @@ object OfflineStoryboardEngine {
 
             val primaryEntry: StickerCatalogEntry? = matchedEntries.firstOrNull()
             val primaryCat = primaryEntry?.category ?: when (visualMode) {
+                AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
                 AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                 AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
                 AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
@@ -2676,6 +2700,7 @@ object OfflineStoryboardEngine {
                 null
             }
             val chosenBg = when {
+                isFactDocMode -> "BG_FACT_OBSIDIAN_RADAR"
                 visualMode == AutoVisualMode.SVG_SCENE || visualMode == AutoVisualMode.PURE_VECTOR || visualMode == AutoVisualMode.ANIMATION_2D ->
                     (if (storyContextActive && storyPreferredBg != null && storyPreferredBg != lastBg) storyPreferredBg else null)
                         ?: bgRotationPool.firstOrNull { it != lastBg && it !in recentBgs }
@@ -2737,7 +2762,8 @@ object OfflineStoryboardEngine {
                         motionPreset = PhotoMotionPreset.ZOOM_OUT,
                         transitionOut = gapTransition,
                         filter = NewsFilter.BROADCAST_CRISP,
-                        sceneThemeId = gapBg
+                        sceneThemeId = if (isFactDocMode) "BG_FACT_OBSIDIAN_RADAR" else gapBg,
+                        reenactmentSpec = if (isFactDocMode) factDocSpecs.getOrElse(idx) { "" } else ""
                     )
                 )
                 timelineCursorMs += gapBefore
@@ -2802,6 +2828,7 @@ object OfflineStoryboardEngine {
 
             val beatNegated = detectNegation(beat.text)
             val cardStyle = when (visualMode) {
+                AutoVisualMode.FACT_DOC_CINEMA -> MotionCardStyle.NONE
                 AutoVisualMode.PURE_VECTOR -> MotionCardStyle.VECTOR_STAGE
                 AutoVisualMode.ANIMATION_2D -> MotionCardStyle.NONE
                 AutoVisualMode.SVG_SCENE -> MotionCardStyle.SVG_STAGE
@@ -2840,7 +2867,8 @@ object OfflineStoryboardEngine {
             )
             val isNonStickerTextMode = visualMode == AutoVisualMode.PURE_VECTOR ||
                 visualMode == AutoVisualMode.ANIMATION_2D ||
-                visualMode == AutoVisualMode.SVG_SCENE
+                visualMode == AutoVisualMode.SVG_SCENE ||
+                isFactDocMode
             val beatEntityCount = extractEntityCountForBeat(beat.text).let {
                 if (it > 0) it else extractEntityCountForBeat(beat.parentCueText)
             }
@@ -2892,8 +2920,8 @@ object OfflineStoryboardEngine {
                 }
             }
 
-            if (clipReenactmentSpec.isNotBlank()) {
-                // Keyframed event reenactment or TEXT_MOTION_CUT owns the stage cleanly without mismatched random stickers.
+            if (clipReenactmentSpec.isNotBlank() || isFactDocMode) {
+                // Fact-Doc Cinema, keyframed event reenactment, or TEXT_MOTION_CUT owns the stage cleanly with zero sticker animations.
             } else if (customFgAssets.isNotEmpty()) {
                 customFgAssets.forEachIndexed { cIdx, asset ->
                     val isPortrait = asset.role == CustomAssetRole.PERSON_PORTRAIT
@@ -3101,6 +3129,7 @@ object OfflineStoryboardEngine {
                     AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL
                 )
                 val fallbackKind = when (visualMode) {
+                    AutoVisualMode.FACT_DOC_CINEMA -> AnimatedStickerKind.FACT_CHECKLIST_2X2_GRID
                     AutoVisualMode.SVG_SCENE -> inferSvgKindForBeat(beat.text, beat.parentCueText, resolvedSemanticIntent)
                     AutoVisualMode.PURE_VECTOR, AutoVisualMode.ANIMATION_2D ->
                         inferFlatVectorFallbackKind(beat.text, resolvedSemanticIntent, idx)
@@ -3146,6 +3175,7 @@ object OfflineStoryboardEngine {
                     fallbackKind.defaultMotion
                 }
                 val fallbackScale = when (visualMode) {
+                    AutoVisualMode.FACT_DOC_CINEMA -> 1.0f
                     AutoVisualMode.ANIMATION_2D -> 1.56f
                     AutoVisualMode.SVG_SCENE -> 1.18f
                     AutoVisualMode.PURE_VECTOR -> 1.16f
@@ -3175,6 +3205,7 @@ object OfflineStoryboardEngine {
                 )
                 lastPrimaryKind = fallbackKind
                 lastCategory = when (visualMode) {
+                    AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
                     AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                     AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
                     AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
@@ -3209,8 +3240,8 @@ object OfflineStoryboardEngine {
                 resolvedStyle == AutoContentStyle.POLITICS_DIPLOMACY ||
                 documentaryMode
 
-            if (clipReenactmentSpec.isNotBlank()) {
-                // Keep full-stage keyframed reenactment & kinetic text cuts clean without mid-stage overlay collision
+            if (clipReenactmentSpec.isNotBlank() || isFactDocMode) {
+                // Keep Fact-Doc Cinema, full-stage keyframed reenactment & kinetic text cuts clean without mid-stage overlay collision
                 if (beat.parentCueText != lastParentCueText) {
                     lastParentCueText = beat.parentCueText
                 }
@@ -3423,7 +3454,9 @@ object OfflineStoryboardEngine {
         }
 
         val allCueTextLower = cues.joinToString(" ") { it.text }.lowercase()
-        val (subPreset, subAnim) = when (resolvedStyle) {
+        val (subPreset, subAnim) = if (isFactDocMode) {
+            SubtitlePresetStyle.FACT_MINT_PILL to SubtitleAnimation.WORD_HIGHLIGHT
+        } else when (resolvedStyle) {
             AutoContentStyle.STORYBOOK_2D,
             AutoContentStyle.ISLAMIC_MORAL_STORY -> SubtitlePresetStyle.CREAM_STORY_PILL to SubtitleAnimation.WORD_HIGHLIGHT
             AutoContentStyle.FACT_EXPLAINER_2D -> {
@@ -3448,25 +3481,29 @@ object OfflineStoryboardEngine {
             else -> SubtitlePresetStyle.HIGHLIGHTER_PEN to SubtitleAnimation.POP_IN
         }
 
-        val recommendedBgm = when (resolvedStyle) {
-            AutoContentStyle.ROASTING_NEWS -> "roast_trap_beat"
-            AutoContentStyle.FUNNY_MEME -> "comedy_quirky_bounce"
-            AutoContentStyle.SPORTS -> "sports_stadium_drive"
-            AutoContentStyle.MOTIVATIONAL -> "motivation_inspire"
-            AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH -> "business_corporate_pulse"
-            AutoContentStyle.WAR_CONFLICT, AutoContentStyle.DEFENSE_GEO_2D -> "war_tactical_tension"
-            AutoContentStyle.STORYBOOK_2D -> "studio_ambient"
-            AutoContentStyle.ISLAMIC_MORAL_STORY -> "islamic_nasheed_pad"
-            AutoContentStyle.INFORMATIVE, AutoContentStyle.FACT_EXPLAINER_2D,
-            AutoContentStyle.EDUCATION, AutoContentStyle.ELI5_EXPLAINER_2D -> "studio_ambient"
-            AutoContentStyle.DOCUMENTARY, AutoContentStyle.POLITICAL_EXPLAINER_2D,
-            AutoContentStyle.POLITICS_DIPLOMACY, AutoContentStyle.CRIME_INVESTIGATION,
-            AutoContentStyle.SOCIAL_LIFESTYLE -> "doc_suspense_drone"
-            AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER,
-            AutoContentStyle.BREAKING_NEWS, AutoContentStyle.AUTO_DETECT -> "urgent_pulse"
+        val recommendedBgm = when {
+            isFactDocMode -> "doc_suspense_drone"
+            else -> when (resolvedStyle) {
+                AutoContentStyle.ROASTING_NEWS -> "roast_trap_beat"
+                AutoContentStyle.FUNNY_MEME -> "comedy_quirky_bounce"
+                AutoContentStyle.SPORTS -> "sports_stadium_drive"
+                AutoContentStyle.MOTIVATIONAL -> "motivation_inspire"
+                AutoContentStyle.BUSINESS, AutoContentStyle.ECONOMY_TECH -> "business_corporate_pulse"
+                AutoContentStyle.WAR_CONFLICT, AutoContentStyle.DEFENSE_GEO_2D -> "war_tactical_tension"
+                AutoContentStyle.STORYBOOK_2D -> "studio_ambient"
+                AutoContentStyle.ISLAMIC_MORAL_STORY -> "islamic_nasheed_pad"
+                AutoContentStyle.INFORMATIVE, AutoContentStyle.FACT_EXPLAINER_2D,
+                AutoContentStyle.EDUCATION, AutoContentStyle.ELI5_EXPLAINER_2D -> "studio_ambient"
+                AutoContentStyle.DOCUMENTARY, AutoContentStyle.POLITICAL_EXPLAINER_2D,
+                AutoContentStyle.POLITICS_DIPLOMACY, AutoContentStyle.CRIME_INVESTIGATION,
+                AutoContentStyle.SOCIAL_LIFESTYLE -> "doc_suspense_drone"
+                AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER,
+                AutoContentStyle.BREAKING_NEWS, AutoContentStyle.AUTO_DETECT -> "urgent_pulse"
+            }
         }
 
         val finalCues = if (
+            isFactDocMode ||
             resolvedStyle == AutoContentStyle.DOCUMENTARY ||
             resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
             resolvedStyle == AutoContentStyle.ELI5_EXPLAINER_2D ||

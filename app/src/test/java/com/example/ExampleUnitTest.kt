@@ -4,6 +4,9 @@ import com.example.engine.AudioMixEncoder
 import com.example.engine.BeatSemanticIntent
 import com.example.engine.EventReenactmentCodec
 import com.example.engine.EventReenactmentMatcher
+import com.example.engine.FactDocCinemaCodec
+import com.example.engine.FactDocCinemaPlanner
+import com.example.engine.FactDocSceneType
 import com.example.engine.OfflineStoryboardEngine
 import com.example.engine.ProceduralBgmSynth
 import com.example.engine.ReenactmentType
@@ -2448,10 +2451,11 @@ class ExampleUnitTest {
 
     @Test
     fun softRefCategories_50kResources_andHybridVisualModes() {
-        // 1. Verify all 6 AutoVisualMode entries exist cleanly
-        assertEquals(6, AutoVisualMode.entries.size)
+        // 1. Verify all 7 AutoVisualMode entries exist cleanly
+        assertEquals(7, AutoVisualMode.entries.size)
         assertTrue(AutoVisualMode.VECTOR_STICKER_TEXT in AutoVisualMode.entries)
         assertTrue(AutoVisualMode.SMART_ALL_MIX in AutoVisualMode.entries)
+        assertTrue(AutoVisualMode.FACT_DOC_CINEMA in AutoVisualMode.entries)
         assertTrue(MotionCardStyle.SOFT_MATTE_STAGE in MotionCardStyle.entries)
 
         // 2. Verify Parts 86..89 volume (>= 5,000 concrete = 50,000+ virtual) and 4 new categories
@@ -2652,6 +2656,68 @@ class ExampleUnitTest {
             "Expected zero forced random stickers on reenactment & TEXT_MOTION_CUT beats, got ${board.stickers}",
             board.stickers.isEmpty()
         )
+    }
+
+    @Test
+    fun `fact doc cinema matches reference documentary and general news scripts with zero stickers`() {
+        val singleMatches = listOf(
+            "বাংলাদেশের আকাশসীমা আজ কতটা অরক্ষিত ও রাডার নজরদারির বাইরে" to FactDocSceneType.SATELLITE_MAP_RADAR,
+            "মিগ-২৯ যুদ্ধবিমানের ইঞ্জিন আজ পুরনো হয়ে রানওয়েতে পড়ে আছে" to FactDocSceneType.JET_RUNWAY_XRAY_SCAN,
+            "মডার্ন ফাইটার নেই, সারফেস টু এয়ার মিসাইল নেই, রাডার সিস্টেম নেই" to FactDocSceneType.QUAD_CAPABILITY_GRID,
+            "১৯৭১ সালের মুক্তিযুদ্ধ আর শহীদ মিনারের রক্তের বিনিময়ে স্বাধীনতা" to FactDocSceneType.MONUMENT_FLAG_SEARCH,
+            "বিদেশি কলকাঠি আর পুতুল নাচের সুতো কেটে ফেলার সময় এখন" to FactDocSceneType.BLUEPRINT_PUPPET_CUT,
+            "১৯৭২ সালের ২৫ বছর মেয়াদী মৈত্রী চুক্তি ছিল অদৃশ্য শিকল" to FactDocSceneType.TREATY_DOC_SIGN_CHAIN,
+            "সীমান্তের কাঁটাতারে প্রাণ হারিয়েছেন ৩৪ জন নিরীহ মানুষ" to FactDocSceneType.BARBED_WIRE_COUNT_GRID,
+            "দিল্লিতে পররাষ্ট্র মন্ত্রণালয়ের ব্রিফিংয়ে নতুন কৌশল ঘোষণা" to FactDocSceneType.PODIUM_BRIEFING_BUBBLES,
+            "ক্যাপিটল ও সচিবালয়ের নীতিনির্ধারণে বিদেশি প্রভাবের সুতো" to FactDocSceneType.CAPITOL_BUILDING_STRINGS,
+            "পর্দার আড়ালে গোপন ষড়যন্ত্র ও নজরদারি চলছে নীরবে" to FactDocSceneType.CURTAIN_COVERT_HAND_HUD,
+            "এই তিন ধাপের কৌশলগত পরিকল্পনায় প্রতিরক্ষা ব্যবস্থা বদলে যাবে" to FactDocSceneType.THREE_STEP_STRATEGY_CARDS,
+            "২৫০ কিলোমিটার পাল্লার এইচকিউ-৯ এয়ার ডিফেন্স মিসাইল শত্রু বিমান ভূপাতিত করবে" to FactDocSceneType.AIR_DEFENSE_INTERCEPT_ARC,
+            "ইতিহাসের সেই বিখ্যাত উক্তি—ঘাস খেয়ে হলেও পারমাণবিক শক্তি অর্জন করবো" to FactDocSceneType.QUOTE_CAUSE_METAPHOR,
+            "ছোট ডেভিড কীভাবে বিশাল গোলিয়াথের বিরুদ্ধে পাহাড়ে জয়ী হয়েছিল" to FactDocSceneType.SMALL_VS_GIANT_OPERATIONS,
+            "দুই পরাশক্তির মুখোমুখি সংঘাত ও কৌশলগত অ্যালার্ম বেজে উঠেছে" to FactDocSceneType.DUAL_BEAMS_CLASH_ALARM,
+            "মহাসড়কে বাস ও পিকআপ মুখোমুখি সংঘর্ষে ৩ জন নিহত ও ৫ জন আহত" to FactDocSceneType.HIGHWAY_INCIDENT_DIAGRAM,
+            "বাজারে ভয়াবহ অগ্নিকাণ্ড ও ফায়ার সার্ভিসের উদ্ধার অভিযান" to FactDocSceneType.FIRE_CRIME_PROTEST_DIAGRAM,
+            "মুদ্রাস্ফীতি, ডলারের দাম ও শেয়ার বাজারের সূচকে বড় পরিবর্তন" to FactDocSceneType.ECONOMY_PRICE_HOSPITAL_DATA
+        )
+        singleMatches.forEach { (line, expectedType) ->
+            val parsed = FactDocCinemaPlanner.matchSingleBeatForTest(line, line, AutoContentStyle.DEFENSE_GEO_2D)
+            assertEquals("Unexpected Fact-Doc scene for '$line'", expectedType, parsed.type)
+        }
+
+        val cues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3000L, text = "বাংলাদেশের আকাশসীমা কি আজ সত্যিই সুরক্ষিত নাকি রাডারের বাইরে?"),
+            SubtitleCue(index = 2, startMs = 3000L, endMs = 6000L, text = "আমাদের মিগ-২৯ যুদ্ধবিমানের ইঞ্জিন পুরনো হয়ে গেছে"),
+            SubtitleCue(index = 3, startMs = 6000L, endMs = 9000L, text = "১৯৭২ সালের ২৫ বছর মেয়াদী মৈত্রী চুক্তির অদৃশ্য শিকল"),
+            SubtitleCue(index = 4, startMs = 9000L, endMs = 12000L, text = "সীমান্তে কাঁটাতারের কাছে নিহত ৩৪ জন সাধারণ মানুষ"),
+            SubtitleCue(index = 5, startMs = 12000L, endMs = 15000L, text = "২৫০ কিলোমিটার পাল্লার এইচকিউ-৯ মিসাইল প্রতিরক্ষা"),
+            SubtitleCue(index = 6, startMs = 15000L, endMs = 18000L, text = "মহাসড়কে বাস ও ট্রাকের মুখোমুখি সংঘর্ষে আহত ৪ জন")
+        )
+        val board = OfflineStoryboardEngine.generateStoryboard(
+            cues = cues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE, NewsTransition.DIP_BLACK),
+            documentaryMode = true,
+            contentStyle = AutoContentStyle.DEFENSE_GEO_2D,
+            visualMode = AutoVisualMode.FACT_DOC_CINEMA,
+            includeEndCard = false,
+            targetTotalDurationMs = 18000L
+        )
+        assertTrue("Expected zero stickers in FACT_DOC_CINEMA mode, got ${board.stickers.size}", board.stickers.isEmpty())
+        assertTrue("Expected zero mid-stage text overlays in FACT_DOC_CINEMA mode", board.textOverlays.isEmpty())
+        assertEquals(SubtitlePresetStyle.FACT_MINT_PILL, board.recommendedSubPreset)
+        assertTrue("Expected >= 6 Fact-Doc clips", board.sceneClips.size >= 6)
+        assertTrue(
+            "Every Fact-Doc clip must carry an FDOC| spec",
+            board.sceneClips.all { FactDocCinemaCodec.isFactDocSpec(it.reenactmentSpec) }
+        )
+        val decodedPairs = board.sceneClips.mapNotNull { FactDocCinemaCodec.decode(it.reenactmentSpec) }
+            .map { "${it.type.name}:${it.subVariant}" }
+        for (i in 1 until decodedPairs.size) {
+            assertTrue(
+                "Consecutive duplicate Fact-Doc scene pair at $i: ${decodedPairs[i]}",
+                decodedPairs[i] != decodedPairs[i - 1]
+            )
+        }
     }
 }
 

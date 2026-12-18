@@ -152,7 +152,8 @@ enum class AutoVisualMode(val label: String, val bnLabel: String, val badge: Str
     ANIMATION_2D("2D Animation", "৩. ২ডি অ্যানিমেশন", "2D ANIM"),
     SVG_SCENE("SVG Vector", "৪. SVG দৃশ্য", "SVG"),
     VECTOR_STICKER_TEXT("Vector + Motion + Text", "৫. ভেক্টর+মোশন+টেক্সট", "V+M+T"),
-    SMART_ALL_MIX("Smart All-in-One", "৬. অল মিক্স (সফট ২ডি)", "ALL MIX")
+    SMART_ALL_MIX("Smart All-in-One", "৬. অল মিক্স (সফট ২ডি)", "ALL MIX"),
+    FACT_DOC_CINEMA("Fact-Doc Cinema (No Stickers)", "৭. ফ্যাক্ট সিনেমা (স্টিকার ছাড়া)", "FACT DOC")
 }
 
 enum class SubtitleLineMode(val label: String) {

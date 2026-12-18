@@ -612,6 +612,22 @@ class NewsFrameRenderer(
         allowSyncBitmapDecode: Boolean = true
     ) {
         if (clip.type == ClipType.ANIMATED_SCENE) {
+            if (FactDocCinemaCodec.isFactDocSpec(clip.reenactmentSpec) &&
+                FactDocCinemaRenderer.drawFactDocScene(
+                    canvas = canvas,
+                    w = width,
+                    h = height,
+                    specRaw = clip.reenactmentSpec,
+                    progress = progress,
+                    localMs = localMs,
+                    alpha = alpha,
+                    headlineFace = headlineTypeface,
+                    bengaliFace = bengaliTypeface,
+                    monoFace = monoTypeface
+                )
+            ) {
+                return
+            }
             val isExplainerDiorama = clip.sceneThemeId.startsWith("BG_STORY_") ||
                 clip.sceneThemeId.startsWith("BG_POL_") ||
                 clip.sceneThemeId.startsWith("BG_FACT_") ||

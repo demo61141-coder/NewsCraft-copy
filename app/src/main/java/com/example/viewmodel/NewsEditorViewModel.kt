@@ -509,6 +509,138 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         generateAutoEli5ReelAsync(replaceClips = true, onDone = onDone)
     }
 
+    fun createFactDocCinemaProject(): Int {
+        val sampleScript = buildFactDocStarterScript()
+        val template = NewsTemplateCatalog.getById("fact_explainer_2d")
+        val cues = OfflineStoryboardEngine.parseScriptToTimedCues(sampleScript, 0L)
+        val generated = OfflineStoryboardEngine.generateStoryboard(
+            cues = cues,
+            transitionCycle = listOf(
+                NewsTransition.CROSSFADE,
+                NewsTransition.DIP_BLACK,
+                NewsTransition.ZOOM_CUT,
+                NewsTransition.SLIDE_LEFT
+            ),
+            documentaryMode = true,
+            contentStyle = AutoContentStyle.DEFENSE_GEO_2D,
+            customAssets = customAssets.value,
+            visualMode = AutoVisualMode.FACT_DOC_CINEMA,
+            includeEndCard = false
+        )
+        val project = buildFactDocProjectFromGenerated(sampleScript, template, generated)
+        _currentProject.value = project
+        _selectedClipId.value = project.clips.firstOrNull()?.id
+        _playheadMs.value = 0L
+        _activeToolTab.value = EditorToolTab.SUBTITLES
+        scheduleAutoSave(project)
+        return project.clips.size
+    }
+
+    fun createFactDocCinemaProjectAsync(onDone: (Int) -> Unit = {}) {
+        pause()
+        clearHistory()
+        viewModelScope.launch {
+            _isGeneratingScenes.value = true
+            try {
+                val sampleScript = buildFactDocStarterScript()
+                val template = NewsTemplateCatalog.getById("fact_explainer_2d")
+                val assetsSnapshot = customAssets.value
+                val generated = withContext(Dispatchers.Default) {
+                    val cues = OfflineStoryboardEngine.parseScriptToTimedCues(sampleScript, 0L)
+                    OfflineStoryboardEngine.generateStoryboard(
+                        cues = cues,
+                        transitionCycle = listOf(
+                            NewsTransition.CROSSFADE,
+                            NewsTransition.DIP_BLACK,
+                            NewsTransition.ZOOM_CUT,
+                            NewsTransition.SLIDE_LEFT
+                        ),
+                        documentaryMode = true,
+                        contentStyle = AutoContentStyle.DEFENSE_GEO_2D,
+                        customAssets = assetsSnapshot,
+                        visualMode = AutoVisualMode.FACT_DOC_CINEMA,
+                        includeEndCard = false
+                    )
+                }
+                val project = buildFactDocProjectFromGenerated(sampleScript, template, generated)
+                _currentProject.value = project
+                _selectedClipId.value = project.clips.firstOrNull()?.id
+                _playheadMs.value = 0L
+                _activeToolTab.value = EditorToolTab.SUBTITLES
+                scheduleAutoSave(project)
+                onDone(project.clips.size)
+            } finally {
+                _isGeneratingScenes.value = false
+            }
+        }
+    }
+
+    private fun buildFactDocStarterScript(): String = """
+        00:00 - 00:04 বাংলাদেশের আকাশসীমা কি আজ সত্যিই সুরক্ষিত নাকি রাডার নজরদারির বাইরে অরক্ষিত?
+        00:04 - 00:08 আমাদের হাতে থাকা মিগ-২৯ যুদ্ধবিমানের ইঞ্জিন আজ পুরনো, নেই আধুনিক রাডার ও মিসাইল।
+        00:08 - 00:12 ১৯৭১ সালে শহীদ মিনারের চেতনা আর রক্তের বিনিময়ে অর্জিত হয়েছিল আমাদের স্বাধীনতা।
+        00:12 - 00:16 ১৯৭২ সালের ২৫ বছর মেয়াদী মৈত্রী চুক্তি ছিল এক অদৃশ্য শিকল ও কৌশলগত চাপ।
+        00:16 - 00:20 সীমান্তের কাঁটাতারের কাছে গত এক বছরে প্রাণ হারিয়েছেন ৩৪ জন সাধারণ মানুষ।
+        00:20 - 00:24 ২৫০ কিলোমিটার পাল্লার এইচকিউ-৯ এয়ার ডিফেন্স মিসাইল শত্রু বিমান আকাশেই ধ্বংস করবে।
+        00:24 - 00:28 অর্থনৈতিক প্রবৃদ্ধি, মহাসড়ক নিরাপত্তা ও আধুনিক প্রযুক্তিতে স্বনির্ভরতার নতুন সময় এখন।
+        00:28 - 00:32 নিজস্ব শক্তিতে বলীয়ান হয়ে স্বাধীন ও সার্বভৌম সিদ্ধান্ত নেওয়ার সময় এসেছে আজ।
+    """.trimIndent()
+
+    private fun buildFactDocProjectFromGenerated(
+        script: String,
+        template: NewsTemplate,
+        generated: com.example.engine.GeneratedStoryboardResult
+    ): NewsProject {
+        val g = studioSettings.value
+        val mintPreset = SubtitlePresetStyle.FACT_MINT_PILL
+        return NewsProject(
+            title = "ফ্যাক্ট সিনেমা প্রতিবেদন",
+            templateId = template.id,
+            aspectRatio = AspectRatioOption.RATIO_9_16,
+            primaryColorHex = 0xFF2EF2A7L,
+            accentColorHex = 0xFF00E5FFL,
+            lowerThirdStyle = template.lowerThirdStyle,
+            liveBadgeLabel = "",
+            headlineText = "বিশেষ অনুসন্ধানী প্রতিবেদন",
+            tickerText = "",
+            scriptText = script,
+            contentStyle = AutoContentStyle.DEFENSE_GEO_2D,
+            visualMode = AutoVisualMode.FACT_DOC_CINEMA,
+            showLiveBadge = false,
+            showLowerThird = false,
+            showTicker = false,
+            showProgressBar = true,
+            clips = generated.sceneClips,
+            animatedStickers = emptyList(),
+            textOverlays = emptyList(),
+            subtitles = SubtitleStyleConfig(
+                enabled = true,
+                fileName = "Auto_FactDoc_Cinema.srt",
+                preset = mintPreset,
+                animation = SubtitleAnimation.WORD_HIGHLIGHT,
+                lineMode = SubtitleLineMode.MULTILINE,
+                yNorm = 0.84f,
+                textColorArgb = mintPreset.defaultTextArgb,
+                highlightColorArgb = mintPreset.defaultHighlightArgb,
+                strokeColorArgb = mintPreset.defaultStrokeArgb,
+                cues = generated.cues
+            ),
+            audio = AudioConfig(
+                bgmPresetId = "doc_suspense_drone",
+                bgmName = "doc_suspense_drone",
+                bgmVolume = g.defaultBgmVolume.coerceIn(0.18f, 0.34f),
+                autoDucking = true,
+                voiceBoost = true,
+                sfxOnTransitions = false
+            ),
+            logo = if (g.defaultLogoEnabled && !g.defaultLogoUri.isNullOrBlank()) {
+                g.toLogoConfig()
+            } else {
+                LogoConfig(enabled = false)
+            }
+        )
+    }
+
     fun openProject(project: NewsProject) {
         pause()
         clearHistory()
@@ -1642,7 +1774,8 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     ?: generated.detectedStyle.label
 
                 val isCleanStorybook = generated.detectedStyle == AutoContentStyle.STORYBOOK_2D ||
-                    generated.detectedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
+                    generated.detectedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
+                    visualMode == AutoVisualMode.FACT_DOC_CINEMA
                 val builtProject = NewsProject(
                     title = firstHeadline.take(30).ifBlank { generated.detectedStyle.label },
                     templateId = template.id,
@@ -1680,7 +1813,11 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                         } else {
                             SubtitleLineMode.ALL
                         },
-                        yNorm = if (targetPreset == SubtitlePresetStyle.DOC_YELLOW_STROKE) 0.85f else 0.80f,
+                        yNorm = when {
+                            visualMode == AutoVisualMode.FACT_DOC_CINEMA -> 0.84f
+                            targetPreset == SubtitlePresetStyle.DOC_YELLOW_STROKE -> 0.85f
+                            else -> 0.80f
+                        },
                         textColorArgb = targetPreset.defaultTextArgb,
                         highlightColorArgb = targetPreset.defaultHighlightArgb,
                         strokeColorArgb = targetPreset.defaultStrokeArgb,
@@ -2972,23 +3109,36 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             baseProject.textMotionOnFootageEnabled -> generated.textOverlays
             else -> emptyList()
         }
-        val updatedSubtitles = if (isAutoOrEmptySubs) {
-            baseProject.subtitles.copy(
+        val isFactDoc = mode == AutoVisualMode.FACT_DOC_CINEMA
+        val updatedSubtitles = when {
+            isAutoOrEmptySubs -> baseProject.subtitles.copy(
                 enabled = true,
                 fileName = baseProject.subtitles.fileName.ifBlank { "Auto_Script_Captions" },
                 preset = generated.recommendedSubPreset,
                 animation = generated.recommendedSubAnim,
+                yNorm = if (isFactDoc) 0.84f else baseProject.subtitles.yNorm,
                 textColorArgb = generated.recommendedSubPreset.defaultTextArgb,
                 highlightColorArgb = generated.recommendedSubPreset.defaultHighlightArgb,
                 strokeColorArgb = generated.recommendedSubPreset.defaultStrokeArgb,
                 cues = generated.cues
             )
-        } else {
-            baseProject.subtitles
+            isFactDoc -> baseProject.subtitles.copy(
+                enabled = true,
+                preset = SubtitlePresetStyle.FACT_MINT_PILL,
+                animation = SubtitleAnimation.WORD_HIGHLIGHT,
+                yNorm = 0.84f,
+                textColorArgb = SubtitlePresetStyle.FACT_MINT_PILL.defaultTextArgb,
+                highlightColorArgb = SubtitlePresetStyle.FACT_MINT_PILL.defaultHighlightArgb,
+                strokeColorArgb = SubtitlePresetStyle.FACT_MINT_PILL.defaultStrokeArgb
+            )
+            else -> baseProject.subtitles
         }
 
         val baseUpdated = baseProject.copy(
             visualMode = mode,
+            showLiveBadge = if (isFactDoc) false else baseProject.showLiveBadge,
+            showLowerThird = if (isFactDoc) false else baseProject.showLowerThird,
+            showTicker = if (isFactDoc) false else baseProject.showTicker,
             clips = finalClips,
             animatedStickers = finalStickers,
             textOverlays = finalOverlays,
