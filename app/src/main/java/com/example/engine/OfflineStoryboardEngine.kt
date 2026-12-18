@@ -4030,6 +4030,7 @@ object OfflineStoryboardEngine {
         StickerCategory.CIVIC_LAW_SECURITY -> "আইন ও নাগরিক নিরাপত্তা"
         StickerCategory.WORLD_GEO_DIPLOMACY -> "বিশ্ব ভূরাজনীতি ও কূটনীতি"
         StickerCategory.BD_MAP_ADMIN_NEWS -> "বাংলাদেশ ৬৪ জেলা ও প্রশাসন"
+        StickerCategory.DOC_A_TO_Z -> "ডকুমেন্টারি A-Z"
         StickerCategory.ECON_SOCIETY_FOOD -> "অর্থনীতি, সমাজ ও খাদ্য"
         StickerCategory.RIVER_BOAT, StickerCategory.WATER_SKY -> "RIVER & WEATHER"
         StickerCategory.AIR_SKY -> "AVIATION & SKY"
@@ -4660,6 +4661,23 @@ object OfflineStoryboardEngine {
             StickerCategory.BD_MAP_ADMIN_NEWS ->
                 listOf("BG_FACT_OBSIDIAN_RADAR", "BG_NEWS_TAC_BD_MAP_DARK", "BG_DEF_NIGHT_INTERCEPT")
                     .let { list.addAll(it) }
+            StickerCategory.DOC_A_TO_Z ->
+                list.addAll(
+                    listOf(
+                        "BG_DOC_ARCHIVE_SEPIA",
+                        "BG_DOC_COSMOS_DEEP",
+                        "BG_DOC_ANCIENT_PARCHMENT",
+                        "BG_DOC_SCIENCE_LAB",
+                        "BG_DOC_OCEAN_SONAR",
+                        "BG_DOC_BLUEPRINT_TECH",
+                        "BG_DOC_CRIME_EVIDENCE",
+                        "BG_DOC_WAR_STRATEGIC",
+                        "BG_DOC_CLIMATE_EARTH",
+                        "BG_DOC_ECON_TERMINAL",
+                        "BG_DOC_MYSTERY_NOIR",
+                        "BG_DOC_NATURE_BIOME"
+                    )
+                )
             StickerCategory.ECON_SOCIETY_FOOD ->
                 list.addAll(
                     listOf(
@@ -4725,6 +4743,7 @@ object OfflineStoryboardEngine {
         StickerCategory.CIVIC_LAW_SECURITY -> "Soft Civic Law, Court & Public Safety Backdrop"
         StickerCategory.WORLD_GEO_DIPLOMACY -> "Soft World Geopolitics, Map & Diplomacy Backdrop"
         StickerCategory.BD_MAP_ADMIN_NEWS -> "Bangladesh 64-District Interactive Map & Admin News Pack"
+        StickerCategory.DOC_A_TO_Z -> "A-to-Z Documentary Cinema & Archival Resource Pack"
         StickerCategory.ECON_SOCIETY_FOOD -> "Soft Economy, Household & Society 2D Backdrop"
         StickerCategory.WAR_FIGHT -> "Conflict & Incident Backdrop"
         StickerCategory.CRIME_CONFLICT -> "Crime, Knife & Brawl Backdrop"

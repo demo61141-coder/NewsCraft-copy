@@ -72,6 +72,10 @@ object AnimatedStickerCanvasRenderer {
             return
         }
 
+        if (DocumentaryAtoZRenderer.drawDocAtoZBackdrop(canvas, w, h, categoryName, progress, localMs, alpha)) {
+            return
+        }
+
         if (SocialAndCatalogRenderer.drawRichSceneBackdrop(canvas, w, h, categoryName, progress, localMs, alpha)) {
             return
         }
@@ -102,6 +106,7 @@ object AnimatedStickerCanvasRenderer {
             StickerCategory.CIVIC_LAW_SECURITY -> Color.rgb(20, 32, 54) to Color.rgb(10, 16, 28)
             StickerCategory.WORLD_GEO_DIPLOMACY -> Color.rgb(18, 38, 60) to Color.rgb(9, 18, 30)
             StickerCategory.BD_MAP_ADMIN_NEWS -> Color.rgb(8, 36, 44) to Color.rgb(4, 14, 22)
+            StickerCategory.DOC_A_TO_Z -> Color.rgb(22, 18, 14) to Color.rgb(8, 10, 18)
             StickerCategory.ECON_SOCIETY_FOOD -> Color.rgb(28, 44, 38) to Color.rgb(12, 20, 18)
             StickerCategory.FORCES_DEFENSE -> Color.rgb(16, 48, 28) to Color.rgb(8, 18, 22)
             StickerCategory.DOODLE_VFX -> Color.rgb(42, 16, 74) to Color.rgb(8, 12, 26)
@@ -672,7 +677,8 @@ object AnimatedStickerCanvasRenderer {
                 )
             }
             else -> {
-                if (!FactNewsDioramaShapes.drawFactNewsDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&
+                if (!DocumentaryAtoZRenderer.drawDocumentaryShape(canvas, kind, r, t, alpha, labelText, typeface) &&
+                    !FactNewsDioramaShapes.drawFactNewsDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&
                     !SoftExplainerDioramaShapes.drawSoftDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&
                     !StorytellingDioramaShapes.drawStoryDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&
                     !NewsExpandedDioramaShapes.drawExpandedDiorama(canvas, kind, r, t, alpha, labelText, typeface) &&

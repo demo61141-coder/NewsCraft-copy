@@ -133,7 +133,7 @@ object ScriptFootageAnalyzer {
             extraTags = listOf("হত্যা", "খুন", "ক্রাইম সিন")
         ),
         VisualConceptRule(
-            triggers = listOf("আদালত", "হাইকোর্ট", "সুপ্রিম কোর্ট", "বিচারক", "রায়", "জামিন", "রিমান্ড", "মামলা", "court", "verdict"),
+            triggers = listOf("আদালত", "হাইকোর্ট", "সুপ্রিম কোর্ট", "বিচারক", "মামলার রায়", "আদালতের রায়", "রায় ঘোষণা", "জামিন", "রিমান্ড", "মামলা", "court", "verdict"),
             bnVisualNeed = "আদালত / সুপ্রিম কোর্ট / বিচারকের হাতুড়ি",
             enQuery = "Bangladesh Supreme Court building judge gavel photo",
             bnQuery = "বাংলাদেশ হাইকোর্ট সুপ্রিম কোর্ট আদালত",
@@ -234,7 +234,7 @@ object ScriptFootageAnalyzer {
             extraTags = listOf("বাংলাদেশ ব্যাংক", "ডলার", "টাকা", "ব্যাংক")
         ),
         VisualConceptRule(
-            triggers = listOf("কাঁচাবাজার", "বাজার দর", "বাজারদর", "দ্রব্যমূল্য", "মূল্যস্ফীতি", "দাম বেড়েছে", "পেঁয়াজ", "চাল", "সবজি", "সবজি বাজার", "market", "inflation"),
+            triggers = listOf("কাঁচাবাজার", "বাজার দর", "বাজারদর", "দ্রব্যমূল্য", "মূল্যস্ফীতি", "দাম বেড়েছে", "পেঁয়াজ", "চালের দাম", "চালের বাজার", "চাল ডাল", "সবজি", "সবজি বাজার", "market", "inflation"),
             bnVisualNeed = "কাঁচাবাজার ও দ্রব্যমূল্যের দৃশ্য",
             enQuery = "Bangladesh vegetable bazaar market price shopping photo",
             bnQuery = "বাংলাদেশ কাঁচাবাজার দ্রব্যমূল্য বাজার দর",
@@ -260,6 +260,93 @@ object ScriptFootageAnalyzer {
             enQuery = "Bangladeshi taka banknotes bundle finance photo",
             bnQuery = "বাংলাদেশি টাকা বাজেট অর্থনীতি",
             extraTags = listOf("টাকা", "বাজেট")
+        ),
+
+        // Specific Documentary A-Z Subjects (prioritized before generic words like 'চীন' inside 'প্রাচীন' or 'পরীক্ষা')
+        VisualConceptRule(
+            triggers = listOf("প্রত্নতত্ত্ব", "পিরামিড", "ফারাও", "মমি", "সভ্যতা", "মহেঞ্জোদারো", "খনন", "archaeology", "pyramid", "pharaoh", "ancient", "ruins", "mesopotamia"),
+            bnVisualNeed = "প্রত্নতত্ত্ব ও প্রাচীন সভ্যতা ফুটেজ (A)",
+            enQuery = "ancient civilization pyramid archaeological excavation documentary photo",
+            bnQuery = "প্রাচীন সভ্যতা পিরামিড প্রত্নতত্ত্ব ডকুমেন্টারি",
+            extraTags = listOf("প্রত্নতত্ত্ব", "পিরামিড", "প্রাচীন সভ্যতা")
+        ),
+        VisualConceptRule(
+            triggers = listOf("মহাকাশ", "ব্ল্যাক হোল", "গ্যালাক্সি", "নাসা", "মঙ্গল গ্রহ", "সৌরজগৎ", "জেমস ওয়েব", "বিগ ব্যাং", "space", "black hole", "galaxy", "nasa", "mars", "cosmos"),
+            bnVisualNeed = "মহাকাশ, গ্যালাক্সি ও ব্ল্যাকহোল ফুটেজ (O)",
+            enQuery = "deep space galaxy black hole NASA James Webb telescope documentary",
+            bnQuery = "মহাকাশ ব্ল্যাক হোল গ্যালাক্সি ডকুমেন্টারি",
+            extraTags = listOf("মহাকাশ", "ব্ল্যাক হোল", "গ্যালাক্সি")
+        ),
+        VisualConceptRule(
+            triggers = listOf("গভীর সমুদ্র", "মারিয়ানা ট্রেঞ্চ", "সাবমেরিন", "টাইটানিক", "সমুদ্রতল", "প্রবাল", "deep ocean", "mariana trench", "submarine", "titanic", "abyss"),
+            bnVisualNeed = "গভীর সমুদ্র ও সাবমেরিন অভিযান (D)",
+            enQuery = "deep ocean submarine underwater exploration Mariana Trench documentary",
+            bnQuery = "গভীর সমুদ্র সাবমেরিন মারিয়ানা ট্রেঞ্চ",
+            extraTags = listOf("গভীর সমুদ্র", "সাবমেরিন", "মারিয়ানা ট্রেঞ্চ")
+        ),
+        VisualConceptRule(
+            triggers = listOf("আগ্নেয়গিরি", "অগ্ন্যুৎপাত", "লাভা", "টেকটোনিক", "সুনামি", "হিমালয়", "volcano", "eruption", "lava", "tectonic", "tsunami", "geology"),
+            bnVisualNeed = "আগ্নেয়গিরি, লাভা ও ভূতাত্ত্বিক দৃশ্য (N)",
+            enQuery = "volcano eruption glowing lava tectonic geology documentary photo",
+            bnQuery = "আগ্নেয়গিরি অগ্ন্যুৎপাত লাভা ডকুমেন্টারি",
+            extraTags = listOf("আগ্নেয়গিরি", "লাভা", "ভূতত্ত্ব")
+        ),
+        VisualConceptRule(
+            triggers = listOf("কোয়ান্টাম", "পরমাণু", "আপেক্ষিকতা", "সার্ন", "ওপেনহাইমার", "পারমাণবিক", "quantum", "atom", "relativity", "cern", "nuclear", "physics"),
+            bnVisualNeed = "কোয়ান্টাম পদার্থবিজ্ঞান ও পরমাণু ভিজুয়াল (Q)",
+            enQuery = "quantum physics atom particle collider CERN science documentary",
+            bnQuery = "কোয়ান্টাম পরমাণু পদার্থবিজ্ঞান ডকুমেন্টারি",
+            extraTags = listOf("কোয়ান্টাম", "পরমাণু", "পদার্থবিজ্ঞান")
+        ),
+        VisualConceptRule(
+            triggers = listOf("ডিএনএ", "জেনেটিক্স", "ক্রিসপার", "মহামারি", "প্লেগ", "ভ্যাকসিন", "dna", "genetics", "crispr", "pandemic", "microscope"),
+            bnVisualNeed = "ডিএনএ, জেনেটিক্স ও মেডিকেল গবেষণা (M)",
+            enQuery = "DNA double helix microscope medical genetics laboratory documentary",
+            bnQuery = "ডিএনএ জেনেটিক্স চিকিৎসা বিজ্ঞান ডকুমেন্টারি",
+            extraTags = listOf("ডিএনএ", "জেনেটিক্স", "মহামারি")
+        ),
+        VisualConceptRule(
+            triggers = listOf("মনোবিজ্ঞান", "মস্তিষ্ক", "নিউরন", "ডোপামিন", "অবচেতন", "স্বপ্ন", "psychology", "brain", "neuroscience", "dopamine", "cognitive"),
+            bnVisualNeed = "মানব মস্তিষ্ক ও মনোবিজ্ঞান ভিজুয়াল (P)",
+            enQuery = "human brain neural network psychology neuroscience documentary",
+            bnQuery = "মানব মস্তিষ্ক মনোবিজ্ঞান ডকুমেন্টারি",
+            extraTags = listOf("মনোবিজ্ঞান", "মস্তিষ্ক", "নিউরন")
+        ),
+        VisualConceptRule(
+            triggers = listOf("গুপ্তচর", "সিআইএ", "কেজিবি", "মোসাদ", "ডিক্লাসিফায়েড", "সিক্রেট ফাইল", "ট্রু ক্রাইম", "spy", "cia", "kgb", "mossad", "declassified", "espionage", "true crime"),
+            bnVisualNeed = "গোয়েন্দা ডিক্লাসিফায়েড ফাইল ও এভিডেন্স বোর্ড (S)",
+            enQuery = "declassified top secret dossier red string evidence board documentary",
+            bnQuery = "গোয়েন্দা কাহিনি ডিক্লাসিফায়েড ফাইল ডকুমেন্টারি",
+            extraTags = listOf("গুপ্তচর", "ডিক্লাসিফায়েড", "ট্রু ক্রাইম")
+        ),
+        VisualConceptRule(
+            triggers = listOf("বারমুডা", "আটলান্টিস", "এরিয়া ৫১", "অমীমাংসিত রহস্য", "রহস্যময়", "হারানো শহর", "bermuda triangle", "atlantis", "area 51", "unsolved mystery", "ufo"),
+            bnVisualNeed = "অমীমাংসিত রহস্য ও হারিয়ে যাওয়া নগরী (X)",
+            enQuery = "Bermuda Triangle Atlantis unsolved mystery atmospheric documentary photo",
+            bnQuery = "বারমুডা ট্রায়াঙ্গেল আটলান্টিস অমীমাংসিত রহস্য",
+            extraTags = listOf("বারমুডা", "আটলান্টিস", "অমীমাংসিত রহস্য")
+        ),
+        VisualConceptRule(
+            triggers = listOf("ডাইনোসর", "জুরাসিক", "ম্যামথ", "বরফ যুগ", "বিবর্তন", "জীবাশ্ম", "dinosaur", "jurassic", "mammoth", "ice age", "evolution", "fossil"),
+            bnVisualNeed = "ডাইনোসর, জীবাশ্ম ও বিবর্তন ইতিহাস (Z)",
+            enQuery = "dinosaur fossil museum prehistoric Jurassic evolution documentary photo",
+            bnQuery = "ডাইনোসর জীবাশ্ম বিবর্তন ডকুমেন্টারি",
+            extraTags = listOf("ডাইনোসর", "জীবাশ্ম", "বিবর্তন")
+        ),
+        VisualConceptRule(
+            triggers = listOf("জীবনী", "আইনস্টাইন", "টেসলা", "মেরি কুরি", "ইবনে সিনা", "ইবনে বতুতা", "biography", "einstein", "tesla", "curie", "explorer"),
+            bnVisualNeed = "ঐতিহাসিক ব্যক্তিত্ব ও জীবনী পোর্ট্রেট (B)",
+            enQuery = "historical scientist portrait archival biography documentary photo",
+            bnQuery = "ঐতিহাসিক ব্যক্তিত্ব বিজ্ঞানী জীবনী ডকুমেন্টারি",
+            mediaType = ShotMediaSuggestionType.PERSON_PHOTO,
+            extraTags = listOf("জীবনী", "বিজ্ঞানী", "ঐতিহাসিক ব্যক্তিত্ব")
+        ),
+        VisualConceptRule(
+            triggers = listOf("ব্লুপ্রিন্ট", "আবিষ্কার", "মেগাস্ট্রাকচার", "প্রকৌশল", "মাইক্রোচিপ", "রোবটিক্স", "কৃত্রিম বুদ্ধিমত্তা", "invention", "blueprint", "megastructure", "microchip", "robotics"),
+            bnVisualNeed = "আবিষ্কার, ব্লুপ্রিন্ট ও মেগাস্ট্রাকচার (I / T)",
+            enQuery = "engineering blueprint microchip megastructure invention documentary photo",
+            bnQuery = "আবিষ্কার প্রকৌশল ব্লুপ্রিন্ট ডকুমেন্টারি",
+            extraTags = listOf("আবিষ্কার", "ব্লুপ্রিন্ট", "মেগাস্ট্রাকচার")
         ),
 
         // Disasters, Weather, Accidents, Fire, Medical
@@ -378,6 +465,20 @@ object ScriptFootageAnalyzer {
             enQuery = "Baitul Mukarram mosque Dhaka Islamic architecture photo",
             bnQuery = "বায়তুল মোকাররম মসজিদ বাংলাদেশ",
             extraTags = listOf("মসজিদ", "ইসলামিক", "রমজান", "ঈদ")
+        ),
+        VisualConceptRule(
+            triggers = listOf("সাম্রাজ্য", "বিশ্বযুদ্ধ", "রোমান", "উসমানীয়", "মোগল", "মঙ্গোল", "শিল্পবিপ্লব", "ইতিহাস", "empire", "world war", "ottoman", "mughal", "roman", "history"),
+            bnVisualNeed = "ঐতিহাসিক সাম্রাজ্য ও আর্কাইভ ফুটেজ (H)",
+            enQuery = "historical empire archival vintage black and white history documentary photo",
+            bnQuery = "ঐতিহাসিক সাম্রাজ্য বিশ্ব ইতিহাস আর্কাইভ",
+            extraTags = listOf("সাম্রাজ্য", "ইতিহাস", "বিশ্বযুদ্ধ")
+        ),
+        VisualConceptRule(
+            triggers = listOf("জলবায়ু", "হিমবাহ", "আমাজন", "সুন্দরবন", "বৈশ্বিক উষ্ণতা", "পানি সংকট", "জলবিদ্যুৎ", "climate", "glacier", "amazon", "water crisis", "renewable"),
+            bnVisualNeed = "জলবায়ু পরিবর্তন, হিমবাহ ও প্রকৃতি (C / W)",
+            enQuery = "climate change melting glacier rainforest nature earth documentary photo",
+            bnQuery = "জলবায়ু পরিবর্তন হিমবাহ প্রকৃতি ডকুমেন্টারি",
+            extraTags = listOf("জলবায়ু", "হিমবাহ", "পরিবেশ")
         ),
         VisualConceptRule(
             triggers = listOf("শিশু", "নারী", "পরিবার", "মানুষ", "জনগণ", "গ্রাম", "child", "family", "village"),

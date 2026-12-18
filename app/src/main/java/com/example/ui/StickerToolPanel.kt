@@ -156,6 +156,7 @@ fun StickerToolPanel(
         it.type == com.example.model.ClipType.PHOTO || it.type == com.example.model.ClipType.VIDEO
     }
     var selectedCategory by remember { mutableStateOf(StickerCategory.ALL) }
+    var docLetterFilter by remember { mutableStateOf("ALL") }
     var showFavoritesOnly by remember { mutableStateOf(false) }
     var insertAsNewScene by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -194,6 +195,7 @@ fun StickerToolPanel(
     val filteredEntries by produceState<List<StickerCatalogEntry>>(
         initialValue = emptyList(),
         selectedCategory,
+        docLetterFilter,
         showFavoritesOnly,
         favFilterKey,
         searchQuery
@@ -201,7 +203,13 @@ fun StickerToolPanel(
         val trimmed = searchQuery.trim()
         if (trimmed.isNotEmpty()) delay(65L)
         value = withContext(Dispatchers.Default) {
-            val baseList = StickerCatalogRegistry.entriesForCategory(selectedCategory)
+            val rawCategoryList = StickerCatalogRegistry.entriesForCategory(selectedCategory)
+            val baseList = if (selectedCategory == StickerCategory.DOC_A_TO_Z && docLetterFilter != "ALL") {
+                val prefix = "$docLetterFilter • "
+                rawCategoryList.filter { it.title.startsWith(prefix) }
+            } else {
+                rawCategoryList
+            }
             if (trimmed.isEmpty() && !showFavoritesOnly) {
                 baseList
             } else {
@@ -937,11 +945,15 @@ fun StickerToolPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val packHeaderLabel = if (selectedCategory == StickerCategory.STORYBOOK_2D) {
-                        val storyCount = StickerCatalogRegistry.storybookVirtualResourceCount
-                        "গল্প মোশন প্যাক (${filteredEntries.size} বেস / ${storyCount / 1000}K+ ভ্যারিয়েন্ট)"
-                    } else {
-                        "Pro Motion Graphics Pack (${filteredEntries.size}/${allCatalog.size})"
+                    val packHeaderLabel = when (selectedCategory) {
+                        StickerCategory.STORYBOOK_2D -> {
+                            val storyCount = StickerCatalogRegistry.storybookVirtualResourceCount
+                            "গল্প মোশন প্যাক (${filteredEntries.size} বেস / ${storyCount / 1000}K+ ভ্যারিয়েন্ট)"
+                        }
+                        StickerCategory.DOC_A_TO_Z -> {
+                            "ডকুমেন্টারি A-Z ম্যাটেরিয়াল (${filteredEntries.size} রিসোর্স)"
+                        }
+                        else -> "Pro Motion Graphics Pack (${filteredEntries.size}/${allCatalog.size})"
                     }
                     Text(
                         packHeaderLabel,
@@ -1068,6 +1080,7 @@ fun StickerToolPanel(
                         )
                         val motionKits = remember {
                             listOf(
+                                "ডকুমেন্টারি A-Z" to StickerCategory.DOC_A_TO_Z,
                                 "HUD & Radar" to StickerCategory.DEFENSE_AVIATION_2D,
                                 "2D Morph & Neon" to StickerCategory.ADVANCED_2D,
                                 "Fact & Charts" to StickerCategory.FACT_EXPLAINER_2D,
@@ -1178,13 +1191,42 @@ fun StickerToolPanel(
                     items(StickerCategory.entries) { cat ->
                         FilterChip(
                             selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
+                            onClick = {
+                                selectedCategory = cat
+                                if (cat != StickerCategory.DOC_A_TO_Z) docLetterFilter = "ALL"
+                            },
                             label = { Text(cat.label, maxLines = 1) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color.White,
                                 selectedLabelColor = StudioBlack
                             )
                         )
+                    }
+                }
+
+                if (selectedCategory == StickerCategory.DOC_A_TO_Z) {
+                    val azBuckets = remember {
+                        listOf("ALL" to "সব A-Z", "MAT" to "Materials") +
+                            ('A'..'Z').map { ch -> ch.toString() to ch.toString() }
+                    }
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.testTag("doc_az_letter_bar")
+                    ) {
+                        items(azBuckets, key = { "doc_az_${it.first}" }) { (code, label) ->
+                            FilterChip(
+                                selected = docLetterFilter == code,
+                                onClick = { docLetterFilter = code },
+                                label = { Text(label, maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = BreakingAmber,
+                                    selectedLabelColor = StudioBlack
+                                ),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("doc_az_chip_${code.lowercase()}")
+                            )
+                        }
                     }
                 }
             }

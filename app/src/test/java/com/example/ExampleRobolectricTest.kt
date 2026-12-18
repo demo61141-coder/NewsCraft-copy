@@ -769,5 +769,57 @@ class ExampleRobolectricTest {
         assertEquals(dl.fileUri, builtProject.clips.first().uri)
         assertEquals(4200L, builtProject.clips.first().durationMs)
     }
+
+    @Test
+    fun documentaryAtoZRenderer_drawsAll30KindsAnd12BackdropsCleanly() {
+        val bmp = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+
+        // 1. Render all 12 animated Documentary Scene Backdrops across early & late timestamps
+        com.example.engine.DocumentaryAtoZRenderer.DOC_BACKDROP_THEMES.forEach { themeId ->
+            assertTrue(
+                "Expected drawDocAtoZBackdrop to handle $themeId",
+                com.example.engine.DocumentaryAtoZRenderer.drawDocAtoZBackdrop(
+                    canvas = canvas, w = 540, h = 960, themeId = themeId,
+                    progress = 0.45f, localMs = 1800L, alpha = 255
+                )
+            )
+            com.example.engine.AnimatedStickerCanvasRenderer.drawAnimatedSceneBackdrop(
+                canvas = canvas, w = 540, h = 960, categoryName = themeId,
+                progress = 0.85f, localMs = 3400L, alpha = 255
+            )
+        }
+
+        // 2. Render all 30 DOC_AZ_* and DOC_MAT_* procedural documentary visuals
+        val docKinds = AnimatedStickerKind.entries.filter {
+            it.name.startsWith("DOC_AZ_") || it.name.startsWith("DOC_MAT_")
+        }
+        assertEquals(30, docKinds.size)
+        docKinds.forEach { kind ->
+            assertTrue(
+                "Expected DocumentaryAtoZRenderer to draw ${kind.name}",
+                com.example.engine.DocumentaryAtoZRenderer.drawDocumentaryShape(
+                    canvas = canvas,
+                    kind = kind,
+                    r = 140f,
+                    t = 1.6f,
+                    alpha = 255,
+                    labelText = kind.bnTitle,
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                )
+            )
+            com.example.engine.AnimatedStickerCanvasRenderer.drawSticker(
+                canvas = canvas,
+                kind = kind,
+                motion = kind.defaultMotion,
+                centerX = 270f,
+                centerY = 460f,
+                sizePx = 280f,
+                timeMs = 1600L,
+                labelText = kind.bnTitle
+            )
+        }
+        bmp.recycle()
+    }
 }
 

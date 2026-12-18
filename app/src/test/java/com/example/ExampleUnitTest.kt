@@ -2873,6 +2873,67 @@ class ExampleUnitTest {
         assertTrue(com.example.engine.WebMediaDownloader.detectGifMagicBytes("GIF89a123456".toByteArray()))
         assertFalse(com.example.engine.WebMediaDownloader.detectGifMagicBytes("PNG123456".toByteArray()))
     }
+
+    @Test
+    fun documentaryAtoZ_all26Subjects_materials_backdrops_and_matching() {
+        val all = StickerCatalogRegistry.allEntries
+        assertEquals("Duplicate catalog IDs found after adding Documentary A-Z packs", all.size, all.map { it.id }.distinct().size)
+
+        val docEntries = StickerCatalogRegistry.entriesForCategory(StickerCategory.DOC_A_TO_Z)
+        assertTrue("Expected >= 2000 Documentary A-Z entries, got ${docEntries.size}", docEntries.size >= 2_000)
+
+        // Verify ALL 26 letters A..Z + MAT editorial materials exist
+        for (letter in 'A'..'Z') {
+            val prefix = "$letter • "
+            val countForLetter = docEntries.count { it.title.startsWith(prefix) }
+            assertTrue("Expected Documentary entries for letter $letter, got $countForLetter", countForLetter >= 64)
+        }
+        val matCount = docEntries.count { it.title.startsWith("MAT • ") }
+        assertTrue("Expected >= 192 Documentary editorial materials, got $matCount", matCount >= 192)
+
+        // Verify all 12 new documentary scene backdrops exist in BACKGROUNDS
+        val bgThemes = StickerCatalogRegistry.entriesForCategory(StickerCategory.BACKGROUNDS)
+            .map { it.sceneBgTheme }
+            .toSet()
+        listOf(
+            "BG_DOC_ARCHIVE_SEPIA", "BG_DOC_COSMOS_DEEP", "BG_DOC_OCEAN_SONAR",
+            "BG_DOC_BLUEPRINT_TECH", "BG_DOC_CRIME_EVIDENCE", "BG_DOC_ANCIENT_PARCHMENT",
+            "BG_DOC_SCIENCE_LAB", "BG_DOC_CLIMATE_EARTH", "BG_DOC_ECON_TERMINAL",
+            "BG_DOC_WAR_STRATEGIC", "BG_DOC_MYSTERY_NOIR", "BG_DOC_NATURE_BIOME"
+        ).forEach { expectedBg ->
+            assertTrue("Missing documentary backdrop $expectedBg", expectedBg in bgThemes)
+        }
+
+        // Verify ScriptFootageAnalyzer generates documentary queries for A-Z documentary scripts
+        val docScript = """
+            1
+            00:00:00,000 --> 00:00:04,000
+            মিশরের গিজার পিরামিড ও প্রাচীন ফারাও সভ্যতার প্রত্নতত্ত্ব রহস্য।
+
+            2
+            00:00:04,000 --> 00:00:08,000
+            জেমস ওয়েব টেলিস্কোপ মহাকাশে নতুন ব্ল্যাক হোল ও গ্যালাক্সি আবিষ্কার করেছে।
+
+            3
+            00:00:08,000 --> 00:00:12,000
+            মারিয়ানা ট্রেঞ্চের গভীর সমুদ্রে সাবমেরিন অভিযান চালানো হয়।
+
+            4
+            00:00:12,000 --> 00:00:16,000
+            কোয়ান্টাম পদার্থবিজ্ঞান ও সার্ন পার্টিকেল কোলাইডার পরীক্ষা।
+
+            5
+            00:00:16,000 --> 00:00:20,000
+            সিআইএ ও কেজিবি-র ডিক্লাসিফায়েড গোপন ফাইল ও বারমুডা ট্রায়াঙ্গেল রহস্য।
+        """.trimIndent()
+        val (_, docShots) = com.example.engine.ScriptFootageAnalyzer.analyzeRawScript(docScript, "doc.srt")
+        assertEquals(5, docShots.size)
+        assertTrue(docShots[0].searchQueryEn.contains("pyramid", ignoreCase = true))
+        assertTrue(docShots[1].searchQueryEn.contains("black hole", ignoreCase = true))
+        assertTrue(docShots[2].searchQueryEn.contains("Mariana Trench", ignoreCase = true))
+        assertTrue(docShots[3].searchQueryEn.contains("quantum", ignoreCase = true))
+        assertTrue(docShots[4].searchQueryEn.contains("declassified", ignoreCase = true) || docShots[4].searchQueryEn.contains("Bermuda", ignoreCase = true))
+    }
 }
 
 
