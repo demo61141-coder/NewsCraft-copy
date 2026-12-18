@@ -129,7 +129,8 @@ fun SubtitleToolPanel(
     onSelectVisualMode: (AutoVisualMode) -> Unit = {},
     onImportTxtScript: () -> Unit = {},
     onGenerateSrtFromScript: () -> Unit = {},
-    onExportSrt: () -> Unit = {}
+    onExportSrt: () -> Unit = {},
+    onOpenFootagePlanner: () -> Unit = {}
 ) {
     var activeSubTab by remember { mutableStateOf(SubtitleSubTab.PRESETS) }
 
@@ -245,6 +246,24 @@ fun SubtitleToolPanel(
                             Text("Auto Motion", color = BreakingAmber, maxLines = 1)
                         }
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onOpenFootagePlanner,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.1.dp, BroadcastCyan.copy(alpha = 0.8f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("subtitle_open_footage_planner_button")
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = BroadcastCyan, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "স্ক্রিপ্ট ফুটেজ শট-লিস্ট ও ওয়েব সার্চ খুলুন",
+                        color = BroadcastCyan,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Row(

@@ -172,13 +172,23 @@ object BangladeshGeoAtlas {
     fun findMentionedLocations(text: String): BdLocationMatch {
         if (text.isBlank()) return BdLocationMatch(emptyList(), null, false)
         val folded = StickerCatalogRegistry.foldBengaliChars(text)
-        val matchedDistricts = ArrayList<BdDistrict>(4)
+        val matchedPairs = ArrayList<Pair<Int, BdDistrict>>(4)
         for ((d, keys) in foldedDistrictIndex) {
-            if (keys.any { k -> folded.contains(k) }) {
-                matchedDistricts.add(d)
-                if (matchedDistricts.size >= 4) break
+            var earliestIdx = Int.MAX_VALUE
+            for (k in keys) {
+                val pos = folded.indexOf(k)
+                if (pos >= 0 && pos < earliestIdx) {
+                    earliestIdx = pos
+                }
+            }
+            if (earliestIdx != Int.MAX_VALUE) {
+                matchedPairs.add(earliestIdx to d)
             }
         }
+        val matchedDistricts = matchedPairs
+            .sortedBy { it.first }
+            .take(4)
+            .map { it.second }
         val matchedDivision = foldedDivisionIndex.firstOrNull { (_, keys) ->
             keys.any { k -> folded.contains(k) }
         }?.first ?: matchedDistricts.firstOrNull()?.division

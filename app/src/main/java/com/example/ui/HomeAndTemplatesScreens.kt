@@ -124,6 +124,7 @@ fun HomeScreen(
     onEli5ExplainerProject: () -> Unit,
     onFactDocCinemaProject: () -> Unit = {},
     onCustomElementsOnlyProject: () -> Unit = {},
+    onOpenFootagePlanner: () -> Unit = {},
     onOpenTemplateGallery: () -> Unit,
     onSelectTemplate: (NewsTemplate) -> Unit,
     onOpenProject: (NewsProject) -> Unit,
@@ -612,6 +613,78 @@ fun HomeScreen(
                                 imageVector = Icons.Default.MovieCreation,
                                 contentDescription = "Open Fact-Doc Cinema Studio",
                                 tint = Color(0xFF2EF2A7),
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Script -> Timestamped Visual Shot-List + In-App Google Search & Photo/GIF Downloader Studio
+            item {
+                Surface(
+                    onClick = onOpenFootagePlanner,
+                    color = Color(0xFF071E1C),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.35.dp, EmeraldReady.copy(alpha = 0.85f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_footage_planner_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    color = EmeraldReady,
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "ফুটেজ প্ল্যানার",
+                                        color = Color(0xFF041411),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "SRT/JSON → ফুটেজ তালিকা ও সার্চ",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Color(0xFFD1FAE5),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "স্ক্রিপ্ট দিলে টাইমস্ট্যাম্প অনুযায়ী কী ছবি/GIF লাগবে তা দেখাবে — অ্যাপেই খুঁজে ডাউনলোড করে ভল্টে সেভ ও অটো এডিট করুন!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFA7F3D0),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(EmeraldReady.copy(alpha = 0.20f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MovieCreation,
+                                contentDescription = "Open Script Footage Planner",
+                                tint = EmeraldReady,
                                 modifier = Modifier.size(21.dp)
                             )
                         }

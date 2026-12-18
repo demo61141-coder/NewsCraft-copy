@@ -718,5 +718,56 @@ class ExampleRobolectricTest {
         renderer.renderFrame(canvas, 540, 960, vm.currentProject.value, 500L, 768)
         bmp.recycle()
     }
+
+    @Test
+    fun scriptFootagePlanner_webDataUriDownloadAndAutoEditTimelineBuild() = kotlinx.coroutines.runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+
+        // 1. Verify base64 data:image/png download saves cleanly into app-private custom_assets vault
+        val tinyBmp = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888)
+        tinyBmp.eraseColor(android.graphics.Color.CYAN)
+        val baos = java.io.ByteArrayOutputStream()
+        tinyBmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, baos)
+        tinyBmp.recycle()
+        val dataUri = "data:image/png;base64," + android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
+
+        val dl = com.example.engine.WebMediaDownloader.downloadImageOrGifToVault(app, dataUri)
+        assertTrue("Expected downloaded file URI, got error=${dl.errorMessage}", dl.fileUri.startsWith("file://"))
+        assertFalse(dl.isGif)
+        assertTrue(dl.byteSize > 0L)
+
+        // 2. Load sample Bengali SRT into Footage Planner, assign downloaded media, and build auto-edited timeline
+        val vm = NewsEditorViewModel(app)
+        val shotCount = vm.loadSampleScriptForFootageShots()
+        assertEquals(5, shotCount)
+        val firstShot = vm.scriptFootageShots.value.first()
+        vm.assignVaultAssetToShot(
+            shotId = firstShot.id,
+            asset = com.example.model.CustomTaggedAsset(
+                id = "test_vault_photo",
+                name = "ঢাকা পুলিশ অভিযান",
+                imageUri = dl.fileUri,
+                role = com.example.model.CustomAssetRole.BACKGROUND_SCENE,
+                tags = listOf("ঢাকা", "পুলিশ")
+            )
+        )
+        assertTrue(vm.scriptFootageShots.value.first().isFilled)
+
+        var builtCount = -1
+        vm.buildAutoEditedVideoFromFootageShots(includeTextMotionFx = true) { count ->
+            builtCount = count
+        }
+        val deadline = System.currentTimeMillis() + 5000L
+        while (builtCount < 0 && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(25L)
+        }
+        assertEquals(5, builtCount)
+        val builtProject = vm.currentProject.value
+        assertEquals(AutoVisualMode.CUSTOM_ELEMENTS_ONLY, builtProject.visualMode)
+        assertEquals(ClipType.PHOTO, builtProject.clips.first().type)
+        assertEquals(dl.fileUri, builtProject.clips.first().uri)
+        assertEquals(4200L, builtProject.clips.first().durationMs)
+    }
 }
 

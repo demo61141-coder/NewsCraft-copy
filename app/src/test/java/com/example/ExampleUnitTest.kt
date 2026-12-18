@@ -2806,6 +2806,73 @@ class ExampleUnitTest {
         assertTrue("Expected clean studio backdrop in CUSTOM_ELEMENTS_ONLY", customBoard.sceneClips.all { it.sceneThemeId == "BG_CUSTOM_CLEAN_STAGE" })
         assertTrue("Expected zero mid-screen text overlays in CUSTOM_ELEMENTS_ONLY", customBoard.textOverlays.isEmpty())
     }
+
+    @Test
+    fun scriptFootageAnalyzer_generatesTimestampedShotsKeywordsAndVaultReuse() {
+        val savedVault = listOf(
+            com.example.model.CustomTaggedAsset(
+                id = "vault_police_1",
+                name = "বাংলাদেশ পুলিশ অভিযান",
+                imageUri = "file:///custom_assets/police_raid.jpg",
+                role = com.example.model.CustomAssetRole.BACKGROUND_SCENE,
+                tags = listOf("পুলিশ", "অভিযান", "গ্রেপ্তার", "মাদক"),
+                enabled = true
+            ),
+            com.example.model.CustomTaggedAsset(
+                id = "vault_flood_gif",
+                name = "সিলেট বন্যা GIF",
+                imageUri = "file:///custom_assets/flood_rescue.gif",
+                role = com.example.model.CustomAssetRole.BACKGROUND_SCENE,
+                tags = listOf("সিলেট", "বন্যা", "উদ্ধার"),
+                enabled = true
+            )
+        )
+
+        val (cues, shots) = com.example.engine.ScriptFootageAnalyzer.analyzeRawScript(
+            rawText = com.example.engine.ScriptFootageAnalyzer.sampleBengaliShotListSrt,
+            fileName = "news_demo.srt",
+            existingVault = savedVault
+        )
+        assertEquals(5, cues.size)
+        assertEquals(5, shots.size)
+
+        // Exact SRT timestamps preserved
+        assertEquals(0L, shots[0].startMs)
+        assertEquals(4200L, shots[0].endMs)
+        assertEquals(4200L, shots[1].startMs)
+        assertEquals(8600L, shots[1].endMs)
+
+        // Shot 0 (Dhaka police arrest) auto-matched from Reusable Vault + generates crisp English/Bengali search queries
+        assertTrue("Expected Vault auto-match on shot 0", shots[0].isAutoMatchedFromVault)
+        assertEquals("file:///custom_assets/police_raid.jpg", shots[0].assignedMediaUri)
+        assertTrue(shots[0].searchQueryEn.contains("Dhaka", ignoreCase = true))
+        assertTrue(shots[0].searchQueryEn.contains("police", ignoreCase = true))
+
+        // Shot 1 (Market prices) generates bazaar/price English keyword
+        assertTrue(shots[1].searchQueryEn.contains("market", ignoreCase = true) || shots[1].searchQueryEn.contains("bazaar", ignoreCase = true))
+        assertFalse(shots[1].isFilled)
+
+        // Shot 3 (Cox's Bazar cyclone) detects district + cyclone
+        assertTrue(shots[3].searchQueryEn.contains("Cox", ignoreCase = true))
+        assertTrue(shots[3].searchQueryEn.contains("cyclone", ignoreCase = true) || shots[3].searchQueryEn.contains("storm", ignoreCase = true))
+
+        // Shot 4 (Sylhet flood) auto-matched to saved GIF in Vault!
+        assertTrue("Expected GIF Vault auto-match on shot 4", shots[4].isAutoMatchedFromVault)
+        assertTrue(shots[4].assignedIsGif)
+
+        // Plain Bengali text without timestamps also splits cleanly into timed visual shots
+        val (_, plainShots) = com.example.engine.ScriptFootageAnalyzer.analyzeRawScript(
+            rawText = "বিএনপির সংবাদ সম্মেলন অনুষ্ঠিত হয়েছে। হাইকোর্টে মামলার রায় ঘোষণা করা হবে।",
+            fileName = "script.txt"
+        )
+        assertEquals(2, plainShots.size)
+        assertEquals(com.example.model.CustomAssetRole.LOGO_BADGE, plainShots[0].recommendedRole)
+        assertTrue(plainShots[1].searchQueryEn.contains("Court", ignoreCase = true))
+
+        // GIF magic bytes check
+        assertTrue(com.example.engine.WebMediaDownloader.detectGifMagicBytes("GIF89a123456".toByteArray()))
+        assertFalse(com.example.engine.WebMediaDownloader.detectGifMagicBytes("PNG123456".toByteArray()))
+    }
 }
 
 

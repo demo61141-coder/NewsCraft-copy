@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Install-time internet permissions for built-in image/GIF search browser & downloader -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Optional runtime permission only if user taps in-app Voiceover Recorder -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Legacy MediaStore write fallback strictly for Android 7-9 -->

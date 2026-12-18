@@ -245,7 +245,8 @@ fun EditorScreen(
     onToggleTextMotionFx: () -> Unit = {},
     onToggleAutoMatchCustomAssets: (Boolean) -> Unit = {},
     onAddCatalogAsScene: (com.example.model.StickerCatalogEntry) -> Unit = {},
-    onApplyAutoEditMode: (com.example.model.AutoEditMode) -> Unit = {}
+    onApplyAutoEditMode: (com.example.model.AutoEditMode) -> Unit = {},
+    onOpenFootagePlanner: () -> Unit = {}
 ) {
     var showExportDialog by remember { mutableStateOf(false) }
 
@@ -610,7 +611,8 @@ fun EditorScreen(
                     onSelectVisualMode = onSelectVisualMode,
                     onImportTxtScript = onImportScriptTxt,
                     onGenerateSrtFromScript = onGenerateSrtFromScript,
-                    onExportSrt = onExportSrt
+                    onExportSrt = onExportSrt,
+                    onOpenFootagePlanner = onOpenFootagePlanner
                 )
                 EditorToolTab.STICKERS -> StickerToolPanel(
                     project = project,

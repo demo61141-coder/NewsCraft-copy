@@ -839,13 +839,35 @@ class NewsFrameRenderer(
         } else {
             0L
         }
+        val clipGifMovie = if (clip.type == ClipType.PHOTO) {
+            bitmapLoader.loadLogoMovieIfGif(clip.uri)
+        } else {
+            null
+        }
         val bmp = bitmapLoader.loadBitmap(
             uriStr = clip.uri,
             targetMaxDim = targetDim,
             videoTimeMs = sampleTime,
             allowSyncDecode = allowSyncBitmapDecode
         )
-        if (bmp == null || bmp.isRecycled || bmp.width <= 0 || bmp.height <= 0) return
+        if (bmp == null || bmp.isRecycled || bmp.width <= 0 || bmp.height <= 0) {
+            if (clipGifMovie != null && clipGifMovie.width() > 0 && clipGifMovie.height() > 0) {
+                val mw = clipGifMovie.width().toFloat()
+                val mh = clipGifMovie.height().toFloat()
+                val s = minOf(width / mw, height / mh)
+                val dw = mw * s
+                val dh = mh * s
+                val dur = clipGifMovie.duration().coerceAtLeast(1)
+                clipGifMovie.setTime((localMs % dur).toInt())
+                canvas.save()
+                canvas.translate((width - dw) / 2f, (height - dh) / 2f)
+                canvas.scale(s, s)
+                @Suppress("DEPRECATION")
+                clipGifMovie.draw(canvas, 0f, 0f)
+                canvas.restore()
+            }
+            return
+        }
 
         val cL = clip.cropLeft.coerceIn(0f, 0.85f)
         val cT = clip.cropTop.coerceIn(0f, 0.85f)
@@ -948,6 +970,23 @@ class NewsFrameRenderer(
         bitmapPaint.alpha = alpha
         bitmapPaint.colorFilter = getColorFilter(clip)
 
+        val drawVisualContent: () -> Unit = {
+            if (clipGifMovie != null && clipGifMovie.width() > 0 && clipGifMovie.height() > 0) {
+                val dur = clipGifMovie.duration().coerceAtLeast(1)
+                clipGifMovie.setTime((localMs % dur).toInt())
+                val gifScaleX = bmp.width.toFloat() / clipGifMovie.width().toFloat()
+                val gifScaleY = bmp.height.toFloat() / clipGifMovie.height().toFloat()
+                canvas.save()
+                canvas.concat(matrix)
+                canvas.scale(gifScaleX, gifScaleY)
+                @Suppress("DEPRECATION")
+                clipGifMovie.draw(canvas, 0f, 0f)
+                canvas.restore()
+            } else {
+                canvas.drawBitmap(bmp, matrix, bitmapPaint)
+            }
+        }
+
         if (useBlurBackdrop) {
             val dispW = srcW * baseScale
             val dispH = srcH * baseScale
@@ -963,7 +1002,7 @@ class NewsFrameRenderer(
 
             canvas.save()
             canvas.clipRect(rectF)
-            canvas.drawBitmap(bmp, matrix, bitmapPaint)
+            drawVisualContent()
             canvas.restore()
         } else if (isCropped) {
             val dispW = srcW * finalScale
@@ -976,10 +1015,10 @@ class NewsFrameRenderer(
             )
             canvas.save()
             canvas.clipRect(rectF)
-            canvas.drawBitmap(bmp, matrix, bitmapPaint)
+            drawVisualContent()
             canvas.restore()
         } else {
-            canvas.drawBitmap(bmp, matrix, bitmapPaint)
+            drawVisualContent()
         }
 
         bitmapPaint.colorFilter = null

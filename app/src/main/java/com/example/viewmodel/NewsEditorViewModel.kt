@@ -18,8 +18,11 @@ import com.example.engine.Mp4VideoExporter
 import com.example.engine.NewsFrameRenderer
 import com.example.engine.OfflineStoryboardEngine
 import com.example.engine.PreviewAudioController
+import com.example.engine.ScriptFootageAnalyzer
+import com.example.engine.ScriptFootageShot
 import com.example.engine.SrtParser
 import com.example.engine.VoiceoverRecorder
+import com.example.engine.WebMediaDownloader
 import com.example.model.AnimatedStickerItem
 import com.example.model.AnimatedStickerKind
 import com.example.model.AspectRatioOption
@@ -178,6 +181,17 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
     private val _canRedo = MutableStateFlow(false)
     val canRedo: StateFlow<Boolean> = _canRedo.asStateFlow()
+
+    private val _scriptFootageShots = MutableStateFlow<List<ScriptFootageShot>>(emptyList())
+    val scriptFootageShots: StateFlow<List<ScriptFootageShot>> = _scriptFootageShots.asStateFlow()
+
+    private val _scriptFootageSourceName = MutableStateFlow("")
+    val scriptFootageSourceName: StateFlow<String> = _scriptFootageSourceName.asStateFlow()
+
+    private val _isDownloadingWebMedia = MutableStateFlow(false)
+    val isDownloadingWebMedia: StateFlow<Boolean> = _isDownloadingWebMedia.asStateFlow()
+
+    private var scriptFootageCuesCache: List<SubtitleCue> = emptyList()
 
     private var playbackJob: Job? = null
     private var recordingTimerJob: Job? = null
@@ -3882,6 +3896,468 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                     if (cursor.moveToFirst()) cursor.getString(0) else null
                 }
         }.getOrNull()
+    }
+
+    // =========================================================================
+    // Script Footage Shot-List Planner + In-App Web Download + Vault Auto-Reuse
+    // =========================================================================
+
+    fun analyzeCurrentProjectForFootageShots(): Int {
+        val proj = _currentProject.value
+        val vault = customAssets.value
+        return when {
+            proj.subtitles.cues.isNotEmpty() -> {
+                scriptFootageCuesCache = proj.subtitles.cues
+                val shots = ScriptFootageAnalyzer.analyzeCues(proj.subtitles.cues, vault)
+                _scriptFootageShots.value = shots
+                _scriptFootageSourceName.value = proj.subtitles.fileName.ifBlank { proj.title }
+                shots.size
+            }
+            proj.scriptText.isNotBlank() -> {
+                analyzeRawScriptTextForFootageShots(proj.scriptText, proj.title)
+            }
+            else -> {
+                loadSampleScriptForFootageShots()
+            }
+        }
+    }
+
+    fun loadSampleScriptForFootageShots(): Int {
+        return analyzeRawScriptTextForFootageShots(
+            rawText = ScriptFootageAnalyzer.sampleBengaliShotListSrt,
+            sourceTitle = "ডেমো বাংলা নিউজ SRT"
+        )
+    }
+
+    fun analyzeRawScriptTextForFootageShots(
+        rawText: String,
+        sourceTitle: String = "পেস্ট করা স্ক্রিপ্ট"
+    ): Int {
+        val (cues, shots) = ScriptFootageAnalyzer.analyzeRawScript(
+            rawText = rawText,
+            fileName = sourceTitle,
+            existingVault = customAssets.value
+        )
+        scriptFootageCuesCache = cues
+        _scriptFootageShots.value = shots
+        _scriptFootageSourceName.value = sourceTitle
+        return shots.size
+    }
+
+    fun importScriptFileForFootageShots(uri: Uri, onDone: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            val dispName = queryDisplayName(uri) ?: "Script.srt"
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                }.getOrNull()
+            }
+            if (text.isNullOrBlank()) {
+                onDone(0)
+                return@launch
+            }
+            val vault = customAssets.value.ifEmpty { customAssetRepository.assets.first() }
+            val (cues, shots) = withContext(Dispatchers.Default) {
+                ScriptFootageAnalyzer.analyzeRawScript(text, dispName, vault)
+            }
+            scriptFootageCuesCache = cues
+            _scriptFootageShots.value = shots
+            _scriptFootageSourceName.value = dispName
+            onDone(shots.size)
+        }
+    }
+
+    fun downloadWebMediaForShot(
+        shotId: String,
+        imageUrl: String,
+        refererUrl: String?,
+        saveToVault: Boolean,
+        role: CustomAssetRole,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        if (_isDownloadingWebMedia.value) return
+        val targetShot = _scriptFootageShots.value.firstOrNull { it.id == shotId } ?: run {
+            onResult(false, "শট খুঁজে পাওয়া যায়নি")
+            return
+        }
+        viewModelScope.launch {
+            _isDownloadingWebMedia.value = true
+            try {
+                val dl = WebMediaDownloader.downloadImageOrGifToVault(
+                    context = context,
+                    rawUrl = imageUrl,
+                    refererUrl = refererUrl
+                )
+                if (dl.fileUri.isBlank()) {
+                    onResult(false, dl.errorMessage ?: "ছবি/GIF ডাউনলোড করা যায়নি")
+                    return@launch
+                }
+
+                val assetName = targetShot.visualNeedTitle.take(36).ifBlank { "ওয়েব ফুটেজ" }
+                var savedAsset: CustomTaggedAsset? = null
+                if (saveToVault) {
+                    val tags = (targetShot.autoTags + targetShot.searchQueryBn.split(" ").filter { it.length >= 2 })
+                        .distinct()
+                        .take(10)
+                    val newAsset = CustomTaggedAsset(
+                        id = UUID.randomUUID().toString(),
+                        name = assetName,
+                        subtitle = "",
+                        imageUri = dl.fileUri,
+                        role = role,
+                        tags = tags.ifEmpty { listOf(assetName) },
+                        preferredMotion = StickerMotion.POP_SPRING,
+                        defaultScale = 1.45f,
+                        enabled = true
+                    )
+                    customAssetRepository.saveAsset(newAsset)
+                    savedAsset = newAsset
+                }
+
+                attachMediaToShotAndAutoReuse(
+                    shotId = shotId,
+                    mediaUri = dl.fileUri,
+                    assetId = savedAsset?.id,
+                    assetName = assetName,
+                    isVideo = false,
+                    isGif = dl.isGif,
+                    role = role,
+                    savedAssetForReuse = savedAsset
+                )
+
+                val msg = if (saveToVault) {
+                    if (dl.isGif) "GIF ডাউনলোড হয়ে শটে বসেছে ও ভল্টে সেভ হয়েছে!"
+                    else "ফটো ডাউনলোড হয়ে শটে বসেছে ও ভল্টে সেভ হয়েছে!"
+                } else {
+                    "ফুটেজ ডাউনলোড হয়ে শটে যুক্ত হয়েছে!"
+                }
+                onResult(true, msg)
+            } finally {
+                _isDownloadingWebMedia.value = false
+            }
+        }
+    }
+
+    fun assignLocalMediaToShot(
+        shotId: String,
+        sourceUri: Uri,
+        isVideo: Boolean,
+        saveToVault: Boolean,
+        role: CustomAssetRole,
+        onResult: (Boolean) -> Unit
+    ) {
+        val targetShot = _scriptFootageShots.value.firstOrNull { it.id == shotId } ?: run {
+            onResult(false)
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    sourceUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            val dispName = queryDisplayName(sourceUri) ?: targetShot.visualNeedTitle.take(32)
+            if (isVideo) {
+                attachMediaToShotAndAutoReuse(
+                    shotId = shotId,
+                    mediaUri = sourceUri.toString(),
+                    assetId = null,
+                    assetName = dispName,
+                    isVideo = true,
+                    isGif = false,
+                    role = CustomAssetRole.BACKGROUND_SCENE,
+                    savedAssetForReuse = null
+                )
+                onResult(true)
+                return@launch
+            }
+
+            val savedUri = customAssetRepository.importImageToVault(sourceUri)
+            if (savedUri.isNullOrBlank()) {
+                onResult(false)
+                return@launch
+            }
+            val isGif = savedUri.endsWith(".gif", ignoreCase = true)
+            var savedAsset: CustomTaggedAsset? = null
+            if (saveToVault) {
+                val assetName = targetShot.visualNeedTitle.take(36).ifBlank { dispName }
+                val tags = (targetShot.autoTags + dispName.substringBeforeLast('.')).distinct().take(10)
+                val newAsset = CustomTaggedAsset(
+                    id = UUID.randomUUID().toString(),
+                    name = assetName,
+                    subtitle = "",
+                    imageUri = savedUri,
+                    role = role,
+                    tags = tags.ifEmpty { listOf(assetName) },
+                    preferredMotion = StickerMotion.POP_SPRING,
+                    defaultScale = 1.45f,
+                    enabled = true
+                )
+                customAssetRepository.saveAsset(newAsset)
+                savedAsset = newAsset
+            }
+            attachMediaToShotAndAutoReuse(
+                shotId = shotId,
+                mediaUri = savedUri,
+                assetId = savedAsset?.id,
+                assetName = savedAsset?.name ?: dispName,
+                isVideo = false,
+                isGif = isGif,
+                role = role,
+                savedAssetForReuse = savedAsset
+            )
+            onResult(true)
+        }
+    }
+
+    fun assignVaultAssetToShot(shotId: String, asset: CustomTaggedAsset) {
+        val isGif = asset.imageUri.endsWith(".gif", ignoreCase = true)
+        attachMediaToShotAndAutoReuse(
+            shotId = shotId,
+            mediaUri = asset.imageUri,
+            assetId = asset.id,
+            assetName = asset.name,
+            isVideo = false,
+            isGif = isGif,
+            role = asset.role,
+            savedAssetForReuse = null
+        )
+    }
+
+    fun updateFootageShotRole(shotId: String, newRole: CustomAssetRole) {
+        _scriptFootageShots.value = _scriptFootageShots.value.map { s ->
+            if (s.id == shotId) s.copy(assignedRole = newRole) else s
+        }
+    }
+
+    fun clearFootageShotMedia(shotId: String) {
+        _scriptFootageShots.value = _scriptFootageShots.value.map { s ->
+            if (s.id == shotId) {
+                s.copy(
+                    assignedMediaUri = null,
+                    assignedAssetId = null,
+                    assignedAssetName = null,
+                    assignedIsVideo = false,
+                    assignedIsGif = false,
+                    isAutoMatchedFromVault = false
+                )
+            } else {
+                s
+            }
+        }
+    }
+
+    private fun attachMediaToShotAndAutoReuse(
+        shotId: String,
+        mediaUri: String,
+        assetId: String?,
+        assetName: String,
+        isVideo: Boolean,
+        isGif: Boolean,
+        role: CustomAssetRole,
+        savedAssetForReuse: CustomTaggedAsset?
+    ) {
+        _scriptFootageShots.value = _scriptFootageShots.value.map { shot ->
+            when {
+                shot.id == shotId -> shot.copy(
+                    assignedMediaUri = mediaUri,
+                    assignedAssetId = assetId,
+                    assignedAssetName = assetName,
+                    assignedIsVideo = isVideo,
+                    assignedIsGif = isGif,
+                    assignedRole = role,
+                    isAutoMatchedFromVault = false
+                )
+                !shot.isFilled && savedAssetForReuse != null &&
+                    OfflineStoryboardEngine.matchCustomAssetsForText(shot.scriptText, listOf(savedAssetForReuse), maxResults = 1).isNotEmpty() -> {
+                    shot.copy(
+                        assignedMediaUri = mediaUri,
+                        assignedAssetId = savedAssetForReuse.id,
+                        assignedAssetName = savedAssetForReuse.name,
+                        assignedIsVideo = false,
+                        assignedIsGif = isGif,
+                        assignedRole = role,
+                        isAutoMatchedFromVault = true
+                    )
+                }
+                else -> shot
+            }
+        }
+    }
+
+    fun buildAutoEditedVideoFromFootageShots(
+        includeTextMotionFx: Boolean = true,
+        onDone: (Int) -> Unit = {}
+    ) {
+        val shots = _scriptFootageShots.value
+        if (shots.isEmpty()) {
+            onDone(0)
+            return
+        }
+        pause()
+        viewModelScope.launch {
+            val motionCycle = listOf(
+                PhotoMotionPreset.ZOOM_IN,
+                PhotoMotionPreset.ZOOM_OUT,
+                PhotoMotionPreset.PAN_RIGHT,
+                PhotoMotionPreset.DIAG_SWEEP,
+                PhotoMotionPreset.PAN_LEFT,
+                PhotoMotionPreset.POP_PUNCH
+            )
+            val transitionCycle = listOf(
+                NewsTransition.CROSSFADE,
+                NewsTransition.SLIDE_LEFT,
+                NewsTransition.ZOOM_CUT,
+                NewsTransition.WIPE_BAR,
+                NewsTransition.FLASH_WHITE
+            )
+
+            val builtClips = ArrayList<MediaClip>(shots.size)
+            val builtStickers = ArrayList<AnimatedStickerItem>()
+            var cursorMs = 0L
+
+            withContext(Dispatchers.Default) {
+                shots.forEachIndexed { idx, shot ->
+                    val durMs = shot.durationMs.coerceIn(1000L, 15000L)
+                    val motion = motionCycle[idx % motionCycle.size]
+                    val trans = transitionCycle[idx % transitionCycle.size]
+                    val uri = shot.assignedMediaUri
+
+                    when {
+                        !uri.isNullOrBlank() && shot.assignedIsVideo -> {
+                            val probe = runCatching { bitmapLoader.probeVideoMetadata(Uri.parse(uri)) }.getOrNull()
+                            val srcDur = (probe?.durationMs ?: durMs).coerceAtLeast(durMs)
+                            builtClips.add(
+                                MediaClip(
+                                    uri = uri,
+                                    type = ClipType.VIDEO,
+                                    title = shot.assignedAssetName ?: "Video #${idx + 1}",
+                                    durationMs = durMs,
+                                    sourceDurationMs = srcDur,
+                                    trimStartMs = 0L,
+                                    trimEndMs = durMs.coerceAtMost(srcDur),
+                                    fitMode = FitMode.AUTO_FIT,
+                                    transitionOut = trans
+                                )
+                            )
+                        }
+                        !uri.isNullOrBlank() && shot.assignedRole == CustomAssetRole.BACKGROUND_SCENE -> {
+                            builtClips.add(
+                                MediaClip(
+                                    uri = uri,
+                                    type = ClipType.PHOTO,
+                                    title = shot.assignedAssetName ?: shot.visualNeedTitle.take(24),
+                                    durationMs = durMs,
+                                    fitMode = FitMode.AUTO_FIT,
+                                    motionPreset = motion,
+                                    transitionOut = trans
+                                )
+                            )
+                        }
+                        !uri.isNullOrBlank() -> {
+                            // Logo or Person portrait overlay on clean dark studio backdrop
+                            builtClips.add(
+                                MediaClip(
+                                    uri = "scene://BG_CUSTOM_CLEAN_STAGE/$idx",
+                                    type = ClipType.ANIMATED_SCENE,
+                                    title = shot.assignedAssetName ?: "শট #${idx + 1}",
+                                    durationMs = durMs,
+                                    motionPreset = PhotoMotionPreset.STATIC,
+                                    transitionOut = trans,
+                                    sceneThemeId = "BG_CUSTOM_CLEAN_STAGE"
+                                )
+                            )
+                            val isPerson = shot.assignedRole == CustomAssetRole.PERSON_PORTRAIT
+                            builtStickers.add(
+                                AnimatedStickerItem(
+                                    kind = AnimatedStickerKind.BREAKING_SIREN,
+                                    motion = StickerMotion.POP_SPRING,
+                                    xNorm = 0.50f,
+                                    yNorm = 0.42f,
+                                    scale = if (isPerson) 1.55f else 1.45f,
+                                    startMs = cursorMs,
+                                    endMs = cursorMs + durMs,
+                                    label = shot.assignedAssetName ?: shot.visualNeedTitle.take(28),
+                                    catalogId = shot.assignedAssetId?.let { "custom_$it" } ?: "shot_custom_$idx",
+                                    customImageUri = if (shot.assignedIsGif) null else uri,
+                                    customGifUri = if (shot.assignedIsGif) uri else null,
+                                    motionCardStyle = if (isPerson) MotionCardStyle.GLASS_PHOTO_CARD else MotionCardStyle.NONE,
+                                    calloutBadge = if (isPerson) (shot.assignedAssetName ?: "") else "",
+                                    cardSubtext = ""
+                                )
+                            )
+                        }
+                        else -> {
+                            builtClips.add(
+                                MediaClip(
+                                    uri = "scene://BG_CUSTOM_CLEAN_STAGE/$idx",
+                                    type = ClipType.ANIMATED_SCENE,
+                                    title = shot.visualNeedTitle.take(24),
+                                    durationMs = durMs,
+                                    motionPreset = PhotoMotionPreset.STATIC,
+                                    transitionOut = trans,
+                                    sceneThemeId = "BG_CUSTOM_CLEAN_STAGE"
+                                )
+                            )
+                        }
+                    }
+
+                    // Optional kinetic text motion callout overlay on key beats
+                    if (includeTextMotionFx && idx % 2 == 0) {
+                        val badgePhrase = OfflineStoryboardEngine.extractCalloutBadge(shot.scriptText, shot.visualNeedTitle)
+                        if (badgePhrase.isNotBlank()) {
+                            builtStickers.add(
+                                AnimatedStickerItem(
+                                    kind = AnimatedStickerKind.QUOTE_CALLOUT_BOX,
+                                    motion = StickerMotion.POP_SPRING,
+                                    xNorm = 0.50f,
+                                    yNorm = 0.22f,
+                                    scale = 1.0f,
+                                    startMs = cursorMs + 160L,
+                                    endMs = (cursorMs + durMs - 140L).coerceAtLeast(cursorMs + 700L),
+                                    label = badgePhrase,
+                                    catalogId = "text_motion_fx_shot_$idx",
+                                    motionCardStyle = MotionCardStyle.NONE,
+                                    calloutBadge = badgePhrase
+                                )
+                            )
+                        }
+                    }
+
+                    cursorMs += durMs
+                }
+            }
+
+            // Re-time cues strictly to exact built clips
+            val finalCues = if (scriptFootageCuesCache.isNotEmpty()) {
+                scriptFootageCuesCache
+            } else {
+                var c = 0L
+                shots.map { s ->
+                    val d = s.durationMs.coerceIn(1000L, 15000L)
+                    SubtitleCue(startMs = c, endMs = c + d, text = s.scriptText).also { c += d }
+                }
+            }
+
+            val current = _currentProject.value
+            val updated = current.copy(
+                title = _scriptFootageSourceName.value.substringBeforeLast('.').ifBlank { "ফুটেজ প্ল্যানার ভিডিও" },
+                clips = builtClips,
+                animatedStickers = builtStickers,
+                visualMode = AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
+                scriptText = shots.joinToString("\n") { it.scriptText },
+                subtitles = current.subtitles.copy(
+                    enabled = true,
+                    fileName = _scriptFootageSourceName.value.ifBlank { "Script.srt" },
+                    cues = finalCues
+                )
+            )
+            updateProject(updated)
+            _selectedClipId.value = builtClips.firstOrNull()?.id
+            _playheadMs.value = 0L
+            onDone(builtClips.size)
+        }
     }
 
     fun onLowMemoryTrim(aggressive: Boolean) {

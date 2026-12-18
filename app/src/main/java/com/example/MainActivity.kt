@@ -38,6 +38,7 @@ import com.example.model.NewsTemplateCatalog
 import com.example.ui.AutoVideoStudioDialog
 import com.example.ui.EditorScreen
 import com.example.ui.HomeScreen
+import com.example.ui.ScriptFootagePlannerScreen
 import com.example.ui.StudioSettingsDialog
 import com.example.ui.TemplatesScreen
 import com.example.ui.VideoTrimCropDialog
@@ -51,6 +52,7 @@ import java.io.File
 private const val ROUTE_HOME = "home"
 private const val ROUTE_TEMPLATES = "templates"
 private const val ROUTE_EDITOR = "editor"
+private const val ROUTE_FOOTAGE_PLANNER = "footage_planner"
 
 class MainActivity : ComponentActivity() {
     private var editorViewModel: NewsEditorViewModel? = null
@@ -102,6 +104,9 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
     val recordingSec by vm.recordingSeconds.collectAsStateWithLifecycle()
     val isGeneratingScenes by vm.isGeneratingScenes.collectAsStateWithLifecycle()
     val exportState by vm.exportState.collectAsStateWithLifecycle()
+    val scriptFootageShots by vm.scriptFootageShots.collectAsStateWithLifecycle()
+    val scriptFootageSourceName by vm.scriptFootageSourceName.collectAsStateWithLifecycle()
+    val isDownloadingWebMedia by vm.isDownloadingWebMedia.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
 
     var pendingVideoQueue by remember { mutableStateOf<List<PendingVideoImport>>(emptyList()) }
@@ -374,6 +379,12 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                     vm.createCustomElementsOnlyProjectAsync { count ->
                         Toast.makeText(context, "নিজস্ব এলিমেন্ট স্টুডিও প্রস্তুত ($count দৃশ্য • শুধু আপনার এলিমেন্ট)!", Toast.LENGTH_SHORT).show()
                     }
+                },
+                onOpenFootagePlanner = {
+                    if (scriptFootageShots.isEmpty()) {
+                        vm.analyzeCurrentProjectForFootageShots()
+                    }
+                    navController.navigate(ROUTE_FOOTAGE_PLANNER)
                 },
                 onOpenTemplateGallery = {
                     navController.navigate(ROUTE_TEMPLATES)
@@ -657,6 +668,58 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                 onApplyAutoEditMode = { mode ->
                     vm.applyAutoEditMode(mode)
                     Toast.makeText(context, "অটো এডিট: ${mode.bnTitle} চালু", Toast.LENGTH_SHORT).show()
+                },
+                onOpenFootagePlanner = {
+                    vm.analyzeCurrentProjectForFootageShots()
+                    navController.navigate(ROUTE_FOOTAGE_PLANNER)
+                }
+            )
+        }
+
+        composable(ROUTE_FOOTAGE_PLANNER) {
+            ScriptFootagePlannerScreen(
+                shots = scriptFootageShots,
+                sourceName = scriptFootageSourceName,
+                customAssets = customAssets,
+                isDownloadingWebMedia = isDownloadingWebMedia,
+                bitmapLoader = vm.bitmapLoader,
+                onBack = { navController.popBackStack() },
+                onImportScriptFile = { uri ->
+                    vm.importScriptFileForFootageShots(uri) { count ->
+                        val msg = if (count > 0) {
+                            "$count টি টাইমস্ট্যাম্প ফুটেজ শট তৈরি হয়েছে!"
+                        } else {
+                            "ফাইলটি পড়া যায়নি। UTF-8 .srt, .json বা .txt ফাইল দিন।"
+                        }
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onAnalyzeCurrentProject = {
+                    val count = vm.analyzeCurrentProjectForFootageShots()
+                    Toast.makeText(context, "বর্তমান প্রজেক্ট থেকে $count টি শট বিশ্লেষণ হয়েছে!", Toast.LENGTH_SHORT).show()
+                },
+                onAnalyzePastedText = { rawText ->
+                    val count = vm.analyzeRawScriptTextForFootageShots(rawText, "পেস্ট করা স্ক্রিপ্ট")
+                    Toast.makeText(context, "$count টি টাইমস্ট্যাম্প ফুটেজ শট তৈরি হয়েছে!", Toast.LENGTH_SHORT).show()
+                },
+                onLoadSampleScript = {
+                    val count = vm.loadSampleScriptForFootageShots()
+                    Toast.makeText(context, "ডেমো বাংলা নিউজ থেকে $count টি শট লোড হয়েছে!", Toast.LENGTH_SHORT).show()
+                },
+                onDownloadWebMediaForShot = vm::downloadWebMediaForShot,
+                onAssignLocalMediaToShot = vm::assignLocalMediaToShot,
+                onAssignVaultAssetToShot = vm::assignVaultAssetToShot,
+                onUpdateShotRole = vm::updateFootageShotRole,
+                onClearShotMedia = vm::clearFootageShotMedia,
+                onBuildVideoFromShots = { includeTextFx ->
+                    vm.buildAutoEditedVideoFromFootageShots(includeTextMotionFx = includeTextFx) { count ->
+                        if (count > 0) {
+                            Toast.makeText(context, "$count টি শট থেকে অটো-মোশন ভিডিও প্রস্তুত!", Toast.LENGTH_SHORT).show()
+                            navController.navigate(ROUTE_EDITOR) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
                 }
             )
         }
