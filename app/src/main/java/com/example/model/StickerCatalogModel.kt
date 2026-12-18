@@ -19,7 +19,11 @@ data class StickerCatalogEntry(
     val accentArgb: Long = 0xFFE11D48L,
     val motion: StickerMotion = baseKind.defaultMotion,
     val sceneBgTheme: String = "",
-    val keywords: List<String> = emptyList()
+    val keywords: List<String> = emptyList(),
+    val domain: String = "",
+    val mood: String = "neutral",
+    val safeForNews: Boolean = category != StickerCategory.CARTOON_SPOOKY && category != StickerCategory.SOCIAL_BRANDS,
+    val negativeKeywords: List<String> = emptyList()
 )
 
 internal fun sEntry(
@@ -107,7 +111,8 @@ internal fun bgEntry(
  */
 object StickerCatalogRegistry {
     val allEntries: List<StickerCatalogEntry> by lazy {
-        ArrayList<StickerCatalogEntry>(40_000).apply {
+        ArrayList<StickerCatalogEntry>(42_000).apply {
+            addAll(NewsCatalogJsonLoader.loadCatalogEntries())
             addAll(StickerCatalogPart1.entries)
             addAll(StickerCatalogPart2.entries)
             addAll(StickerCatalogPart3.entries)

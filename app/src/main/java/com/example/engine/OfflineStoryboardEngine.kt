@@ -890,7 +890,8 @@ object OfflineStoryboardEngine {
         preferredCategories: Set<StickerCategory> = emptySet(),
         requiredCategories: Set<StickerCategory>? = null,
         isStoryFableContext: Boolean = false,
-        allowOptionalSvg: Boolean = false
+        allowOptionalSvg: Boolean = false,
+        contentStyle: AutoContentStyle = AutoContentStyle.AUTO_DETECT
     ): List<StickerCatalogEntry> = matchCatalogWithConfidence(
         text = text,
         recentIds = recentIds,
@@ -905,7 +906,8 @@ object OfflineStoryboardEngine {
         preferredCategories = preferredCategories,
         requiredCategories = requiredCategories,
         isStoryFableContext = isStoryFableContext,
-        allowOptionalSvg = allowOptionalSvg
+        allowOptionalSvg = allowOptionalSvg,
+        contentStyle = contentStyle
     ).first
 
     private fun matchCatalogWithConfidence(
@@ -922,7 +924,8 @@ object OfflineStoryboardEngine {
         preferredCategories: Set<StickerCategory> = emptySet(),
         requiredCategories: Set<StickerCategory>? = null,
         isStoryFableContext: Boolean = false,
-        allowOptionalSvg: Boolean = false
+        allowOptionalSvg: Boolean = false,
+        contentStyle: AutoContentStyle = AutoContentStyle.AUTO_DETECT
     ): Pair<List<StickerCatalogEntry>, Int> {
         val rawLower = foldBnText(text)
         val parentLower = if (parentContextText.isNotBlank() && parentContextText != text) {
@@ -952,16 +955,20 @@ object OfflineStoryboardEngine {
             val normTok = normalizeToken(rawTok)
             if (normTok.length < 2) continue
             if (rawTok in stopWords && normTok in stopWords) continue
+            val normFalseHit = NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(normTok, text)
 
             val matchedSet = HashSet<StickerCatalogEntry>()
-            index[rawTok]?.let { matchedSet.addAll(it) }
-            if (normTok != rawTok) {
+            if (!NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(rawTok, text)) {
+                index[rawTok]?.let { matchedSet.addAll(it) }
+            }
+            if (normTok != rawTok && !normFalseHit) {
                 index[normTok]?.let { matchedSet.addAll(it) }
             }
             for (entry in matchedSet) {
                 val isPrimary = entry.keywords.any { kw ->
                     val lk = foldBnText(kw)
-                    lk == rawTok || normalizeToken(lk) == normTok
+                    (lk == rawTok || normalizeToken(lk) == normTok) &&
+                        !NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(kw, text)
                 }
                 hitScores[entry] = (hitScores[entry] ?: 0) + if (isPrimary) 6 else 2
             }
@@ -973,14 +980,17 @@ object OfflineStoryboardEngine {
                 val pNorm = normalizeToken(pTok)
                 if (pNorm.length < 2) continue
                 val matchedSet = HashSet<StickerCatalogEntry>()
-                index[pTok]?.let { matchedSet.addAll(it) }
-                if (pNorm != pTok) {
+                if (!NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(pTok, parentContextText)) {
+                    index[pTok]?.let { matchedSet.addAll(it) }
+                }
+                if (pNorm != pTok && !NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(pNorm, parentContextText)) {
                     index[pNorm]?.let { matchedSet.addAll(it) }
                 }
                 for (entry in matchedSet) {
                     val isPrimary = entry.keywords.any { kw ->
                         val lk = foldBnText(kw)
-                        lk == pTok || normalizeToken(lk) == pNorm
+                        (lk == pTok || normalizeToken(lk) == pNorm) &&
+                            !NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(kw, parentContextText)
                     }
                     hitScores[entry] = (hitScores[entry] ?: 0) + if (isPrimary) 3 else 1
                 }
@@ -992,6 +1002,7 @@ object OfflineStoryboardEngine {
             for (entry in StickerCatalogRegistry.compoundFallbackEntries) {
                 var subScore = 0
                 for (kw in entry.keywords) {
+                    if (NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(kw, text)) continue
                     val lowerKw = foldBnText(kw)
                     if (lowerKw.length >= 5 && rawLower.contains(lowerKw)) {
                         subScore += 3
@@ -1399,6 +1410,11 @@ object OfflineStoryboardEngine {
                 if (!entry.id.contains("_x_")) adjusted += 2
                 if (preferredCategory != null && entry.category == preferredCategory) adjusted += 10
                 if (preferredCategories.isNotEmpty() && entry.category in preferredCategories) adjusted += 26
+                if (NewsMatchSafetyEngine.shouldBlockEntryForNewsContext(entry, text, parentContextText, contentStyle, isStoryFableContext = effectiveStoryMode)) {
+                    adjusted -= 350
+                } else if (entry.id.startsWith("json_news_") && contentStyle != AutoContentStyle.AUTO_DETECT) {
+                    adjusted += 2
+                }
                 if (!allowSocialCta && (entry.baseKind == AnimatedStickerKind.SUBSCRIBE_CTA ||
                         entry.baseKind == AnimatedStickerKind.FOLLOW_SUBSCRIBE_PILL ||
                         entry.category == StickerCategory.SOCIAL_BRANDS)
@@ -2619,7 +2635,8 @@ object OfflineStoryboardEngine {
                     preferredCategories = modePreferredCategories,
                     requiredCategories = modeRequiredCategories,
                     isStoryFableContext = storyContextActive,
-                    allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
+                    allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX),
+                    contentStyle = resolvedStyle
                 )
             }
             // If sliced sub-beat had weak/no direct keywords (e.g., verb tail), inspect parent cue with strict anti-repeat
@@ -2638,7 +2655,8 @@ object OfflineStoryboardEngine {
                     preferredCategories = modePreferredCategories,
                     requiredCategories = modeRequiredCategories,
                     isStoryFableContext = storyContextActive,
-                    allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX)
+                    allowOptionalSvg = (visualMode == AutoVisualMode.SMART_ALL_MIX),
+                    contentStyle = resolvedStyle
                 )
                 if (matchedEntries.isEmpty()) {
                     matchedEntries = parentMatch.first
@@ -3080,151 +3098,175 @@ object OfflineStoryboardEngine {
                 }
                 lastCategory = primaryEntry?.category
             } else {
-                val focus = extractFocusKeyword(beat.text).ifBlank { "BREAKING" }
-                val beatCallout = extractCalloutBadge(beat.text, "")
-                val badge = if (isNonStickerTextMode) {
-                    dynamicMetric ?: ""
-                } else {
-                    when {
-                        dynamicMetric != null -> dynamicMetric
-                        beatCallout.length >= 5 -> beatCallout
-                        else -> extractCalloutBadge(beat.parentCueText, focus)
+                val useCleanDocFallback = customBgAsset == null &&
+                    customFgAssets.isEmpty() &&
+                    !storyContextActive &&
+                    (visualMode == AutoVisualMode.STICKER_TEXT ||
+                        visualMode == AutoVisualMode.VECTOR_STICKER_TEXT ||
+                        visualMode == AutoVisualMode.SMART_ALL_MIX) &&
+                    NewsMatchSafetyEngine.shouldUseCleanFallbackPanel(resolvedStyle, beat.text)
+
+                if (useCleanDocFallback && clips.isNotEmpty()) {
+                    val lastClip = clips.last()
+                    val panelSpec = lastClip.reenactmentSpec.ifBlank {
+                        NewsMatchSafetyEngine.buildCleanDocumentaryPanelSpec(
+                            beatText = beat.text,
+                            parentCueText = beat.parentCueText,
+                            metric = dynamicMetric
+                        )
                     }
-                }
-                val factFallbacks = listOf(
-                    AnimatedStickerKind.FACT_STRATEGY_3STEP_STACK,
-                    AnimatedStickerKind.FACT_YEAR_TIMELINE_SLIDER,
-                    AnimatedStickerKind.FACT_SPLIT_PRO_CON_DIVIDER,
-                    AnimatedStickerKind.FACT_CHECKLIST_2X2_GRID,
-                    AnimatedStickerKind.FACT_PODIUM_SPEECH_BUBBLES
-                )
-                val polFallbacks = listOf(
-                    AnimatedStickerKind.POL_RALLY_PODIUM_CROWD,
-                    AnimatedStickerKind.POL_UNITY_LINEUP_BANNER,
-                    AnimatedStickerKind.POL_TWO_PATH_V_FORK,
-                    AnimatedStickerKind.POL_MAP_SOVEREIGNTY_BLOCK,
-                    AnimatedStickerKind.POL_SIGNPOST_TARGET_CUT,
-                    AnimatedStickerKind.POL_ROAD_BARRIER_STEPS
-                )
-                val defenseFallbacks = listOf(
-                    AnimatedStickerKind.DEF_FIGHTER_JET_INTERCEPT,
-                    AnimatedStickerKind.DEF_RADAR_UFO_LOCK,
-                    AnimatedStickerKind.DEF_AIR_DEFENSE_BATTERY,
-                    AnimatedStickerKind.DEF_SATELLITE_TRACK_ORBIT,
-                    AnimatedStickerKind.DEF_TACTICAL_BRIEF_MAP
-                )
-                val eli5Fallbacks = listOf(
-                    AnimatedStickerKind.ELI5_PODIUM_SPEECH,
-                    AnimatedStickerKind.ELI5_TIMELINE_CHAPTERS,
-                    AnimatedStickerKind.ELI5_CAPITOL_VS_TEASTALL,
-                    AnimatedStickerKind.ELI5_CHECKLIST_QUESTION,
-                    AnimatedStickerKind.ELI5_BORDER_LOUDSPEAKER,
-                    AnimatedStickerKind.ELI5_CINEMA_VS_REALITY,
-                    AnimatedStickerKind.ELI5_CITIZENS_SOLIDARITY,
-                    AnimatedStickerKind.ELI5_MYTH_BUBBLE_DENIED
-                )
-                val storybookFallbacks = listOf(
-                    AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST,
-                    AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE,
-                    AnimatedStickerKind.STORY_BIRD_SKY_FABLE,
-                    AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE,
-                    AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE,
-                    AnimatedStickerKind.STORY_MAGIC_FOREST_FANTASY,
-                    AnimatedStickerKind.STORY_OCEAN_RIVER_VOYAGE,
-                    AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION,
-                    AnimatedStickerKind.STORY_SCHOOL_SCIENCE_KID,
-                    AnimatedStickerKind.STORY_FARM_HARVEST_SEASON,
-                    AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP,
-                    AnimatedStickerKind.STORY_WISE_COURT_JUSTICE,
-                    AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL
-                )
-                val fallbackKind = when (visualMode) {
-                    AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
-                    AutoVisualMode.FACT_DOC_CINEMA -> AnimatedStickerKind.FACT_CHECKLIST_2X2_GRID
-                    AutoVisualMode.SVG_SCENE -> inferSvgKindForBeat(beat.text, beat.parentCueText, resolvedSemanticIntent)
-                    AutoVisualMode.PURE_VECTOR, AutoVisualMode.ANIMATION_2D ->
-                        inferFlatVectorFallbackKind(beat.text, resolvedSemanticIntent, idx)
-                    AutoVisualMode.VECTOR_STICKER_TEXT,
-                    AutoVisualMode.SMART_ALL_MIX -> when {
-                        storyContextActive -> storybookFallbacks[idx % storybookFallbacks.size]
-                        else -> listOf(
-                            AnimatedStickerKind.SOFT_DECISION_BALANCE_CARD,
-                            AnimatedStickerKind.SOFT_SOCIETY_COMMUNITY_CIRCLE,
-                            AnimatedStickerKind.SOFT_DIPLOMACY_GLOBE_ARCS,
-                            AnimatedStickerKind.SOFT_TIMELINE_CHAPTER_FLOW,
-                            AnimatedStickerKind.SOFT_ECONOMY_BASKET_TREND,
-                            AnimatedStickerKind.SOFT_COURTHOUSE_VERDICT_PILLAR,
-                            AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT,
-                            AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF
-                        )[idx % 8]
-                    }
-                    AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
-                        AutoContentStyle.STORYBOOK_2D -> storybookFallbacks[idx % storybookFallbacks.size]
-                        AutoContentStyle.ISLAMIC_MORAL_STORY -> AnimatedStickerKind.MORAL_DUA_HANDS_CHARACTER
-                        AutoContentStyle.FACT_EXPLAINER_2D -> factFallbacks[idx % factFallbacks.size]
-                        AutoContentStyle.POLITICAL_EXPLAINER_2D -> polFallbacks[idx % polFallbacks.size]
-                        AutoContentStyle.DEFENSE_GEO_2D -> defenseFallbacks[idx % defenseFallbacks.size]
-                        AutoContentStyle.ELI5_EXPLAINER_2D -> eli5Fallbacks[idx % eli5Fallbacks.size]
-                        AutoContentStyle.ROASTING_NEWS -> AnimatedStickerKind.ROAST_FIRE_MIC
-                        AutoContentStyle.FUNNY_MEME -> AnimatedStickerKind.LAUGH_LOL_BURST
-                        AutoContentStyle.SPORTS -> AnimatedStickerKind.SPOTLIGHT_TROPHY
-                        AutoContentStyle.MOTIVATIONAL -> AnimatedStickerKind.BRAIN_GENIUS_GLOW
-                        AutoContentStyle.BUSINESS -> AnimatedStickerKind.COIN_STACK_GROW
-                        AutoContentStyle.ACCIDENT_CRIME -> AnimatedStickerKind.ACCIDENT_CRASH
-                        AutoContentStyle.WAR_CONFLICT -> AnimatedStickerKind.DIPLOMACY_MULTI_FLAG
-                        AutoContentStyle.EDUCATION -> AnimatedStickerKind.STAT_QUADRANT_2X2
-                        AutoContentStyle.INFORMATIVE -> AnimatedStickerKind.BRAIN_GENIUS_GLOW
-                        else -> AnimatedStickerKind.DYNAMIC_KEYWORD_CARD
-                    }
-                }
-                val fallbackMotion = if (
-                    (visualMode == AutoVisualMode.ANIMATION_2D || visualMode == AutoVisualMode.SMART_ALL_MIX) &&
-                    (fallbackKind.defaultMotion == StickerMotion.FLOAT || fallbackKind.defaultMotion == StickerMotion.PULSE)
-                ) {
-                    anim2dMotionCycle[idx % anim2dMotionCycle.size]
-                } else {
-                    fallbackKind.defaultMotion
-                }
-                val fallbackScale = when (visualMode) {
-                    AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
-                    AutoVisualMode.FACT_DOC_CINEMA -> 1.0f
-                    AutoVisualMode.ANIMATION_2D -> 1.56f
-                    AutoVisualMode.SVG_SCENE -> 1.18f
-                    AutoVisualMode.PURE_VECTOR -> 1.16f
-                    AutoVisualMode.VECTOR_STICKER_TEXT -> 1.14f
-                    AutoVisualMode.SMART_ALL_MIX -> 1.18f
-                    AutoVisualMode.STICKER_TEXT -> 1.08f
-                }
-                stickers.add(
-                    AnimatedStickerItem(
-                        kind = fallbackKind,
-                        catalogId = if (fallbackKind == AnimatedStickerKind.DYNAMIC_KEYWORD_CARD) "ui_dynamic_keyword" else "",
-                        label = if (isNonStickerTextMode) (dynamicMetric ?: "") else (dynamicMetric ?: focus),
-                        showLabelOnVideo = if (isNonStickerTextMode) (dynamicMetric != null) else true,
-                        calloutBadge = badge,
-                        cardSubtext = if (isNonStickerTextMode) "" else subtextTag,
-                        motionCardStyle = cardStyle,
-                        isNegated = beatNegated,
-                        entityCount = beatEntityCount,
-                        sfxKind = inferBeatSfxKind(fallbackKind, beatNegated, idx == 0, beat.text),
-                        startMs = visualStartMs,
-                        endMs = beat.endMs,
-                        xNorm = 0.50f,
-                        yNorm = 0.42f,
-                        scale = fallbackScale,
-                        motion = fallbackMotion
+                    clips[clips.lastIndex] = lastClip.copy(
+                        sceneThemeId = lastClip.sceneThemeId.ifBlank { "BG_CUSTOM_CLEAN_STAGE" },
+                        reenactmentSpec = panelSpec
                     )
-                )
-                lastPrimaryKind = fallbackKind
-                lastCategory = when (visualMode) {
-                    AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> StickerCategory.BD_MAP_ADMIN_NEWS
-                    AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
-                    AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
-                    AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
-                    AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
-                    AutoVisualMode.VECTOR_STICKER_TEXT,
-                    AutoVisualMode.SMART_ALL_MIX -> StickerCategory.SOFT_EXPLAINER_2D
-                    AutoVisualMode.STICKER_TEXT -> StickerCategory.ALERT_SOCIAL
+                    lastPrimaryKind = null
+                } else {
+                    val focus = extractFocusKeyword(beat.text).ifBlank { "BREAKING" }
+                    val beatCallout = extractCalloutBadge(beat.text, "")
+                    val badge = if (isNonStickerTextMode) {
+                        dynamicMetric ?: ""
+                    } else {
+                        when {
+                            dynamicMetric != null -> dynamicMetric
+                            beatCallout.length >= 5 -> beatCallout
+                            else -> extractCalloutBadge(beat.parentCueText, focus)
+                        }
+                    }
+                    val factFallbacks = listOf(
+                        AnimatedStickerKind.FACT_STRATEGY_3STEP_STACK,
+                        AnimatedStickerKind.FACT_YEAR_TIMELINE_SLIDER,
+                        AnimatedStickerKind.FACT_SPLIT_PRO_CON_DIVIDER,
+                        AnimatedStickerKind.FACT_CHECKLIST_2X2_GRID,
+                        AnimatedStickerKind.FACT_PODIUM_SPEECH_BUBBLES
+                    )
+                    val polFallbacks = listOf(
+                        AnimatedStickerKind.POL_RALLY_PODIUM_CROWD,
+                        AnimatedStickerKind.POL_UNITY_LINEUP_BANNER,
+                        AnimatedStickerKind.POL_TWO_PATH_V_FORK,
+                        AnimatedStickerKind.POL_MAP_SOVEREIGNTY_BLOCK,
+                        AnimatedStickerKind.POL_SIGNPOST_TARGET_CUT,
+                        AnimatedStickerKind.POL_ROAD_BARRIER_STEPS
+                    )
+                    val defenseFallbacks = listOf(
+                        AnimatedStickerKind.DEF_FIGHTER_JET_INTERCEPT,
+                        AnimatedStickerKind.DEF_RADAR_UFO_LOCK,
+                        AnimatedStickerKind.DEF_AIR_DEFENSE_BATTERY,
+                        AnimatedStickerKind.DEF_SATELLITE_TRACK_ORBIT,
+                        AnimatedStickerKind.DEF_TACTICAL_BRIEF_MAP
+                    )
+                    val eli5Fallbacks = listOf(
+                        AnimatedStickerKind.ELI5_PODIUM_SPEECH,
+                        AnimatedStickerKind.ELI5_TIMELINE_CHAPTERS,
+                        AnimatedStickerKind.ELI5_CAPITOL_VS_TEASTALL,
+                        AnimatedStickerKind.ELI5_CHECKLIST_QUESTION,
+                        AnimatedStickerKind.ELI5_BORDER_LOUDSPEAKER,
+                        AnimatedStickerKind.ELI5_CINEMA_VS_REALITY,
+                        AnimatedStickerKind.ELI5_CITIZENS_SOLIDARITY,
+                        AnimatedStickerKind.ELI5_MYTH_BUBBLE_DENIED
+                    )
+                    val storybookFallbacks = listOf(
+                        AnimatedStickerKind.STORY_FABLE_JOURNEY_QUEST,
+                        AnimatedStickerKind.STORY_FOREST_ANIMAL_FABLE,
+                        AnimatedStickerKind.STORY_BIRD_SKY_FABLE,
+                        AnimatedStickerKind.STORY_VILLAGE_STORY_LIFE,
+                        AnimatedStickerKind.STORY_KING_PALACE_FOLKTALE,
+                        AnimatedStickerKind.STORY_MAGIC_FOREST_FANTASY,
+                        AnimatedStickerKind.STORY_OCEAN_RIVER_VOYAGE,
+                        AnimatedStickerKind.STORY_FAMILY_LOVE_EMOTION,
+                        AnimatedStickerKind.STORY_SCHOOL_SCIENCE_KID,
+                        AnimatedStickerKind.STORY_FARM_HARVEST_SEASON,
+                        AnimatedStickerKind.STORY_ADVENTURE_MOUNTAIN_CAMP,
+                        AnimatedStickerKind.STORY_WISE_COURT_JUSTICE,
+                        AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL
+                    )
+                    val fallbackKind = when (visualMode) {
+                        AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
+                        AutoVisualMode.FACT_DOC_CINEMA -> AnimatedStickerKind.FACT_CHECKLIST_2X2_GRID
+                        AutoVisualMode.SVG_SCENE -> inferSvgKindForBeat(beat.text, beat.parentCueText, resolvedSemanticIntent)
+                        AutoVisualMode.PURE_VECTOR, AutoVisualMode.ANIMATION_2D ->
+                            inferFlatVectorFallbackKind(beat.text, resolvedSemanticIntent, idx)
+                        AutoVisualMode.VECTOR_STICKER_TEXT,
+                        AutoVisualMode.SMART_ALL_MIX -> when {
+                            storyContextActive -> storybookFallbacks[idx % storybookFallbacks.size]
+                            else -> listOf(
+                                AnimatedStickerKind.SOFT_DECISION_BALANCE_CARD,
+                                AnimatedStickerKind.SOFT_SOCIETY_COMMUNITY_CIRCLE,
+                                AnimatedStickerKind.SOFT_DIPLOMACY_GLOBE_ARCS,
+                                AnimatedStickerKind.SOFT_TIMELINE_CHAPTER_FLOW,
+                                AnimatedStickerKind.SOFT_ECONOMY_BASKET_TREND,
+                                AnimatedStickerKind.SOFT_COURTHOUSE_VERDICT_PILLAR,
+                                AnimatedStickerKind.SOFT_TECH_SHIELD_VAULT,
+                                AnimatedStickerKind.SOFT_NATURE_CLIMATE_LEAF
+                            )[idx % 8]
+                        }
+                        AutoVisualMode.STICKER_TEXT -> when (resolvedStyle) {
+                            AutoContentStyle.STORYBOOK_2D -> storybookFallbacks[idx % storybookFallbacks.size]
+                            AutoContentStyle.ISLAMIC_MORAL_STORY -> AnimatedStickerKind.MORAL_DUA_HANDS_CHARACTER
+                            AutoContentStyle.FACT_EXPLAINER_2D -> factFallbacks[idx % factFallbacks.size]
+                            AutoContentStyle.POLITICAL_EXPLAINER_2D -> polFallbacks[idx % polFallbacks.size]
+                            AutoContentStyle.DEFENSE_GEO_2D -> defenseFallbacks[idx % defenseFallbacks.size]
+                            AutoContentStyle.ELI5_EXPLAINER_2D -> eli5Fallbacks[idx % eli5Fallbacks.size]
+                            AutoContentStyle.ROASTING_NEWS -> AnimatedStickerKind.ROAST_FIRE_MIC
+                            AutoContentStyle.FUNNY_MEME -> AnimatedStickerKind.LAUGH_LOL_BURST
+                            AutoContentStyle.SPORTS -> AnimatedStickerKind.SPOTLIGHT_TROPHY
+                            AutoContentStyle.MOTIVATIONAL -> AnimatedStickerKind.BRAIN_GENIUS_GLOW
+                            AutoContentStyle.BUSINESS -> AnimatedStickerKind.COIN_STACK_GROW
+                            AutoContentStyle.ACCIDENT_CRIME -> AnimatedStickerKind.ACCIDENT_CRASH
+                            AutoContentStyle.WAR_CONFLICT -> AnimatedStickerKind.DIPLOMACY_MULTI_FLAG
+                            AutoContentStyle.EDUCATION -> AnimatedStickerKind.STAT_QUADRANT_2X2
+                            AutoContentStyle.INFORMATIVE -> AnimatedStickerKind.BRAIN_GENIUS_GLOW
+                            else -> AnimatedStickerKind.DYNAMIC_KEYWORD_CARD
+                        }
+                    }
+                    val fallbackMotion = if (
+                        (visualMode == AutoVisualMode.ANIMATION_2D || visualMode == AutoVisualMode.SMART_ALL_MIX) &&
+                        (fallbackKind.defaultMotion == StickerMotion.FLOAT || fallbackKind.defaultMotion == StickerMotion.PULSE)
+                    ) {
+                        anim2dMotionCycle[idx % anim2dMotionCycle.size]
+                    } else {
+                        fallbackKind.defaultMotion
+                    }
+                    val fallbackScale = when (visualMode) {
+                        AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
+                        AutoVisualMode.FACT_DOC_CINEMA -> 1.0f
+                        AutoVisualMode.ANIMATION_2D -> 1.56f
+                        AutoVisualMode.SVG_SCENE -> 1.18f
+                        AutoVisualMode.PURE_VECTOR -> 1.16f
+                        AutoVisualMode.VECTOR_STICKER_TEXT -> 1.14f
+                        AutoVisualMode.SMART_ALL_MIX -> 1.18f
+                        AutoVisualMode.STICKER_TEXT -> 1.08f
+                    }
+                    stickers.add(
+                        AnimatedStickerItem(
+                            kind = fallbackKind,
+                            catalogId = if (fallbackKind == AnimatedStickerKind.DYNAMIC_KEYWORD_CARD) "ui_dynamic_keyword" else "",
+                            label = if (isNonStickerTextMode) (dynamicMetric ?: "") else (dynamicMetric ?: focus),
+                            showLabelOnVideo = if (isNonStickerTextMode) (dynamicMetric != null) else true,
+                            calloutBadge = badge,
+                            cardSubtext = if (isNonStickerTextMode) "" else subtextTag,
+                            motionCardStyle = cardStyle,
+                            isNegated = beatNegated,
+                            entityCount = beatEntityCount,
+                            sfxKind = inferBeatSfxKind(fallbackKind, beatNegated, idx == 0, beat.text),
+                            startMs = visualStartMs,
+                            endMs = beat.endMs,
+                            xNorm = 0.50f,
+                            yNorm = 0.42f,
+                            scale = fallbackScale,
+                            motion = fallbackMotion
+                        )
+                    )
+                    lastPrimaryKind = fallbackKind
+                    lastCategory = when (visualMode) {
+                        AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> StickerCategory.BD_MAP_ADMIN_NEWS
+                        AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
+                        AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
+                        AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
+                        AutoVisualMode.ANIMATION_2D -> StickerCategory.ADVANCED_2D
+                        AutoVisualMode.VECTOR_STICKER_TEXT,
+                        AutoVisualMode.SMART_ALL_MIX -> StickerCategory.SOFT_EXPLAINER_2D
+                        AutoVisualMode.STICKER_TEXT -> StickerCategory.ALERT_SOCIAL
+                    }
                 }
             }
 

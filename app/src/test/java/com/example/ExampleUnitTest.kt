@@ -2934,7 +2934,129 @@ class ExampleUnitTest {
         assertTrue(docShots[3].searchQueryEn.contains("quantum", ignoreCase = true))
         assertTrue(docShots[4].searchQueryEn.contains("declassified", ignoreCase = true) || docShots[4].searchQueryEn.contains("Bermuda", ignoreCase = true))
     }
+
+    @Test
+    fun newsCatalogJson_safetyRules_substringGuards_cleanFallback_and_3NewsSrtAudit() {
+        // 1. Verify data-driven assets/news_catalog.json loads cleanly with rich metadata & zero duplicate IDs
+        val jsonEntries = com.example.model.NewsCatalogJsonLoader.loadCatalogEntries()
+        assertTrue("Expected >= 10 curated JSON news catalog entries, got ${jsonEntries.size}", jsonEntries.size >= 10)
+        assertTrue(jsonEntries.all { it.id.startsWith("json_news_") })
+        assertTrue(jsonEntries.all { it.domain.isNotBlank() && it.safeForNews })
+        assertTrue(jsonEntries.any { it.negativeKeywords.isNotEmpty() })
+
+        val safetyCfg = com.example.model.NewsCatalogJsonLoader.loadSafetyConfig()
+        assertTrue("Expected >= 6 Bengali substring guards", safetyCfg.substringGuards.size >= 6)
+        assertTrue("Expected serious news triggers", safetyCfg.seriousNewsTriggersBn.isNotEmpty())
+
+        val all = StickerCatalogRegistry.allEntries
+        assertEquals("Duplicate catalog IDs after loading news_catalog.json", all.size, all.map { it.id }.distinct().size)
+
+        // 2. Verify Bengali over-matched substring false-hit guards
+        assertTrue(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("বাস", "স্থানীয় বাসিন্দা ও আবাসন সমস্যা"))
+        assertFalse(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("বাস", "মহাসড়কে বাস দুর্ঘটনা"))
+        assertTrue(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("জেল", "চট্টগ্রাম জেলায় ডিজেল সরবরাহ"))
+        assertFalse(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("জেল", "আসামিকে জেল হাজতে পাঠানো হয়েছে"))
+        assertTrue(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("রায়", "প্রায় নারায়ণগঞ্জ এলাকায়"))
+        assertFalse(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("রায়", "আদালতের রায় ঘোষণা"))
+        assertTrue(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("চীন", "প্রাচীন সভ্যতার নিদর্শন"))
+        assertTrue(com.example.engine.NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit("চাল", "উদ্ধার অভিযান চালানো হয়েছে"))
+
+        // 3. Verify serious news safety gate blocks funny/spooky/storybook/DOC_A_TO_Z in Breaking News
+        val dummyFunnyEntry = com.example.model.StickerCatalogEntry(
+            id = "test_funny_block",
+            baseKind = AnimatedStickerKind.LAUGH_LOL_BURST,
+            title = "Funny Burst",
+            bnTitle = "ফানি",
+            category = StickerCategory.CARTOON_SPOOKY,
+            keywords = listOf("নিহত"),
+            mood = "funny",
+            safeForNews = false
+        )
+        assertTrue(
+            com.example.engine.NewsMatchSafetyEngine.shouldBlockEntryForNewsContext(
+                entry = dummyFunnyEntry,
+                beatText = "সড়ক দুর্ঘটনায় ৩ জন নিহত ও এলাকায় শোক",
+                parentText = "",
+                style = AutoContentStyle.BREAKING_NEWS
+            )
+        )
+        val dummyDocKind = AnimatedStickerKind.entries.first { it.name.startsWith("DOC_AZ_") }
+        val dummyDocEntry = com.example.model.StickerCatalogEntry(
+            id = "test_doc_isolation",
+            baseKind = dummyDocKind,
+            title = "A • Pyramid",
+            bnTitle = "পিরামিড",
+            category = StickerCategory.DOC_A_TO_Z,
+            keywords = listOf("ভবন"),
+            safeForNews = true
+        )
+        assertTrue(
+            "DOC_A_TO_Z should be isolated from Breaking News unless explicit doc topic mentioned",
+            com.example.engine.NewsMatchSafetyEngine.shouldBlockEntryForNewsContext(
+                entry = dummyDocEntry,
+                beatText = "সচিবালয় ভবনে জরুরি বৈঠক অনুষ্ঠিত হয়েছে",
+                parentText = "",
+                style = AutoContentStyle.BREAKING_NEWS
+            )
+        )
+        assertFalse(
+            "DOC_A_TO_Z should remain allowed in Documentary mode",
+            com.example.engine.NewsMatchSafetyEngine.shouldBlockEntryForNewsContext(
+                entry = dummyDocEntry,
+                beatText = "প্রাচীন ভবন ও স্থাপত্যের ইতিহাস",
+                parentText = "",
+                style = AutoContentStyle.DOCUMENTARY
+            )
+        )
+
+        // 4. Verify completely unknown/unmatched Bengali news line uses Clean Documentary Panel with ZERO random stickers
+        val unknownNewsCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3500L, text = "জ্লক্ষ্ণভ ড্মপৃঘ ত্ব্রণজ ক্ঝপ্তম")
+        )
+        val unknownBoard = OfflineStoryboardEngine.generateStoryboard(
+            cues = unknownNewsCues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE),
+            contentStyle = AutoContentStyle.BREAKING_NEWS,
+            visualMode = AutoVisualMode.STICKER_TEXT
+        )
+        assertTrue("Expected zero random stickers on unmatched breaking-news line, got ${unknownBoard.stickers}", unknownBoard.stickers.isEmpty())
+        assertTrue(
+            "Expected Clean Documentary Panel reenactmentSpec on unmatched line",
+            unknownBoard.sceneClips.first().reenactmentSpec.contains("TEXT_MOTION_CUT")
+        )
+
+        // 5. Audit 3 realistic Bengali news SRT scripts via NewsMatchSafetyEngine.auditStoryboardMatches
+        val unsafeCategories = setOf("CARTOON_SPOOKY", "STORYBOOK_2D", "SOCIAL_BRANDS", "DOC_A_TO_Z")
+        val politicsCourtSrt = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3500L, text = "হাইকোর্টে গুরুত্বপূর্ণ মামলার রায় ঘোষণা করা হয়েছে।"),
+            SubtitleCue(index = 2, startMs = 3500L, endMs = 7000L, text = "জাতীয় সংসদে নতুন বাজেট ও নীতিমালা নিয়ে আলোচনা হয়েছে।"),
+            SubtitleCue(index = 3, startMs = 7000L, endMs = 10500L, text = "সচিবালয়ে সংবাদ সম্মেলনে প্রধান উপদেষ্টা বক্তব্য দেন।")
+        )
+        val accidentEmergencySrt = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3500L, text = "চট্টগ্রাম জেলায় ডিজেলবাহী ট্রাক ও বাস সংঘর্ষে ৩ জন নিহত।"),
+            SubtitleCue(index = 2, startMs = 3500L, endMs = 7000L, text = "ফায়ার সার্ভিস ও পুলিশ ঘটনাস্থলে উদ্ধার অভিযান চালানো হয়েছে।"),
+            SubtitleCue(index = 3, startMs = 7000L, endMs = 10500L, text = "আহত যাত্রীদের জরুরি ভিত্তিতে হাসপাতালে ভর্তি করা হয়েছে।")
+        )
+        val economyDistrictSrt = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3500L, text = "ঢাকা ও সিলেটের স্থানীয় বাসিন্দা কাঁচাবাজারে নিত্যপণ্যের দামে বিপাকে।"),
+            SubtitleCue(index = 2, startMs = 3500L, endMs = 7000L, text = "ডলার রেট ও মূল্যস্ফীতি নিয়ন্ত্রণে বাংলাদেশ ব্যাংকের নতুন নির্দেশনা।"),
+            SubtitleCue(index = 3, startMs = 7000L, endMs = 10500L, text = "কক্সবাজার উপকূলে ঘূর্ণিঝড় সতর্কতা ও আশ্রয়কেন্দ্র প্রস্তুত।")
+        )
+        listOf(politicsCourtSrt, accidentEmergencySrt, economyDistrictSrt).forEachIndexed { scriptIdx, cues ->
+            val rows = com.example.engine.NewsMatchSafetyEngine.auditStoryboardMatches(
+                cues = cues,
+                style = AutoContentStyle.BREAKING_NEWS
+            )
+            assertTrue("Expected audit rows for news script #$scriptIdx", rows.isNotEmpty())
+            val badRows = rows.filter { it.matchedCategory in unsafeCategories }
+            assertTrue(
+                "Unsafe/off-domain mismatch found in news script #$scriptIdx: $badRows",
+                badRows.isEmpty()
+            )
+        }
+    }
 }
+
 
 
 

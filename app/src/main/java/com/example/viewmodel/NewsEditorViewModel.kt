@@ -16,6 +16,7 @@ import com.example.engine.ExportProgress
 import com.example.engine.ExportResult
 import com.example.engine.Mp4VideoExporter
 import com.example.engine.NewsFrameRenderer
+import com.example.engine.NewsMatchSafetyEngine
 import com.example.engine.OfflineStoryboardEngine
 import com.example.engine.PreviewAudioController
 import com.example.engine.ScriptFootageAnalyzer
@@ -56,7 +57,9 @@ import com.example.model.NewsTemplateCatalog
 import com.example.model.NewsTransition
 import com.example.model.OverlayStyle
 import com.example.model.OverlayVideoItem
+import com.example.model.NewsCatalogJsonLoader
 import com.example.model.PhotoMotionPreset
+import com.example.model.QuickSceneOverride
 import com.example.model.StickerBadgeStyle
 import com.example.model.StickerCatalogEntry
 import com.example.model.StickerCatalogRegistry
@@ -201,6 +204,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     private var hasUserEdited = false
 
     init {
+        NewsCatalogJsonLoader.initFromContext(context)
         viewModelScope.launch {
             var initialized = false
             prefs.settings.collect { saved ->
@@ -1074,6 +1078,54 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     fun updateClip(clipId: String, recordUndo: Boolean = true, transform: (MediaClip) -> MediaClip) {
         val updated = _currentProject.value.clips.map { if (it.id == clipId) transform(it) else it }
         updateProject(_currentProject.value.copy(clips = updated), recordUndo = recordUndo)
+    }
+
+    /**
+     * 1-tap Draft Override per clip (`Map`, `Quote`, `Stat`, `Custom`, `Clean`):
+     * switches the selected clip cleanly and removes any overlapping built-in stickers on that beat.
+     * Returns `false` only when `CUSTOM` is tapped while the user's custom vault is empty.
+     */
+    fun applyQuickSceneOverride(clipId: String, override: QuickSceneOverride): Boolean {
+        val proj = _currentProject.value
+        val idx = proj.clips.indexOfFirst { it.id == clipId }
+        if (idx < 0) return false
+
+        var clipStartMs = 0L
+        for (i in 0 until idx) {
+            clipStartMs += proj.clips[i].durationMs
+        }
+        val targetClip = proj.clips[idx]
+        val clipEndMs = clipStartMs + targetClip.durationMs
+
+        val cueText = proj.subtitles.cues.firstOrNull { cue ->
+            cue.startMs < clipEndMs && cue.endMs > clipStartMs
+        }?.text.orEmpty()
+
+        val (newClip, applied) = NewsMatchSafetyEngine.applyQuickOverrideToClip(
+            clip = targetClip,
+            override = override,
+            cueText = cueText,
+            customVault = customAssets.value,
+            clipIndex = idx
+        )
+        if (!applied) return false
+
+        val updatedClips = proj.clips.toMutableList().apply {
+            this[idx] = newClip
+        }
+        // Clear overlapping stickers on this clip's time range so the overridden scene stays 100% clean
+        val cleanedStickers = proj.animatedStickers.filterNot { st ->
+            st.startMs < clipEndMs && st.endMs > clipStartMs
+        }
+        updateProject(
+            proj.copy(
+                clips = updatedClips,
+                animatedStickers = cleanedStickers
+            ),
+            recordUndo = true
+        )
+        _playheadMs.value = (clipStartMs + 120L).coerceAtMost((clipEndMs - 1L).coerceAtLeast(clipStartMs))
+        return true
     }
 
     fun duplicateClip(clipId: String) {

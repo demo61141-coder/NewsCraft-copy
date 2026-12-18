@@ -580,7 +580,10 @@ object ScriptFootageAnalyzer {
         val geo = BangladeshGeoAtlas.findMentionedLocations(text)
         val primaryDistrict = geo.districts.firstOrNull()
         val matchedRule = conceptRules.firstOrNull { rule ->
-            rule.triggers.any { trig -> folded.contains(StickerCatalogRegistry.foldBengaliChars(trig)) }
+            rule.triggers.any { trig ->
+                folded.contains(StickerCatalogRegistry.foldBengaliChars(trig)) &&
+                    !NewsMatchSafetyEngine.isOvermatchedSubstringFalseHit(trig, text)
+            }
         }
 
         val extractedKeywords = extractSalientTokens(text)

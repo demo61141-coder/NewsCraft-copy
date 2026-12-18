@@ -464,6 +464,15 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                 onAutoAnimateAll = vm::autoAnimateAllClips,
                 onMoveClip = vm::moveClip,
                 onUpdateClip = vm::updateClip,
+                onQuickSceneOverride = { clipId, override ->
+                    val ok = vm.applyQuickSceneOverride(clipId, override)
+                    if (ok) {
+                        Toast.makeText(context, "ক্লিপটি '${override.bnLabel}' দৃশ্যে পরিবর্তন হয়েছে!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "নিজস্ব ছবি নির্বাচন করুন — গ্যালারি খোলা হচ্ছে", Toast.LENGTH_SHORT).show()
+                        launchMediaPicker()
+                    }
+                },
                 onOpenTrimCropForClip = { clip ->
                     vm.pause()
                     editingTrimCropClip = clip

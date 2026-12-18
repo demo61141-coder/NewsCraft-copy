@@ -109,6 +109,7 @@ import com.example.model.NewsTransition
 import com.example.model.OverlayStyle
 import com.example.model.OverlayVideoItem
 import com.example.model.PhotoMotionPreset
+import com.example.model.QuickSceneOverride
 import com.example.ui.theme.BroadcastCyan
 import com.example.ui.theme.BreakingAmber
 import com.example.ui.theme.EmeraldReady
@@ -136,6 +137,7 @@ fun ClipsToolPanel(
     onToggleTextMotionFx: () -> Unit = {},
     onMoveClip: (Int, Int) -> Unit,
     onUpdateClip: (String, Boolean, (MediaClip) -> MediaClip) -> Unit,
+    onQuickSceneOverride: (String, QuickSceneOverride) -> Unit = { _, _ -> },
     onOpenTrimCrop: (MediaClip) -> Unit,
     onApplyFitModeAll: (FitMode) -> Unit,
     onSplitClip: (String) -> Unit,
@@ -385,6 +387,68 @@ fun ClipsToolPanel(
         }
 
         if (selectedClip != null) {
+            // 1-Tap Draft Scene Override (Map / Quote / Stat / Custom / Clean) for fast human-in-the-loop polish
+            val activeOverride: QuickSceneOverride? = when {
+                selectedClip.type == ClipType.PHOTO -> QuickSceneOverride.CUSTOM
+                selectedClip.reenactmentSpec.contains("BD_DISTRICT_MAP_SPOTLIGHT") ||
+                    selectedClip.reenactmentSpec.contains("SATELLITE_MAP_RADAR") -> QuickSceneOverride.MAP
+                selectedClip.reenactmentSpec.contains("QUOTE_CARD") -> QuickSceneOverride.QUOTE
+                selectedClip.reenactmentSpec.contains("STAT_CARD") -> QuickSceneOverride.STAT
+                selectedClip.reenactmentSpec.contains("TEXT_MOTION_CUT") ||
+                    selectedClip.sceneThemeId == "BG_CUSTOM_CLEAN_STAGE" -> QuickSceneOverride.CLEAN
+                else -> null
+            }
+            Surface(
+                color = StudioSurfaceElevated,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, BreakingAmber.copy(alpha = 0.45f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "১-ট্যাপ সিন সুইচ (Draft Override)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = BreakingAmber,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = selectedClip.title.take(18),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(QuickSceneOverride.entries) { override ->
+                            val isSelected = activeOverride == override
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onQuickSceneOverride(selectedClip.id, override) },
+                                label = { Text("${override.bnLabel} (${override.enLabel})", maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = BreakingAmber,
+                                    selectedLabelColor = StudioBlack
+                                ),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("quick_override_${override.name.lowercase()}")
+                            )
+                        }
+                    }
+                }
+            }
+
             Surface(
                 color = StudioSurfaceElevated,
                 shape = RoundedCornerShape(12.dp),

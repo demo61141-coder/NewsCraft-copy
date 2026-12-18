@@ -821,5 +821,110 @@ class ExampleRobolectricTest {
         }
         bmp.recycle()
     }
+
+    @Test
+    fun quickSceneOverride_switchesClipBetweenMapQuoteStatCustomCleanAndRendersCleanly() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = NewsEditorViewModel(app)
+        val renderer = NewsFrameRenderer(app, BitmapLoader(app))
+
+        // Build a 2-clip project with Bengali cues + an overlapping sticker to verify sticker cleanup on override
+        val clip1 = MediaClip(
+            id = "clip_override_1",
+            uri = "scene://BG_BREAKING_RED",
+            type = ClipType.ANIMATED_SCENE,
+            title = "Original Clip",
+            durationMs = 3000L,
+            sourceDurationMs = 3000L,
+            trimEndMs = 3000L,
+            sceneThemeId = "BG_BREAKING_RED"
+        )
+        val clip2 = MediaClip(
+            id = "clip_override_2",
+            uri = "scene://BG_STUDIO_BLUE",
+            type = ClipType.ANIMATED_SCENE,
+            title = "Second Clip",
+            durationMs = 3000L,
+            sourceDurationMs = 3000L,
+            trimEndMs = 3000L,
+            sceneThemeId = "BG_STUDIO_BLUE"
+        )
+        val cues = listOf(
+            com.example.model.SubtitleCue(index = 1, startMs = 0L, endMs = 3000L, text = "সিলেট জেলায় ২৫০ কোটি টাকার নতুন প্রকল্প নিয়ে সংবাদ সম্মেলন।"),
+            com.example.model.SubtitleCue(index = 2, startMs = 3000L, endMs = 6000L, text = "পরবর্তী ধাপে বাস্তবায়ন শুরু হবে।")
+        )
+        val initialSticker = AnimatedStickerItem(
+            id = "st_overlap_1",
+            kind = AnimatedStickerKind.BREAKING_SIREN,
+            startMs = 0L,
+            endMs = 2800L
+        )
+        val proj = vm.currentProject.value.copy(
+            clips = listOf(clip1, clip2),
+            animatedStickers = listOf(initialSticker),
+            subtitles = vm.currentProject.value.subtitles.copy(cues = cues)
+        )
+        vm.openProject(proj)
+
+        val bmp = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+
+        // 1. MAP override -> detects Sylhet district map spotlight and removes overlapping sticker
+        assertTrue(vm.applyQuickSceneOverride("clip_override_1", com.example.model.QuickSceneOverride.MAP))
+        val mapClip = vm.currentProject.value.clips.first()
+        assertTrue("Expected BD_DISTRICT_MAP_SPOTLIGHT for Sylhet cue, got ${mapClip.reenactmentSpec}", mapClip.reenactmentSpec.contains("BD_DISTRICT_MAP_SPOTLIGHT"))
+        assertTrue("Overlapping sticker should be cleared on override", vm.currentProject.value.animatedStickers.isEmpty())
+        renderer.renderFrame(canvas, 540, 960, vm.currentProject.value, 900L, 768)
+
+        // 2. QUOTE override
+        assertTrue(vm.applyQuickSceneOverride("clip_override_1", com.example.model.QuickSceneOverride.QUOTE))
+        assertTrue(vm.currentProject.value.clips.first().reenactmentSpec.contains("QUOTE_CARD"))
+        renderer.renderFrame(canvas, 540, 960, vm.currentProject.value, 900L, 768)
+
+        // 3. STAT override -> extracts ২৫০ কোটি
+        assertTrue(vm.applyQuickSceneOverride("clip_override_1", com.example.model.QuickSceneOverride.STAT))
+        val statClip = vm.currentProject.value.clips.first()
+        assertTrue(statClip.reenactmentSpec.contains("STAT_CARD"))
+        assertTrue(statClip.reenactmentSpec.contains("২৫০"))
+        renderer.renderFrame(canvas, 540, 960, vm.currentProject.value, 900L, 768)
+
+        // 4. CLEAN override -> Clean Documentary Panel with zero stickers
+        assertTrue(vm.applyQuickSceneOverride("clip_override_1", com.example.model.QuickSceneOverride.CLEAN))
+        val cleanClip = vm.currentProject.value.clips.first()
+        assertEquals("BG_CUSTOM_CLEAN_STAGE", cleanClip.sceneThemeId)
+        assertTrue(cleanClip.reenactmentSpec.contains("TEXT_MOTION_CUT"))
+        renderer.renderFrame(canvas, 540, 960, vm.currentProject.value, 900L, 768)
+
+        // 5. CUSTOM override: returns false when vault is empty (prompts gallery picker) and converts to PHOTO when vault has an asset
+        val (_, appliedEmpty) = com.example.engine.NewsMatchSafetyEngine.applyQuickOverrideToClip(
+            clip = cleanClip,
+            override = com.example.model.QuickSceneOverride.CUSTOM,
+            cueText = cues.first().text,
+            customVault = emptyList(),
+            clipIndex = 0
+        )
+        assertFalse(appliedEmpty)
+        val (photoClip, appliedCustom) = com.example.engine.NewsMatchSafetyEngine.applyQuickOverrideToClip(
+            clip = cleanClip,
+            override = com.example.model.QuickSceneOverride.CUSTOM,
+            cueText = cues.first().text,
+            customVault = listOf(
+                com.example.model.CustomTaggedAsset(
+                    id = "sylhet_photo_override",
+                    name = "সিলেট প্রকল্প",
+                    imageUri = "drawable://img_sample_news_city",
+                    role = com.example.model.CustomAssetRole.BACKGROUND_SCENE,
+                    tags = listOf("সিলেট", "প্রকল্প")
+                )
+            ),
+            clipIndex = 0
+        )
+        assertTrue(appliedCustom)
+        assertEquals(ClipType.PHOTO, photoClip.type)
+        assertEquals("drawable://img_sample_news_city", photoClip.uri)
+
+        bmp.recycle()
+    }
 }
+
 

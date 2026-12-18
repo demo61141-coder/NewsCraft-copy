@@ -157,6 +157,14 @@ enum class AutoVisualMode(val label: String, val bnLabel: String, val badge: Str
     CUSTOM_ELEMENTS_ONLY("My Uploaded Elements Only", "৮. শুধু আমার আপলোড এলিমেন্ট", "MY ASSETS")
 }
 
+enum class QuickSceneOverride(val bnLabel: String, val enLabel: String) {
+    MAP("ম্যাপ", "Map"),
+    QUOTE("উক্তি", "Quote"),
+    STAT("সংখ্যা", "Stat"),
+    CUSTOM("নিজস্ব ছবি", "Custom"),
+    CLEAN("ক্লিন প্যানেল", "Clean")
+}
+
 enum class SubtitleLineMode(val label: String) {
     ALL("All"),
     MONOLINE("Monoline"),

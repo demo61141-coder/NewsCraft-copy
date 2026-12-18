@@ -111,6 +111,7 @@ import com.example.model.MediaClip
 import com.example.model.NewsProject
 import com.example.model.NewsTemplate
 import com.example.model.OverlayVideoItem
+import com.example.model.QuickSceneOverride
 import com.example.model.SubtitlePresetStyle
 import com.example.model.SubtitleStyleConfig
 import com.example.ui.theme.BroadcastCyan
@@ -160,6 +161,7 @@ fun EditorScreen(
     onAutoAnimateAll: () -> Unit,
     onMoveClip: (Int, Int) -> Unit,
     onUpdateClip: (String, Boolean, (MediaClip) -> MediaClip) -> Unit,
+    onQuickSceneOverride: (String, QuickSceneOverride) -> Unit = { _, _ -> },
     onOpenTrimCropForClip: (MediaClip) -> Unit,
     onApplyFitModeAll: (FitMode) -> Unit,
     onSplitClip: (String) -> Unit,
@@ -559,6 +561,7 @@ fun EditorScreen(
                     onToggleTextMotionFx = onToggleTextMotionFx,
                     onMoveClip = onMoveClip,
                     onUpdateClip = onUpdateClip,
+                    onQuickSceneOverride = onQuickSceneOverride,
                     onOpenTrimCrop = onOpenTrimCropForClip,
                     onApplyFitModeAll = onApplyFitModeAll,
                     onSplitClip = onSplitClip,
