@@ -114,7 +114,7 @@ object MotionCardRenderer {
         val enterSlideY = (1f - enterP) * minDim * 0.045f
 
         val isLandscape = w > (h * 1.15f)
-        val baseScale = item.scale.coerceIn(0.45f, 2.5f) * if (isLandscape) 0.92f else 1.0f
+        val baseScale = item.scale.coerceIn(0.35f, 3.60f) * if (isLandscape) 0.92f else 1.0f
         val floatY = sin(t * 2.7f) * minDim * 0.010f
         val cx = w * item.xNorm.coerceIn(0.16f, 0.84f)
         val targetYNorm = if (isLandscape) (item.yNorm * 0.90f).coerceIn(0.24f, 0.50f) else item.yNorm.coerceIn(0.18f, 0.72f)

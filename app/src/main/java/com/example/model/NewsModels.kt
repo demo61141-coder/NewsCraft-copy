@@ -153,7 +153,8 @@ enum class AutoVisualMode(val label: String, val bnLabel: String, val badge: Str
     SVG_SCENE("SVG Vector", "৪. SVG দৃশ্য", "SVG"),
     VECTOR_STICKER_TEXT("Vector + Motion + Text", "৫. ভেক্টর+মোশন+টেক্সট", "V+M+T"),
     SMART_ALL_MIX("Smart All-in-One", "৬. অল মিক্স (সফট ২ডি)", "ALL MIX"),
-    FACT_DOC_CINEMA("Fact-Doc Cinema (No Stickers)", "৭. ফ্যাক্ট সিনেমা (স্টিকার ছাড়া)", "FACT DOC")
+    FACT_DOC_CINEMA("Fact-Doc Cinema (No Stickers)", "৭. ফ্যাক্ট সিনেমা (স্টিকার ছাড়া)", "FACT DOC"),
+    CUSTOM_ELEMENTS_ONLY("My Uploaded Elements Only", "৮. শুধু আমার আপলোড এলিমেন্ট", "MY ASSETS")
 }
 
 enum class SubtitleLineMode(val label: String) {
@@ -272,7 +273,8 @@ enum class StickerCategory(val label: String) {
     SOFT_EXPLAINER_2D("সফট এক্সপ্লেইনার ২ডি"),
     CIVIC_LAW_SECURITY("আইন, নিরাপত্তা ও সমাজ"),
     WORLD_GEO_DIPLOMACY("বিশ্ব ভূরাজনীতি ও ম্যাপ"),
-    ECON_SOCIETY_FOOD("অর্থনীতি, সমাজ ও খাদ্য")
+    ECON_SOCIETY_FOOD("অর্থনীতি, সমাজ ও খাদ্য"),
+    BD_MAP_ADMIN_NEWS("বাংলাদেশ ৬৪ জেলা ও প্রশাসন")
 }
 
 enum class StickerMotion(val label: String) {
@@ -900,6 +902,8 @@ enum class AnimatedStickerKind(
     SOFT_TECH_SHIELD_VAULT("Soft Cyber Safety & Digital Shield", "ডিজিটাল সুরক্ষা, ডেটা ও প্রযুক্তি", StickerCategory.SOFT_EXPLAINER_2D, StickerMotion.PULSE, listOf("soft cyber safety", "digital trust", "privacy vault", "ডিজিটাল নিরাপত্তা", "সাইবার সুরক্ষা", "ডেটা নিরাপত্তা", "অ্যাপ সুরক্ষা", "অনলাইন প্রতারণা", "সচেতনতা")),
     SOFT_NATURE_CLIMATE_LEAF("Soft Nature, Climate & Agro Harmony", "পরিবেশ, জলবায়ু ও কৃষি ভারসাম্য", StickerCategory.ECON_SOCIETY_FOOD, StickerMotion.FLOAT, listOf("soft climate", "agro leaf", "eco balance", "পরিবেশ", "জলবায়ু", "সবুজায়ন", "নবায়নযোগ্য শক্তি", "কৃষি খাত", "বন্যপ্রাণী", "নদী রক্ষা")),
 
+    BD_DISTRICT_MAP_PIN("Bangladesh 64-District Map Pin", "বাংলাদেশ ৬৪ জেলা ও বিভাগ ম্যাপ", StickerCategory.BD_MAP_ADMIN_NEWS, StickerMotion.PULSE, listOf("bangladesh map", "64 districts", "division map", "বাংলাদেশ ম্যাপ", "৬৪ জেলা", "বিভাগ", "ঢাকা", "চট্টগ্রাম", "রাজশাহী", "খুলনা", "বরিশাল", "সিলেট", "রংপুর", "ময়মনসিংহ")),
+    BD_ADMIN_NEWS_EMOJI("BD Admin, Police & News Badge", "প্রশাসন, গ্রেপ্তার ও নিউজ আইকন", StickerCategory.BD_MAP_ADMIN_NEWS, StickerMotion.POP_SPRING, listOf("bd police", "rab", "pbi", "arrest", "court", "secretariat", "dc office", "প্রশাসন", "পুলিশ", "র‍্যাব", "গ্রেপ্তার", "হাতকড়া", "আদালত", "সচিবালয়", "জেলা প্রশাসক", "থানা", "দুদক", "নির্বাচন কমিশন")),
     VECTOR_MORPH_SHAPE("2D Vector Morph", "ভেক্টর মর্ফ শেপ", StickerCategory.ADVANCED_2D, StickerMotion.PULSE, listOf("morph", "shape morph", "vector morph", "pen shape", "মর্ফ", "শেপ অ্যানিমেশন")),
     PEN_MOTION_PATH("Pen Curve Path", "পেন কার্ভ পাথ", StickerCategory.DOODLE_VFX, StickerMotion.FLOAT, listOf("pen tool", "bezier", "curve path", "পেন টুল", "কার্ভ পাথ")),
     DYNAMIC_KEYWORD_CARD("Keyword Badge", "র‍্যান্ডম কিওয়ার্ড কার্ড", StickerCategory.ALERT_SOCIAL, StickerMotion.PULSE, emptyList())

@@ -383,11 +383,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                         endMs = eMs.coerceAtLeast(sMs + 1000L),
                         xNorm = xPos,
                         yNorm = yPos,
-                        scale = when {
-                            isLogoBadge -> 1.12f
-                            isPortrait -> 0.88f
-                            else -> 0.82f
-                        },
+                        scale = asset.defaultScale.coerceIn(0.35f, 3.50f),
                         motion = asset.preferredMotion
                     )
                 )
@@ -573,6 +569,142 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 _isGeneratingScenes.value = false
             }
         }
+    }
+
+    fun createCustomElementsOnlyProject(): Int {
+        val assetsSnapshot = customAssets.value
+        val sampleScript = buildCustomElementsOnlyStarterScript(assetsSnapshot)
+        val template = NewsTemplateCatalog.getById("fact_explainer_2d")
+        val cues = OfflineStoryboardEngine.parseScriptToTimedCues(sampleScript, 0L)
+        val generated = OfflineStoryboardEngine.generateStoryboard(
+            cues = cues,
+            transitionCycle = listOf(
+                NewsTransition.CROSSFADE,
+                NewsTransition.ZOOM_CUT,
+                NewsTransition.SLIDE_LEFT
+            ),
+            documentaryMode = true,
+            contentStyle = AutoContentStyle.AUTO_DETECT,
+            customAssets = assetsSnapshot,
+            visualMode = AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
+            includeEndCard = false
+        )
+        val project = buildCustomElementsOnlyProjectFromGenerated(sampleScript, template, generated)
+        _currentProject.value = project
+        _selectedClipId.value = project.clips.firstOrNull()?.id
+        _playheadMs.value = 0L
+        _activeToolTab.value = EditorToolTab.STICKERS
+        scheduleAutoSave(project)
+        return project.clips.size
+    }
+
+    fun createCustomElementsOnlyProjectAsync(onDone: (Int) -> Unit = {}) {
+        pause()
+        clearHistory()
+        viewModelScope.launch {
+            _isGeneratingScenes.value = true
+            try {
+                val assetsSnapshot = customAssets.value
+                val sampleScript = buildCustomElementsOnlyStarterScript(assetsSnapshot)
+                val template = NewsTemplateCatalog.getById("fact_explainer_2d")
+                val generated = withContext(Dispatchers.Default) {
+                    val cues = OfflineStoryboardEngine.parseScriptToTimedCues(sampleScript, 0L)
+                    OfflineStoryboardEngine.generateStoryboard(
+                        cues = cues,
+                        transitionCycle = listOf(
+                            NewsTransition.CROSSFADE,
+                            NewsTransition.ZOOM_CUT,
+                            NewsTransition.SLIDE_LEFT
+                        ),
+                        documentaryMode = true,
+                        contentStyle = AutoContentStyle.AUTO_DETECT,
+                        customAssets = assetsSnapshot,
+                        visualMode = AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
+                        includeEndCard = false
+                    )
+                }
+                val project = buildCustomElementsOnlyProjectFromGenerated(sampleScript, template, generated)
+                _currentProject.value = project
+                _selectedClipId.value = project.clips.firstOrNull()?.id
+                _playheadMs.value = 0L
+                _activeToolTab.value = EditorToolTab.STICKERS
+                scheduleAutoSave(project)
+                onDone(project.clips.size)
+            } finally {
+                _isGeneratingScenes.value = false
+            }
+        }
+    }
+
+    private fun buildCustomElementsOnlyStarterScript(assets: List<CustomTaggedAsset>): String {
+        val enabled = assets.filter { it.enabled && it.imageUri.isNotBlank() }
+        if (enabled.isEmpty()) {
+            return """
+                00:00 - 00:04 এখানে শুধু আপনার আপলোড করা এলিমেন্ট দিয়েই ভিডিও তৈরি হবে।
+                00:04 - 00:08 নিচের নিজস্ব রিসোর্স ভল্ট থেকে ম্যাপ, লোগো বা ছবি আপলোড করে ট্যাগ দিন।
+                00:08 - 00:12 আপনার স্ক্রিপ্টের সাথে ট্যাগ মিললেই শুধু আপনার এলিমেন্ট বড় ও পরিষ্কারভাবে বসবে।
+                00:12 - 00:16 বাইরে থেকে কোনো ভেক্টর বা স্টিকার অটো যোগ হবে না।
+            """.trimIndent()
+        }
+        return enabled.take(6).mapIndexed { idx, asset ->
+            val startSec = idx * 4
+            val endSec = startSec + 4
+            val tagHint = asset.tags.firstOrNull().orEmpty().ifBlank { asset.name }
+            val sStr = "%02d:%02d".format(startSec / 60, startSec % 60)
+            val eStr = "%02d:%02d".format(endSec / 60, endSec % 60)
+            "$sStr - $eStr $tagHint নিয়ে আজকের বিশেষ প্রতিবেদন — ${asset.name} এখন পর্দায়।"
+        }.joinToString("\n")
+    }
+
+    private fun buildCustomElementsOnlyProjectFromGenerated(
+        script: String,
+        template: NewsTemplate,
+        generated: com.example.engine.GeneratedStoryboardResult
+    ): NewsProject {
+        val g = studioSettings.value
+        val mintPreset = SubtitlePresetStyle.FACT_MINT_PILL
+        return NewsProject(
+            title = "আমার আপলোড এলিমেন্ট ভিডিও",
+            templateId = template.id,
+            aspectRatio = AspectRatioOption.RATIO_9_16,
+            primaryColorHex = 0xFF38BDF8L,
+            accentColorHex = 0xFF2EF2A7L,
+            lowerThirdStyle = template.lowerThirdStyle,
+            liveBadgeLabel = "",
+            headlineText = "নিজস্ব এলিমেন্ট প্রতিবেদন",
+            tickerText = "",
+            scriptText = script,
+            contentStyle = AutoContentStyle.AUTO_DETECT,
+            visualMode = AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
+            showLiveBadge = false,
+            showLowerThird = false,
+            showTicker = false,
+            showProgressBar = true,
+            clips = generated.sceneClips,
+            animatedStickers = generated.stickers,
+            textOverlays = emptyList(),
+            subtitles = SubtitleStyleConfig(
+                enabled = true,
+                fileName = "Custom_Elements_Only.srt",
+                preset = mintPreset,
+                animation = SubtitleAnimation.WORD_HIGHLIGHT,
+                lineMode = SubtitleLineMode.MULTILINE,
+                yNorm = 0.84f,
+                textColorArgb = mintPreset.defaultTextArgb,
+                highlightColorArgb = mintPreset.defaultHighlightArgb,
+                strokeColorArgb = mintPreset.defaultStrokeArgb,
+                cues = generated.cues
+            ),
+            audio = AudioConfig(
+                bgmPresetId = "studio_ambient",
+                bgmName = "studio_ambient",
+                bgmVolume = g.defaultBgmVolume.coerceIn(0.16f, 0.30f),
+                autoDucking = true,
+                voiceBoost = true,
+                sfxOnTransitions = false
+            ),
+            logo = g.toLogoConfig()
+        )
     }
 
     private fun buildFactDocStarterScript(): String = """
@@ -1775,7 +1907,8 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
 
                 val isCleanStorybook = generated.detectedStyle == AutoContentStyle.STORYBOOK_2D ||
                     generated.detectedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY ||
-                    visualMode == AutoVisualMode.FACT_DOC_CINEMA
+                    visualMode == AutoVisualMode.FACT_DOC_CINEMA ||
+                    visualMode == AutoVisualMode.CUSTOM_ELEMENTS_ONLY
                 val builtProject = NewsProject(
                     title = firstHeadline.take(30).ifBlank { generated.detectedStyle.label },
                     templateId = template.id,
@@ -1814,7 +1947,8 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                             SubtitleLineMode.ALL
                         },
                         yNorm = when {
-                            visualMode == AutoVisualMode.FACT_DOC_CINEMA -> 0.84f
+                            visualMode == AutoVisualMode.FACT_DOC_CINEMA ||
+                                visualMode == AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> 0.84f
                             targetPreset == SubtitlePresetStyle.DOC_YELLOW_STROKE -> 0.85f
                             else -> 0.80f
                         },
@@ -2351,6 +2485,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         rawTags: String,
         motion: StickerMotion,
         enabled: Boolean,
+        defaultScale: Float = 1.45f,
         onResult: (Boolean) -> Unit = {}
     ) {
         val cleanName = name.trim()
@@ -2358,6 +2493,7 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             onResult(false)
             return
         }
+        val clampedScale = defaultScale.coerceIn(0.35f, 3.50f)
         val parsedTags = parseCustomAssetTags(rawTags).ifEmpty { listOf(cleanName) }
         viewModelScope.launch {
             val resolvedUri = if (pickedSourceUri != null) {
@@ -2377,15 +2513,30 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 role = role,
                 tags = parsedTags,
                 preferredMotion = motion,
-                enabled = enabled
+                enabled = enabled,
+                defaultScale = clampedScale
             )
             customAssetRepository.saveAsset(asset)
             if (pickedSourceUri != null && !existingImageUri.isNullOrBlank() && existingImageUri != resolvedUri) {
                 customAssetRepository.deleteManagedFileIfOwned(existingImageUri)
             }
             val latestAssets = customAssetRepository.assets.first()
+            val withLiveScale = _currentProject.value.let { proj ->
+                val updatedStickers = proj.animatedStickers.map { st ->
+                    val matchesAsset = st.catalogId == "custom_${asset.id}" ||
+                        st.catalogId == "custom_auto_${asset.id}" ||
+                        st.customImageUri == asset.imageUri ||
+                        st.customGifUri == asset.imageUri
+                    if (matchesAsset) {
+                        st.copy(scale = clampedScale, motion = motion, label = cleanName)
+                    } else {
+                        st
+                    }
+                }
+                proj.copy(animatedStickers = updatedStickers)
+            }
             val refreshed = syncCustomAssetAutoOverlaysForProject(
-                project = _currentProject.value,
+                project = withLiveScale,
                 customAssetsList = latestAssets,
                 autoMatchEnabled = studioSettings.value.autoMatchCustomAssetsOnFootage,
                 preserveExistingStickers = true
@@ -2475,14 +2626,34 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
                 isLogoBadge -> 0.39f
                 else -> 0.28f
             },
-            scale = when {
-                isLogoBadge -> 1.62f
-                isPortrait -> 1.08f
-                else -> 0.88f
-            },
+            scale = asset.defaultScale.coerceIn(0.35f, 3.50f),
             motion = asset.preferredMotion
         )
         updateProject(project.copy(animatedStickers = project.animatedStickers + item))
+    }
+
+    fun applyStickerScaleToMatching(stickerId: String): Int {
+        val proj = _currentProject.value
+        val source = proj.animatedStickers.firstOrNull { it.id == stickerId } ?: return 0
+        var updatedCount = 0
+        val updatedList = proj.animatedStickers.map { item ->
+            val isSameAsset = when {
+                !source.customImageUri.isNullOrBlank() && source.customImageUri == item.customImageUri -> true
+                !source.customGifUri.isNullOrBlank() && source.customGifUri == item.customGifUri -> true
+                source.catalogId.isNotBlank() && source.catalogId == item.catalogId -> true
+                else -> false
+            }
+            if (isSameAsset) {
+                updatedCount++
+                item.copy(scale = source.scale, xNorm = source.xNorm, yNorm = source.yNorm)
+            } else {
+                item
+            }
+        }
+        if (updatedCount > 0) {
+            updateProject(proj.copy(animatedStickers = updatedList))
+        }
+        return updatedCount
     }
 
     fun updateAnimatedSticker(
@@ -3109,20 +3280,20 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
             baseProject.textMotionOnFootageEnabled -> generated.textOverlays
             else -> emptyList()
         }
-        val isFactDoc = mode == AutoVisualMode.FACT_DOC_CINEMA
+        val isCleanStageMode = mode == AutoVisualMode.FACT_DOC_CINEMA || mode == AutoVisualMode.CUSTOM_ELEMENTS_ONLY
         val updatedSubtitles = when {
             isAutoOrEmptySubs -> baseProject.subtitles.copy(
                 enabled = true,
                 fileName = baseProject.subtitles.fileName.ifBlank { "Auto_Script_Captions" },
                 preset = generated.recommendedSubPreset,
                 animation = generated.recommendedSubAnim,
-                yNorm = if (isFactDoc) 0.84f else baseProject.subtitles.yNorm,
+                yNorm = if (isCleanStageMode) 0.84f else baseProject.subtitles.yNorm,
                 textColorArgb = generated.recommendedSubPreset.defaultTextArgb,
                 highlightColorArgb = generated.recommendedSubPreset.defaultHighlightArgb,
                 strokeColorArgb = generated.recommendedSubPreset.defaultStrokeArgb,
                 cues = generated.cues
             )
-            isFactDoc -> baseProject.subtitles.copy(
+            isCleanStageMode -> baseProject.subtitles.copy(
                 enabled = true,
                 preset = SubtitlePresetStyle.FACT_MINT_PILL,
                 animation = SubtitleAnimation.WORD_HIGHLIGHT,
@@ -3136,9 +3307,9 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
 
         val baseUpdated = baseProject.copy(
             visualMode = mode,
-            showLiveBadge = if (isFactDoc) false else baseProject.showLiveBadge,
-            showLowerThird = if (isFactDoc) false else baseProject.showLowerThird,
-            showTicker = if (isFactDoc) false else baseProject.showTicker,
+            showLiveBadge = if (isCleanStageMode) false else baseProject.showLiveBadge,
+            showLowerThird = if (isCleanStageMode) false else baseProject.showLowerThird,
+            showTicker = if (isCleanStageMode) false else baseProject.showTicker,
             clips = finalClips,
             animatedStickers = finalStickers,
             textOverlays = finalOverlays,

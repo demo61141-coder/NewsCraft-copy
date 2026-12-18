@@ -124,6 +124,7 @@ fun StickerToolPanel(
         rawTags: String,
         motion: StickerMotion,
         enabled: Boolean,
+        defaultScale: Float,
         onResult: (Boolean) -> Unit
     ) -> Unit,
     onToggleCustomAssetEnabled: (CustomTaggedAsset) -> Unit,
@@ -144,6 +145,7 @@ fun StickerToolPanel(
     onAutoMatchStickersOnly: () -> Unit,
     onToggleTextMotionFx: () -> Unit = {},
     onUpdateSticker: (String, Boolean, (AnimatedStickerItem) -> AnimatedStickerItem) -> Unit,
+    onApplyStickerScaleToMatching: (String) -> Unit = {},
     onDuplicateSticker: (String) -> Unit,
     onShuffleCardStyles: () -> Unit,
     onRemoveSticker: (String) -> Unit,
@@ -394,6 +396,9 @@ fun StickerToolPanel(
                 onEditAsset = { asset ->
                     editingAsset = asset
                     showAssetEditor = true
+                },
+                onGenerateCustomOnlyClick = {
+                    onSelectVisualMode(AutoVisualMode.CUSTOM_ELEMENTS_ONLY)
                 }
             )
         }
@@ -483,6 +488,95 @@ fun StickerToolPanel(
                                             modifier = Modifier.minimumInteractiveComponentSize()
                                         ) {
                                             Icon(Icons.Default.Delete, contentDescription = "Remove motion FX", tint = NewsCrimson, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+
+                                // Immediate Size & Position Controls (Top of card for instant resizing of uploaded maps/logos/elements)
+                                Surface(
+                                    color = StudioBlack.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, BroadcastCyan.copy(alpha = 0.42f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "সাইজ বড় / ছোট করুন: ${(selectedSticker.scale * 100).toInt()}%",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = BroadcastCyan
+                                            )
+                                            TextButton(
+                                                onClick = { onApplyStickerScaleToMatching(selectedSticker.id) },
+                                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("sticker_apply_size_all_button")
+                                            ) {
+                                                Text(
+                                                    text = "সব জায়গায় দিন",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = BreakingAmber
+                                                )
+                                            }
+                                        }
+                                        Slider(
+                                            value = selectedSticker.scale.coerceIn(0.35f, 3.50f),
+                                            onValueChange = { s -> onUpdateSticker(selectedSticker.id, false) { it.copy(scale = s) } },
+                                            valueRange = 0.35f..3.50f,
+                                            colors = SliderDefaults.colors(thumbColor = BroadcastCyan, activeTrackColor = BroadcastCyan),
+                                            modifier = Modifier.testTag("sticker_size_slider")
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            listOf(
+                                                0.75f to "ছোট",
+                                                1.40f to "মাঝারি",
+                                                2.10f to "বড়",
+                                                2.85f to "ফুল"
+                                            ).forEach { (presetScale, presetTitle) ->
+                                                val active = kotlin.math.abs(selectedSticker.scale - presetScale) < 0.14f
+                                                FilterChip(
+                                                    selected = active,
+                                                    onClick = {
+                                                        onUpdateSticker(selectedSticker.id, true) { it.copy(scale = presetScale) }
+                                                    },
+                                                    label = { Text(presetTitle, maxLines = 1) },
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = BroadcastCyan,
+                                                        selectedLabelColor = StudioBlack
+                                                    ),
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("অবস্থান X", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                                Slider(
+                                                    value = selectedSticker.xNorm.coerceIn(0.08f, 0.92f),
+                                                    onValueChange = { x -> onUpdateSticker(selectedSticker.id, false) { it.copy(xNorm = x) } },
+                                                    valueRange = 0.08f..0.92f
+                                                )
+                                            }
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("অবস্থান Y", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                                Slider(
+                                                    value = selectedSticker.yNorm.coerceIn(0.10f, 0.85f),
+                                                    onValueChange = { y -> onUpdateSticker(selectedSticker.id, false) { it.copy(yNorm = y) } },
+                                                    valueRange = 0.10f..0.85f
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -826,33 +920,6 @@ fun StickerToolPanel(
                                         modifier = Modifier.testTag("sticker_full_duration_button")
                                     ) {
                                         Text("Full Video", style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-
-                                Text("Size: ${(selectedSticker.scale * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                                Slider(
-                                    value = selectedSticker.scale.coerceIn(0.4f, 2.8f),
-                                    onValueChange = { s -> onUpdateSticker(selectedSticker.id, false) { it.copy(scale = s) } },
-                                    valueRange = 0.4f..2.8f,
-                                    colors = SliderDefaults.colors(thumbColor = BroadcastCyan, activeTrackColor = BroadcastCyan)
-                                )
-
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("Pos X", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                                        Slider(
-                                            value = selectedSticker.xNorm,
-                                            onValueChange = { x -> onUpdateSticker(selectedSticker.id, false) { it.copy(xNorm = x) } },
-                                            valueRange = 0.14f..0.86f
-                                        )
-                                    }
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("Pos Y", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                                        Slider(
-                                            value = selectedSticker.yNorm,
-                                            onValueChange = { y -> onUpdateSticker(selectedSticker.id, false) { it.copy(yNorm = y) } },
-                                            valueRange = 0.16f..0.78f
-                                        )
                                     }
                                 }
                             }

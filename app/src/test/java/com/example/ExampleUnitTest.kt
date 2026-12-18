@@ -2451,11 +2451,12 @@ class ExampleUnitTest {
 
     @Test
     fun softRefCategories_50kResources_andHybridVisualModes() {
-        // 1. Verify all 7 AutoVisualMode entries exist cleanly
-        assertEquals(7, AutoVisualMode.entries.size)
+        // 1. Verify all 8 AutoVisualMode entries exist cleanly
+        assertEquals(8, AutoVisualMode.entries.size)
         assertTrue(AutoVisualMode.VECTOR_STICKER_TEXT in AutoVisualMode.entries)
         assertTrue(AutoVisualMode.SMART_ALL_MIX in AutoVisualMode.entries)
         assertTrue(AutoVisualMode.FACT_DOC_CINEMA in AutoVisualMode.entries)
+        assertTrue(AutoVisualMode.CUSTOM_ELEMENTS_ONLY in AutoVisualMode.entries)
         assertTrue(MotionCardStyle.SOFT_MATTE_STAGE in MotionCardStyle.entries)
 
         // 2. Verify Parts 86..89 volume (>= 5,000 concrete = 50,000+ virtual) and 4 new categories
@@ -2718,6 +2719,92 @@ class ExampleUnitTest {
                 decodedPairs[i] != decodedPairs[i - 1]
             )
         }
+    }
+
+    @Test
+    fun `bangladesh 64 districts atlas, admin news pack, cartoon stories and custom elements only mode work cleanly`() {
+        // 1. Complete 64 districts & 8 divisions offline geo-database
+        assertEquals(8, com.example.engine.BdDivision.entries.size)
+        assertEquals(64, com.example.engine.BangladeshGeoAtlas.districts.size)
+        assertEquals(64, com.example.engine.BangladeshGeoAtlas.districts.map { it.id }.toSet().size)
+
+        val sampleDistrictChecks = listOf(
+            "ঢাকা শহরের যানজট পরিস্থিতি" to "bd_dist_dhaka",
+            "ব্রাহ্মণবাড়িয়া জেলায় নতুন প্রকল্প" to "bd_dist_brahmanbaria",
+            "কক্সবাজার সমুদ্র সৈকতে পর্যটকের ঢল" to "bd_dist_coxsbazar",
+            "সিলেট অঞ্চলে ভারী বর্ষণ" to "bd_dist_sylhet",
+            "রংপুর ও পঞ্চগড় সীমান্তে সতর্কতা" to "bd_dist_rangpur",
+            "চাঁপাইনবাবগঞ্জ আম বাজারে নতুন রেকর্ড" to "bd_dist_chapainawabganj",
+            "খুলনা ও বরিশাল নৌরুটে লঞ্চ চলাচল" to "bd_dist_khulna",
+            "ময়মনসিংহ সদর এলাকায় অভিযান" to "bd_dist_mymensingh"
+        )
+        sampleDistrictChecks.forEach { (text, expectedId) ->
+            val match = com.example.engine.BangladeshGeoAtlas.findMentionedLocations(text)
+            assertTrue("Expected district $expectedId for '$text', got $match", match?.districts?.any { it.id == expectedId } == true)
+        }
+
+        // 2. StickerCatalogPart90 registered with all 64 districts + 8 divisions + 36 BD admin/news emoji items
+        val bdPack = StickerCatalogRegistry.entriesForCategory(com.example.model.StickerCategory.BD_MAP_ADMIN_NEWS)
+        assertTrue("Expected >= 105 BD map & admin pack entries, got ${bdPack.size}", bdPack.size >= 105)
+        assertTrue(bdPack.any { it.id == "bd_map_full_64" })
+        assertTrue(bdPack.any { it.id == "bd_dist_dhaka" })
+        assertTrue(bdPack.any { it.id == "bd_dist_panchagarh" })
+        assertTrue(bdPack.any { it.id == "bd_news_police" })
+        assertTrue(bdPack.any { it.id == "bd_news_arrest" })
+        assertTrue(bdPack.any { it.id == "bd_news_dc_office" })
+
+        // 3. All 10 new cartoon/story ReenactmentTypes match Bengali news & story beats
+        val cartoonMatches = listOf(
+            "পুলিশ অভিযানে ৩ আসামি গ্রেপ্তার হয়েছে" to ReenactmentType.POLICE_ARREST_CHASE,
+            "রাতে রাস্তায় ছিনতাই ও ডাকাতির ঘটনায় আতঙ্ক" to ReenactmentType.ROBBERY_CRIME_ACTION,
+            "হাইকোর্টে মামলার রায় ও জামিন শুনানি" to ReenactmentType.COURT_VERDICT_SCENE,
+            "দুদক অভিযানে কোটি টাকার ঘুষ ও দুর্নীতি ফাঁস" to ReenactmentType.CORRUPTION_ACC_RAID_SCENE,
+            "টানা বৃষ্টি ও বন্যায় প্লাবিত নিম্নাঞ্চল, চলছে উদ্ধার" to ReenactmentType.FLOOD_STORM_RESCUE_SCENE,
+            "জরুরি অ্যাম্বুলেন্সে হাসপাতালে ভর্তি ও চিকিৎসাধীন" to ReenactmentType.HOSPITAL_AMBULANCE_RESCUE,
+            "কাঁচাবাজারে পেঁয়াজ ও চালের দাম বেড়েছে, ক্ষুব্ধ ক্রেতারা" to ReenactmentType.MARKET_PRICE_SHOCK_SCENE,
+            "সচিবালয়ে জেলা প্রশাসক ও প্রশাসনের জরুরি সংবাদ সম্মেলন" to ReenactmentType.BD_ADMIN_BRIEFING_SCENE,
+            "কক্সবাজার থেকে চট্টগ্রাম পর্যন্ত বিশেষ পর্যবেক্ষণ" to ReenactmentType.BD_DISTRICT_MAP_SPOTLIGHT,
+            "ঘটনাটি ঘটে গ্রামের মানুষের সামনে, ভুক্তভোগী পরিবারের অভিযোগ করেন" to ReenactmentType.SOCIAL_STORY_DIALOGUE
+        )
+        cartoonMatches.forEach { (line, expectedType) ->
+            val raw = EventReenactmentMatcher.matchEventForBeat(line, line, AutoContentStyle.BREAKING_NEWS)
+            val decoded = raw?.let { EventReenactmentCodec.decode(it) }
+            assertEquals("Unexpected cartoon story match for '$line'", expectedType, decoded?.type)
+        }
+
+        // 4. CUSTOM_ELEMENTS_ONLY mode: uses ONLY user's uploaded elements at their custom defaultScale, ZERO built-in packs!
+        val userAssets = listOf(
+            com.example.model.CustomTaggedAsset(
+                id = "dhaka_map_1",
+                name = "ঢাকা ম্যাপ",
+                imageUri = "file:///storage/dhaka_map.png",
+                role = com.example.model.CustomAssetRole.LOGO_BADGE,
+                tags = listOf("ঢাকা", "Dhaka Map"),
+                defaultScale = 2.15f,
+                enabled = true
+            )
+        )
+        val customOnlyCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 3000L, text = "ঢাকা শহরে আজ নতুন প্রকল্প শুরু হচ্ছে"),
+            SubtitleCue(index = 2, startMs = 3000L, endMs = 6000L, text = "পুলিশ অভিযানে আসামি গ্রেপ্তার ও মহাসড়কে বাস দুর্ঘটনা")
+        )
+        val customBoard = OfflineStoryboardEngine.generateStoryboard(
+            cues = customOnlyCues,
+            transitionCycle = listOf(NewsTransition.CROSSFADE),
+            customAssets = userAssets,
+            visualMode = AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
+            includeEndCard = false,
+            targetTotalDurationMs = 6000L
+        )
+        assertTrue("Expected at least 1 matched user element", customBoard.stickers.isNotEmpty())
+        assertTrue(
+            "Every sticker in CUSTOM_ELEMENTS_ONLY must belong to the user's uploaded assets, got ${customBoard.stickers}",
+            customBoard.stickers.all { it.customImageUri == "file:///storage/dhaka_map.png" }
+        )
+        assertEquals(2.15f, customBoard.stickers.first().scale, 0.01f)
+        assertTrue("Expected zero built-in reenactments in CUSTOM_ELEMENTS_ONLY", customBoard.sceneClips.all { it.reenactmentSpec.isBlank() })
+        assertTrue("Expected clean studio backdrop in CUSTOM_ELEMENTS_ONLY", customBoard.sceneClips.all { it.sceneThemeId == "BG_CUSTOM_CLEAN_STAGE" })
+        assertTrue("Expected zero mid-screen text overlays in CUSTOM_ELEMENTS_ONLY", customBoard.textOverlays.isEmpty())
     }
 }
 

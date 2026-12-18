@@ -613,5 +613,110 @@ class ExampleRobolectricTest {
         assertEquals(AutoVisualMode.FACT_DOC_CINEMA, roundtrip.visualMode)
         assertEquals(project.clips.first().reenactmentSpec, roundtrip.clips.first().reenactmentSpec)
     }
+
+    @Test
+    fun cartoonStories_bd64Map_andCustomElementsOnlyStudio_renderAndResizeCleanly() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val loader = BitmapLoader(context)
+        val renderer = NewsFrameRenderer(context, loader)
+        val bmp = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+
+        // 1. Render all 10 new cartoon story & BD 64-district map reenactments at early + late keyframes
+        val newCartoonTypes = listOf(
+            ReenactmentType.BD_DISTRICT_MAP_SPOTLIGHT to ("bd_dist_coxs_bazar" to "bd_dist_dhaka"),
+            ReenactmentType.POLICE_ARREST_CHASE to ("POLICE" to "SUSPECT"),
+            ReenactmentType.COURT_VERDICT_SCENE to ("JUDGE" to "GAVEL"),
+            ReenactmentType.ROBBERY_CRIME_ACTION to ("CITIZEN" to "THIEF"),
+            ReenactmentType.BD_ADMIN_BRIEFING_SCENE to ("OFFICIAL" to "PODIUM"),
+            ReenactmentType.MARKET_PRICE_SHOCK_SCENE to ("SHOPKEEPER" to "BUYER"),
+            ReenactmentType.HOSPITAL_AMBULANCE_RESCUE to ("AMBULANCE" to "DOCTOR"),
+            ReenactmentType.FLOOD_STORM_RESCUE_SCENE to ("RESCUE_BOAT" to "VILLAGE"),
+            ReenactmentType.CORRUPTION_ACC_RAID_SCENE to ("OFFICIAL" to "CASH_CASE"),
+            ReenactmentType.SOCIAL_STORY_DIALOGUE to ("কী ঘটেছে?" to "প্রত্যক্ষদর্শী")
+        )
+        newCartoonTypes.forEach { (type, actors) ->
+            val spec = EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = type,
+                    leftActor = actors.first,
+                    rightActor = actors.second,
+                    statBadge = "৩ জন",
+                    headlinePhrase = type.bnTitle,
+                    subTag = "কার্টুন সংবাদ চিত্র"
+                )
+            )
+            assertTrue(
+                "EventReenactmentRenderer failed for ${type.name} at p=0.2",
+                com.example.engine.EventReenactmentRenderer.drawEventReenactment(
+                    canvas, 540, 960, spec, 0.2f, 600L, 255,
+                    android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.DEFAULT, android.graphics.Typeface.MONOSPACE
+                )
+            )
+            assertTrue(
+                "EventReenactmentRenderer failed for ${type.name} at p=0.8",
+                com.example.engine.EventReenactmentRenderer.drawEventReenactment(
+                    canvas, 540, 960, spec, 0.8f, 2400L, 255,
+                    android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.DEFAULT, android.graphics.Typeface.MONOSPACE
+                )
+            )
+        }
+
+        // 2. Render BD_DISTRICT_MAP_PIN and BD_ADMIN_NEWS_EMOJI catalog stickers + BG_CUSTOM_CLEAN_STAGE
+        com.example.engine.AnimatedStickerCanvasRenderer.drawAnimatedSceneBackdrop(
+            canvas, 540, 960, "BG_CUSTOM_CLEAN_STAGE", 0.5f, 1200L, 255
+        )
+        com.example.engine.AnimatedStickerCanvasRenderer.drawSticker(
+            canvas = canvas,
+            kind = AnimatedStickerKind.BD_DISTRICT_MAP_PIN,
+            motion = StickerMotion.PULSE,
+            centerX = 270f,
+            centerY = 420f,
+            sizePx = 300f,
+            timeMs = 1500L,
+            catalogId = "bd_dist_sylhet"
+        )
+        com.example.engine.AnimatedStickerCanvasRenderer.drawSticker(
+            canvas = canvas,
+            kind = AnimatedStickerKind.BD_ADMIN_NEWS_EMOJI,
+            motion = StickerMotion.POP_SPRING,
+            centerX = 270f,
+            centerY = 420f,
+            sizePx = 220f,
+            timeMs = 1500L,
+            catalogId = "bd_news_police"
+        )
+
+        // 3. Test ViewModel dedicated Custom Elements Only Studio + Apply Size to Matching
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = NewsEditorViewModel(app)
+        val clipCount = vm.createCustomElementsOnlyProject()
+        assertTrue("Expected >= 4 clips in Custom Elements Only Studio, got $clipCount", clipCount >= 4)
+        val customProject = vm.currentProject.value
+        assertEquals(AutoVisualMode.CUSTOM_ELEMENTS_ONLY, customProject.visualMode)
+        assertTrue("Expected zero built-in stickers when vault is empty", customProject.animatedStickers.isEmpty())
+        assertTrue("Expected clean studio backdrop", customProject.clips.all { it.sceneThemeId == "BG_CUSTOM_CLEAN_STAGE" })
+
+        // Verify applyStickerScaleToMatching propagates resize across duplicate placements of same asset
+        val st1 = AnimatedStickerItem(
+            id = "s1",
+            kind = AnimatedStickerKind.BREAKING_SIREN,
+            catalogId = "custom_dhaka",
+            customImageUri = "file:///dhaka.png",
+            scale = 2.40f,
+            xNorm = 0.50f,
+            yNorm = 0.42f,
+            startMs = 0L,
+            endMs = 2000L
+        )
+        val st2 = st1.copy(id = "s2", scale = 1.10f, startMs = 2000L, endMs = 4000L)
+        vm.openProject(customProject.copy(animatedStickers = listOf(st1, st2)))
+        val updatedCount = vm.applyStickerScaleToMatching("s1")
+        assertEquals(2, updatedCount)
+        assertTrue(vm.currentProject.value.animatedStickers.all { kotlin.math.abs(it.scale - 2.40f) < 0.01f })
+
+        renderer.renderFrame(canvas, 540, 960, vm.currentProject.value, 500L, 768)
+        bmp.recycle()
+    }
 }
 

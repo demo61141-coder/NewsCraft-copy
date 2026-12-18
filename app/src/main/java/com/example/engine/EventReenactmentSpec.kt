@@ -12,7 +12,17 @@ enum class ReenactmentType(val bnTitle: String) {
     AIR_WATER_DISASTER("উদ্ধার ও দুর্যোগ"),
     CYBER_AI_SHIELD("সাইবার ও এআই সুরক্ষা"),
     WEALTH_MARKET_STAT("অর্থনীতি ও পরিসংখ্যান"),
-    TEXT_MOTION_CUT("কাইনেটিক টেক্সট কাট")
+    TEXT_MOTION_CUT("কাইনেটিক টেক্সট কাট"),
+    BD_DISTRICT_MAP_SPOTLIGHT("বাংলাদেশ জেলা ম্যাপ"),
+    POLICE_ARREST_CHASE("পুলিশ অভিযান ও গ্রেপ্তার"),
+    COURT_VERDICT_SCENE("আদালত, বিচার ও রায়"),
+    ROBBERY_CRIME_ACTION("ছিনতাই, ডাকাতি ও অপরাধ"),
+    BD_ADMIN_BRIEFING_SCENE("প্রশাসন ও সরকারি ঘোষণা"),
+    MARKET_PRICE_SHOCK_SCENE("বাজার দর ও মূল্যবৃদ্ধি"),
+    HOSPITAL_AMBULANCE_RESCUE("হাসপাতাল ও অ্যাম্বুলেন্স"),
+    FLOOD_STORM_RESCUE_SCENE("বন্যা, ঘূর্ণিঝড় ও উদ্ধার"),
+    CORRUPTION_ACC_RAID_SCENE("দুর্নীতি ও দুদক অভিযান"),
+    SOCIAL_STORY_DIALOGUE("কার্টুন গল্প ও সংবাদ চিত্র")
 }
 
 enum class VehicleVariant(val bnLabel: String) {
@@ -299,15 +309,14 @@ object EventReenactmentMatcher {
             )
         }
 
-        // 5. Crime Forensics, Murder, Stabbing, Autopsy, Police/PBI Arrest
+        // 5. Crime Forensics, Murder, Stabbing, Autopsy
         val isTacticalLineupOrUproot = fBoth.contains(fold("সদস্যের")) ||
             fBoth.contains(fold("চিহ্নিত করে আটক")) ||
             fBoth.contains(fold("শিকড় উপড়ে"))
         val crimeForensicsSignals = listOf(
             "ছুরিকাঘাত", "মরদেহ উদ্ধার", "লাশ উদ্ধার", "ময়নাতদন্ত", "সুরতহাল", "হাতুড়ি", "রশি",
-            "পিবিআই", "পুলিশি অভিযান", "নির্যাতন", "গলা কেটে", "গলা কাটার", "হত্যাকাণ্ড", "খুন",
-            "আত্মহত্যা বলে", "ছিনতাই", "ডাকাতি", "অপহরণ", "জিম্মি", "গ্রেপ্তার", "গ্রেফতার",
-            "forensic", "autopsy", "murder", "stabbing", "abduction", "robbery"
+            "নির্যাতন", "গলা কেটে", "গলা কাটার", "হত্যাকাণ্ড", "খুন",
+            "আত্মহত্যা বলে", "forensic", "autopsy", "murder", "stabbing"
         )
         if (!isTacticalLineupOrUproot && crimeForensicsSignals.any { fBeat.contains(fold(it)) }) {
             val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "তদন্ত ও অভিযান" }
@@ -321,6 +330,84 @@ object EventReenactmentMatcher {
                     statBadge = stat,
                     headlinePhrase = if (hasArrest) "পুলিশি তদন্ত ও গ্রেপ্তার" else "ক্রাইম সিন ও আলামত",
                     subTag = "অপরাধ ও তদন্ত"
+                )
+            )
+        }
+
+        // 5b. Police Chase & Arrest Cartoon Action
+        val policeArrestSignals = listOf(
+            "গ্রেপ্তার", "গ্রেফতার", "আটক", "হাতকড়া", "পুলিশ অভিযান", "পুলিশি অভিযান",
+            "র‍্যাব অভিযান", "র্যাব অভিযান", "ডিবি অভিযান", "পিবিআই", "আসামি", "ধরা পড়েছে",
+            "প্রিজন ভ্যান", "যৌথ বাহিনী", "arrested", "police raid", "detained"
+        )
+        if (!isTacticalLineupOrUproot && policeArrestSignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "অভিযান ও গ্রেপ্তার" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.POLICE_ARREST_CHASE,
+                    leftActor = "POLICE",
+                    rightActor = "SUSPECT",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "পুলিশ অভিযান ও গ্রেপ্তার"),
+                    subTag = "আইন-শৃঙ্খলা অভিযান"
+                )
+            )
+        }
+
+        // 5c. Robbery, Snatching & Kidnapping Cartoon Action
+        val robberySignals = listOf(
+            "ছিনতাই", "ডাকাতি", "ডাকাত", "চুরি", "লুট", "অপহরণ", "জিম্মি", "চাঁদাবাজি",
+            "robbery", "snatching", "kidnap", "abduction", "theft"
+        )
+        if (robberySignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "অপরাধ ও সতর্কতা" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.ROBBERY_CRIME_ACTION,
+                    leftActor = "CITIZEN",
+                    rightActor = "THIEF",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "ছিনতাই ও অপরাধ চিত্র"),
+                    subTag = "ঘটনার অ্যানিমেশন"
+                )
+            )
+        }
+
+        // 5d. Court, Judge, Verdict & Remand Cartoon Scene
+        val courtSignals = listOf(
+            "আদালত", "হাইকোর্ট", "সুপ্রিম কোর্ট", "বিচারক", "বিচারপতি", "রায়", "জামিন",
+            "রিমান্ড", "মামলা", "চার্জশিট", "দণ্ড", "কারাদণ্ড", "মৃত্যুদণ্ড",
+            "court", "verdict", "judge", "bail", "remand"
+        )
+        if (courtSignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "আদালতের আদেশ" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.COURT_VERDICT_SCENE,
+                    leftActor = "JUDGE",
+                    rightActor = "GAVEL",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "আদালত ও বিচার"),
+                    subTag = "আইন ও আদালত"
+                )
+            )
+        }
+
+        // 5e. Corruption, Bribery & ACC Raid Cartoon Scene
+        val corruptionSignals = listOf(
+            "দুদক", "দুর্নীতি", "ঘুষ", "অর্থপাচার", "টাকা পাচার", "জালিয়াতি", "অবৈধ সম্পদ",
+            "আত্মসাৎ", "কেলেঙ্কারি", "corruption", "bribe", "acc raid", "money laundering"
+        )
+        if (corruptionSignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "দুদক অভিযান" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.CORRUPTION_ACC_RAID_SCENE,
+                    leftActor = "OFFICIAL",
+                    rightActor = "CASH_CASE",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "দুর্নীতি ও দুদক অভিযান"),
+                    subTag = "অনুসন্ধান ও অভিযান"
                 )
             )
         }
@@ -384,6 +471,126 @@ object EventReenactmentMatcher {
                     statBadge = stat,
                     headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "অর্থনীতি ও বাজার"),
                     subTag = "ডেটা ও অর্থনীতি"
+                )
+            )
+        }
+
+        // 9. Flood, Cyclone, Storm & Boat Rescue Cartoon Scene
+        val floodStormSignals = listOf(
+            "বন্যা", "ঘূর্ণিঝড়", "জলোচ্ছ্বাস", "নদীভাঙন", "প্লাবিত", "পানিবন্দি",
+            "বজ্রপাত", "টানা বৃষ্টি", "জলাবদ্ধতা", "flood", "cyclone", "storm"
+        )
+        if (floodStormSignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "দুর্যোগ ও উদ্ধার" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.FLOOD_STORM_RESCUE_SCENE,
+                    leftActor = "RESCUE_BOAT",
+                    rightActor = "VILLAGE",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "বন্যা ও উদ্ধার অভিযান"),
+                    subTag = "দুর্যোগ প্রতিবেদন"
+                )
+            )
+        }
+
+        // 10. Hospital, Ambulance & Emergency Medical Rescue
+        val hospitalSignals = listOf(
+            "হাসপাতাল", "অ্যাম্বুলেন্স", "চিকিৎসাধীন", "ডাক্তার", "চিকিৎসক", "জরুরি বিভাগ",
+            "ভর্তি করা হয়েছে", "ডেঙ্গু", "আইসিইউ", "hospital", "ambulance", "medical", "dengue"
+        )
+        if (hospitalSignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "জরুরি চিকিৎসা" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.HOSPITAL_AMBULANCE_RESCUE,
+                    leftActor = "AMBULANCE",
+                    rightActor = "DOCTOR",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "হাসপাতাল ও চিকিৎসা"),
+                    subTag = "স্বাস্থ্য ও উদ্ধার"
+                )
+            )
+        }
+
+        // 11. Market Price Hike & Bazaar Cartoon Scene
+        val marketPriceSignals = listOf(
+            "বাজার দর", "বাজারদর", "দ্রব্যমূল্য", "দাম বেড়েছে", "মূল্যস্ফীতি", "কাঁচাবাজার",
+            "পেঁয়াজ", "চাল", "সয়াবিন তেল", "সিন্ডিকেট", "নিত্যপণ্যের মূল্যবৃদ্ধি", "price hike", "market price"
+        )
+        if (marketPriceSignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "বাজার দর ঊর্ধ্বমুখী" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.MARKET_PRICE_SHOCK_SCENE,
+                    leftActor = "SHOPKEEPER",
+                    rightActor = "BUYER",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "বাজার দর ও মূল্যবৃদ্ধি"),
+                    subTag = "অর্থনীতি ও বাজার"
+                )
+            )
+        }
+
+        // 12. Bangladesh Administration, Secretariat & Government Briefing
+        val bdAdminSignals = listOf(
+            "প্রশাসন", "জেলা প্রশাসক", "ডিসি", "ইউএনও", "সচিবালয়", "মন্ত্রণালয়",
+            "সংবাদ সম্মেলন", "প্রেস ব্রিফিং", "ব্রিফিং", "উপদেষ্টা", "প্রজ্ঞাপন",
+            "নির্বাচন কমিশন", "জাতীয় সংসদ", "সরকারের সিদ্ধান্ত", "secretariat", "briefing"
+        )
+        if (bdAdminSignals.any { fBeat.contains(fold(it)) }) {
+            val stat = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "প্রশাসনিক ঘোষণা" }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.BD_ADMIN_BRIEFING_SCENE,
+                    leftActor = "OFFICIAL",
+                    rightActor = "PODIUM",
+                    statBadge = stat,
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "প্রশাসন ও সরকারি ঘোষণা"),
+                    subTag = "বাংলাদেশ প্রশাসন"
+                )
+            )
+        }
+
+        // 13. Bangladesh 64-District & 8-Division Interactive Map Spotlight
+        val bdGeoMatch = BangladeshGeoAtlas.findMentionedLocations(beatText)
+        if (bdGeoMatch.districts.isNotEmpty() || bdGeoMatch.division != null) {
+            val primaryDist = bdGeoMatch.districts.firstOrNull()
+            val extraIds = bdGeoMatch.districts.drop(1).joinToString(",") { it.id }
+            val label = when {
+                bdGeoMatch.districts.size >= 2 -> bdGeoMatch.districts.take(2).joinToString(" • ") { it.bnName }
+                primaryDist != null -> "${primaryDist.bnName} জেলা (${primaryDist.division.bnName})"
+                bdGeoMatch.division != null -> bdGeoMatch.division.bnName
+                else -> "বাংলাদেশ মানচিত্র"
+            }
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.BD_DISTRICT_MAP_SPOTLIGHT,
+                    leftActor = primaryDist?.id ?: ("DIV_" + (bdGeoMatch.division?.name ?: "DHAKA")),
+                    rightActor = extraIds,
+                    statBadge = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { label },
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, label),
+                    subTag = "বাংলাদেশ ৬৪ জেলা ম্যাপ"
+                )
+            )
+        }
+
+        // 14. Cartoon Story / Narrative Dialogue Scene (explicit story/conflict/victim lines only)
+        val storyDialogueSignals = listOf(
+            "গল্প", "ঘটনাটি ঘটে", "প্রতিবেশী", "পরিবারের সদস্যরা", "স্বজনদের আহাজারি",
+            "কান্নায় ভেঙে", "তর্কাতর্কি", "ঝগড়া", "ভুক্তভোগী", "অভিযোগ করেন",
+            "দাবি জানান", "সাক্ষাৎকার", "গ্রামের মানুষ", "শিক্ষক ও ছাত্র",
+            "story", "dialogue", "victim", "interview"
+        )
+        if (storyDialogueSignals.any { fBeat.contains(fold(it)) }) {
+            return EventReenactmentCodec.encode(
+                ParsedReenactmentSpec(
+                    type = ReenactmentType.SOCIAL_STORY_DIALOGUE,
+                    leftActor = "কী ঘটেছে?",
+                    rightActor = "প্রত্যক্ষদর্শী",
+                    statBadge = extractCasualtyOrStatBadge(beatText, parentCueText).ifBlank { "ঘটনার বিবরণ" },
+                    headlinePhrase = OfflineStoryboardEngine.extractCalloutBadge(beatText, "ঘটনার গল্প ও বিবরণ"),
+                    subTag = "কার্টুন গল্প চিত্র"
                 )
             )
         }

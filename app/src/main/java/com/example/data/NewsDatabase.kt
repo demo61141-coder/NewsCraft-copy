@@ -97,6 +97,7 @@ data class CustomTaggedAssetEntity(
     val role: String,
     val tagsJson: String,
     val preferredMotion: String,
+    val defaultScale: Float = 1.45f,
     val enabled: Boolean,
     val createdAtMs: Long
 )
@@ -115,7 +116,7 @@ interface CustomTaggedAssetDao {
 
 @Database(
     entities = [NewsProjectEntity::class, CustomTaggedAssetEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class NewsCutDatabase : RoomDatabase() {
@@ -144,6 +145,12 @@ abstract class NewsCutDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `custom_tagged_assets` ADD COLUMN `defaultScale` REAL NOT NULL DEFAULT 1.45")
+            }
+        }
+
         @Volatile
         private var INSTANCE: NewsCutDatabase? = null
 
@@ -154,7 +161,7 @@ abstract class NewsCutDatabase : RoomDatabase() {
                     NewsCutDatabase::class.java,
                     "newscut_studio.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -272,6 +279,7 @@ class CustomTaggedAssetRepository(
             role = role.name,
             tagsJson = arr.toString(),
             preferredMotion = preferredMotion.name,
+            defaultScale = defaultScale.coerceIn(0.35f, 3.50f),
             enabled = enabled,
             createdAtMs = createdAtMs
         )
@@ -292,6 +300,7 @@ class CustomTaggedAssetRepository(
             role = runCatching { CustomAssetRole.valueOf(role) }.getOrDefault(CustomAssetRole.LOGO_BADGE),
             tags = parsedTags,
             preferredMotion = runCatching { StickerMotion.valueOf(preferredMotion) }.getOrDefault(StickerMotion.POP_SPRING),
+            defaultScale = defaultScale.coerceIn(0.35f, 3.50f),
             enabled = enabled,
             createdAtMs = createdAtMs
         )

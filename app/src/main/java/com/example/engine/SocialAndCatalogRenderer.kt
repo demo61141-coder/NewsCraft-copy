@@ -716,7 +716,8 @@ object SocialAndCatalogRenderer {
                     alpha = alpha,
                     labelText = labelText,
                     typeface = typeface,
-                    entityCount = entityCount
+                    entityCount = entityCount,
+                    catalogId = entry.id
                 )
             }
             StickerBadgeStyle.HUD_EMBLEM -> {
@@ -736,7 +737,8 @@ object SocialAndCatalogRenderer {
                     alpha = alpha,
                     labelText = labelText,
                     typeface = typeface,
-                    entityCount = entityCount
+                    entityCount = entityCount,
+                    catalogId = entry.id
                 )
                 canvas.restore()
             }
@@ -764,7 +766,7 @@ object SocialAndCatalogRenderer {
 
         c.save()
         c.scale(0.58f, 0.58f)
-        AnimatedStickerCanvasRenderer.drawStickerCoreOnly(c, entry.baseKind, r, t, alpha, entry.bnTitle, typeface)
+        AnimatedStickerCanvasRenderer.drawStickerCoreOnly(c, entry.baseKind, r, t, alpha, entry.bnTitle, typeface, catalogId = entry.id)
         c.restore()
     }
 

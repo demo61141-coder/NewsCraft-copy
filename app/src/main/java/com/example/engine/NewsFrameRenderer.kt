@@ -1884,7 +1884,10 @@ class NewsFrameRenderer(
                     layerCanvas.restore()
                 }
             } else {
-                val stickerSize = (minDim * 0.28f * effectiveItem.scale.coerceIn(0.4f, 2.85f)).coerceIn(36f, minDim * 0.80f)
+                val isCustomMedia = customBitmap != null || customGif != null
+                val baseMultiplier = if (isCustomMedia) 0.44f else 0.28f
+                val maxCap = if (isCustomMedia) minDim * 0.96f else minDim * 0.84f
+                val stickerSize = (minDim * baseMultiplier * effectiveItem.scale.coerceIn(0.35f, 3.60f)).coerceIn(36f, maxCap)
                 val cx = w * effectiveItem.xNorm.coerceIn(0.06f, 0.94f)
                 val cy = h * effectiveItem.yNorm.coerceIn(0.08f, 0.88f)
 

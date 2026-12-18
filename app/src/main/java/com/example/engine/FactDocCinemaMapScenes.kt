@@ -243,8 +243,30 @@ internal object FactDocCinemaMapScenes {
                 drawWavingBangladeshFlag(canvas, wf * 0.74f, hf * 0.36f, minDim * 0.18f, localMs, alpha)
             }
             else -> {
-                // Signature RADAR_SWEEP over glowing Bangladesh map
-                drawGlowingBangladeshMap(canvas, mapCx, mapCy, mapSize, alpha, MINT_NEON, fillAlpha = 0.14f)
+                val geoMatch = BangladeshGeoAtlas.findMentionedLocations(
+                    "${spec.headlineText} ${spec.pillPrimary} ${spec.chapterTitle}"
+                )
+                if (geoMatch.districts.isNotEmpty() || geoMatch.division != null) {
+                    BangladeshMapRenderer.drawBangladeshMapGraphic(
+                        canvas = canvas,
+                        cx = mapCx,
+                        cy = mapCy,
+                        stageSize = mapSize * 1.15f,
+                        focusDistrict = geoMatch.districts.firstOrNull(),
+                        focusDivision = geoMatch.division,
+                        extraDistricts = geoMatch.districts.drop(1),
+                        progress = progress,
+                        localMs = localMs,
+                        alpha = alpha,
+                        headlineFace = headlineFace,
+                        bengaliFace = bengaliFace,
+                        monoFace = Typeface.MONOSPACE,
+                        compactStickerMode = false
+                    )
+                } else {
+                    // Signature RADAR_SWEEP over glowing Bangladesh map
+                    drawGlowingBangladeshMap(canvas, mapCx, mapCy, mapSize, alpha, MINT_NEON, fillAlpha = 0.14f)
+                }
                 val radarR = mapSize * 0.56f
                 // Concentric dashed radar rings
                 strokePaint.color = argbMul(MINT_NEON, 0.36f, alpha)

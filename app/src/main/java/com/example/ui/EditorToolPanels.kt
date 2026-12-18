@@ -2259,6 +2259,7 @@ fun VisualModeSwitcherSection(
                             AutoVisualMode.VECTOR_STICKER_TEXT -> MaterialTheme.colorScheme.tertiary
                             AutoVisualMode.SMART_ALL_MIX -> MaterialTheme.colorScheme.primary
                             AutoVisualMode.FACT_DOC_CINEMA -> Color(0xFF2EF2A7)
+                            AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> Color(0xFF38BDF8)
                         }
                         val subLabel = when (mode) {
                             AutoVisualMode.STICKER_TEXT -> "কার্ড ও টেক্সট"
@@ -2268,6 +2269,7 @@ fun VisualModeSwitcherSection(
                             AutoVisualMode.VECTOR_STICKER_TEXT -> "ভেক্টর+কার্ড+টেক্সট"
                             AutoVisualMode.SMART_ALL_MIX -> "অটো ২ডি+ভেক্টর+SVG"
                             AutoVisualMode.FACT_DOC_CINEMA -> "ডকুমেন্টারি • স্টিকার ছাড়া"
+                            AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> "শুধু নিজস্ব ছবি/PNG"
                         }
                         val icon = when (mode) {
                             AutoVisualMode.STICKER_TEXT -> Icons.Default.Subtitles
@@ -2277,6 +2279,7 @@ fun VisualModeSwitcherSection(
                             AutoVisualMode.VECTOR_STICKER_TEXT -> Icons.Default.Layers
                             AutoVisualMode.SMART_ALL_MIX -> Icons.Default.AutoFixHigh
                             AutoVisualMode.FACT_DOC_CINEMA -> Icons.Default.MovieCreation
+                            AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> Icons.Default.Image
                         }
                         Surface(
                             onClick = { onSelectMode(mode) },

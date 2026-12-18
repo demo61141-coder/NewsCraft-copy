@@ -58,6 +58,20 @@ object AnimatedStickerCanvasRenderer {
         localMs: Long,
         alpha: Int
     ) {
+        if (categoryName == "BG_CUSTOM_CLEAN_STAGE") {
+            fillPaint.shader = getBackdropGradient(
+                h = h,
+                topCol = applyAlpha(Color.rgb(10, 17, 29), alpha),
+                botCol = applyAlpha(Color.rgb(5, 9, 18), alpha)
+            )
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), fillPaint)
+            fillPaint.shader = null
+            val minD = minOf(w, h).toFloat()
+            fillPaint.color = Color.argb((alpha * 0.09f).toInt(), 56, 189, 248)
+            canvas.drawCircle(w * 0.5f, h * 0.44f, minD * 0.48f, fillPaint)
+            return
+        }
+
         if (SocialAndCatalogRenderer.drawRichSceneBackdrop(canvas, w, h, categoryName, progress, localMs, alpha)) {
             return
         }
@@ -87,6 +101,7 @@ object AnimatedStickerCanvasRenderer {
             StickerCategory.SOFT_EXPLAINER_2D -> Color.rgb(16, 46, 52) to Color.rgb(8, 22, 26)
             StickerCategory.CIVIC_LAW_SECURITY -> Color.rgb(20, 32, 54) to Color.rgb(10, 16, 28)
             StickerCategory.WORLD_GEO_DIPLOMACY -> Color.rgb(18, 38, 60) to Color.rgb(9, 18, 30)
+            StickerCategory.BD_MAP_ADMIN_NEWS -> Color.rgb(8, 36, 44) to Color.rgb(4, 14, 22)
             StickerCategory.ECON_SOCIETY_FOOD -> Color.rgb(28, 44, 38) to Color.rgb(12, 20, 18)
             StickerCategory.FORCES_DEFENSE -> Color.rgb(16, 48, 28) to Color.rgb(8, 18, 22)
             StickerCategory.DOODLE_VFX -> Color.rgb(42, 16, 74) to Color.rgb(8, 12, 26)
@@ -369,7 +384,7 @@ object AnimatedStickerCanvasRenderer {
                 entityCount = entityCount
             )
         } else {
-            drawStickerCoreOnly(canvas, kind, r, t, effectiveAlpha, labelText, typeface, entityCount)
+            drawStickerCoreOnly(canvas, kind, r, t, effectiveAlpha, labelText, typeface, entityCount, catalogId)
         }
 
         canvas.restore()
@@ -383,7 +398,8 @@ object AnimatedStickerCanvasRenderer {
         alpha: Int,
         labelText: String = kind.bnTitle,
         typeface: Typeface? = null,
-        entityCount: Int = 0
+        entityCount: Int = 0,
+        catalogId: String = ""
     ) {
         when (kind) {
             AnimatedStickerKind.EXPLOSION -> drawExplosion(canvas, r, t, alpha)
@@ -609,6 +625,52 @@ object AnimatedStickerCanvasRenderer {
                 gradient = GradientConfig(preset = GradientPreset.CYBER_NEON_3, animMode = GradientAnimMode.FLOW_SLIDE)
             )
             AnimatedStickerKind.PEN_MOTION_PATH -> drawPenMotionBadge(canvas, r, t, alpha)
+            AnimatedStickerKind.BD_DISTRICT_MAP_PIN -> {
+                val distById = if (catalogId.isNotBlank()) BangladeshGeoAtlas.findById(catalogId) else null
+                val divById = if (catalogId.startsWith("bd_div_")) {
+                    val divKey = catalogId.removePrefix("bd_div_").uppercase()
+                    BdDivision.entries.firstOrNull { it.name == divKey }
+                } else null
+                val textMatch = if (distById == null && divById == null) {
+                    BangladeshGeoAtlas.findMentionedLocations(labelText)
+                } else null
+                val targetDistricts = when {
+                    distById != null -> listOf(distById)
+                    textMatch != null && textMatch.districts.isNotEmpty() -> textMatch.districts
+                    else -> emptyList()
+                }
+                val targetDiv = divById ?: distById?.division ?: textMatch?.division
+                val mapBoxSize = r * 2.18f
+                BangladeshMapRenderer.drawBangladeshMapGraphic(
+                    canvas = canvas,
+                    cx = 0f,
+                    cy = 0f,
+                    stageSize = mapBoxSize,
+                    focusDistrict = targetDistricts.firstOrNull(),
+                    focusDivision = targetDiv,
+                    extraDistricts = targetDistricts.drop(1),
+                    progress = ((t * 0.35f) % 1f).coerceIn(0.15f, 1f),
+                    localMs = (t * 1000f).toLong(),
+                    alpha = alpha,
+                    headlineFace = typeface ?: Typeface.DEFAULT_BOLD,
+                    bengaliFace = typeface ?: Typeface.DEFAULT_BOLD,
+                    monoFace = Typeface.MONOSPACE,
+                    compactStickerMode = true
+                )
+            }
+            AnimatedStickerKind.BD_ADMIN_NEWS_EMOJI -> {
+                BangladeshMapRenderer.drawBdAdminNewsBadge(
+                    canvas = canvas,
+                    cx = 0f,
+                    cy = 0f,
+                    sizePx = r * 2.12f,
+                    catalogId = catalogId,
+                    labelText = labelText,
+                    timeMs = (t * 1000f).toLong(),
+                    alpha = alpha,
+                    typeface = typeface ?: Typeface.DEFAULT_BOLD
+                )
+            }
             else -> {
                 if (!FactNewsDioramaShapes.drawFactNewsDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&
                     !SoftExplainerDioramaShapes.drawSoftDiorama(canvas, kind, r, t, alpha, labelText, typeface, entityCount) &&

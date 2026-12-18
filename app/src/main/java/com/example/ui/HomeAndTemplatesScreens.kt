@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.UploadFile
@@ -122,6 +123,7 @@ fun HomeScreen(
     onAutoDocumentaryProject: () -> Unit,
     onEli5ExplainerProject: () -> Unit,
     onFactDocCinemaProject: () -> Unit = {},
+    onCustomElementsOnlyProject: () -> Unit = {},
     onOpenTemplateGallery: () -> Unit,
     onSelectTemplate: (NewsTemplate) -> Unit,
     onOpenProject: (NewsProject) -> Unit,
@@ -610,6 +612,78 @@ fun HomeScreen(
                                 imageVector = Icons.Default.MovieCreation,
                                 contentDescription = "Open Fact-Doc Cinema Studio",
                                 tint = Color(0xFF2EF2A7),
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Dedicated "My Uploaded Elements Only" Studio (Strictly user's uploaded PNGs/maps/logos, ZERO built-in packs)
+            item {
+                Surface(
+                    onClick = onCustomElementsOnlyProject,
+                    color = Color(0xFF0A1424),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.35.dp, Color(0xFF38BDF8).copy(alpha = 0.82f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_custom_elements_only_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    color = Color(0xFF38BDF8),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "নিজস্ব এলিমেন্ট",
+                                        color = Color(0xFF050A14),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "শুধু আমার আপলোড এলিমেন্ট স্টুডিও",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Color(0xFFE0F2FE),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "শুধু আপনার আপলোড করা ম্যাপ, লোগো ও ছবি দিয়েই ভিডিও হবে — কোনো বাইরের ভেক্টর বা স্টিকার যোগ হবে না!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFBAE6FD),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF38BDF8).copy(alpha = 0.20f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PhotoLibrary,
+                                contentDescription = "Open My Uploaded Elements Only Studio",
+                                tint = Color(0xFF38BDF8),
                                 modifier = Modifier.size(21.dp)
                             )
                         }

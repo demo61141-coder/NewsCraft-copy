@@ -369,6 +369,12 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                         Toast.makeText(context, "ফ্যাক্ট সিনেমা স্টুডিও প্রস্তুত ($count দৃশ্য • স্টিকার ছাড়া)!", Toast.LENGTH_SHORT).show()
                     }
                 },
+                onCustomElementsOnlyProject = {
+                    navController.navigate(ROUTE_EDITOR)
+                    vm.createCustomElementsOnlyProjectAsync { count ->
+                        Toast.makeText(context, "নিজস্ব এলিমেন্ট স্টুডিও প্রস্তুত ($count দৃশ্য • শুধু আপনার এলিমেন্ট)!", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onOpenTemplateGallery = {
                     navController.navigate(ROUTE_TEMPLATES)
                 },
@@ -577,6 +583,10 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                     }
                 },
                 onUpdateSticker = vm::updateAnimatedSticker,
+                onApplyStickerScaleToMatching = { id ->
+                    val updated = vm.applyStickerScaleToMatching(id)
+                    Toast.makeText(context, "$updated টি জায়গায় একই সাইজ ও অবস্থান সেট হয়েছে!", Toast.LENGTH_SHORT).show()
+                },
                 onDuplicateSticker = vm::duplicateAnimatedSticker,
                 onShuffleCardStyles = vm::shuffleAllStickerCardStyles,
                 onRemoveSticker = vm::removeAnimatedSticker,

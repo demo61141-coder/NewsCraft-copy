@@ -204,7 +204,7 @@ fun EditorScreen(
     onAddCatalogSticker: (com.example.model.StickerCatalogEntry) -> Unit,
     onToggleFavoriteCatalogItem: (String) -> Unit,
     onSaveCustomAsset: (
-        String?, android.net.Uri?, String?, String, String, CustomAssetRole, String, StickerMotion, Boolean, (Boolean) -> Unit
+        String?, android.net.Uri?, String?, String, String, CustomAssetRole, String, StickerMotion, Boolean, Float, (Boolean) -> Unit
     ) -> Unit,
     onToggleCustomAssetEnabled: (CustomTaggedAsset) -> Unit,
     onDeleteCustomAsset: (CustomTaggedAsset) -> Unit,
@@ -213,6 +213,7 @@ fun EditorScreen(
     onAutoGenerateScenes: () -> Unit,
     onAutoMatchStickersOnly: () -> Unit,
     onUpdateSticker: (String, Boolean, (AnimatedStickerItem) -> AnimatedStickerItem) -> Unit,
+    onApplyStickerScaleToMatching: (String) -> Unit = {},
     onDuplicateSticker: (String) -> Unit,
     onShuffleCardStyles: () -> Unit,
     onRemoveSticker: (String) -> Unit,
@@ -635,6 +636,7 @@ fun EditorScreen(
                     onAutoMatchStickersOnly = onAutoMatchStickersOnly,
                     onToggleTextMotionFx = onToggleTextMotionFx,
                     onUpdateSticker = onUpdateSticker,
+                    onApplyStickerScaleToMatching = onApplyStickerScaleToMatching,
                     onDuplicateSticker = onDuplicateSticker,
                     onShuffleCardStyles = onShuffleCardStyles,
                     onRemoveSticker = onRemoveSticker,

@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -51,6 +52,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -59,6 +62,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -141,7 +145,8 @@ fun CustomAssetVaultStrip(
     onAddClick: () -> Unit,
     onManageAllClick: () -> Unit,
     onInsertAsset: (CustomTaggedAsset) -> Unit,
-    onEditAsset: (CustomTaggedAsset) -> Unit
+    onEditAsset: (CustomTaggedAsset) -> Unit,
+    onGenerateCustomOnlyClick: (() -> Unit)? = null
 ) {
     Surface(
         color = StudioSurfaceElevated,
@@ -326,6 +331,28 @@ fun CustomAssetVaultStrip(
                     maxLines = 1
                 )
             }
+
+            if (customAssets.isNotEmpty() && onGenerateCustomOnlyClick != null) {
+                OutlinedButton(
+                    onClick = onGenerateCustomOnlyClick,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.2.dp, BroadcastCyan.copy(alpha = 0.78f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("vault_generate_custom_only_button")
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = BroadcastCyan, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "শুধু আমার আপলোড এলিমেন্ট দিয়ে ভিডিও বানান",
+                        color = BroadcastCyan,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -394,6 +421,21 @@ private fun CustomAssetMiniCard(
                         text = asset.role.bnLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (asset.role == CustomAssetRole.BACKGROUND_SCENE) Color.White else StudioBlack,
+                        maxLines = 1
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(3.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(StudioBlack.copy(alpha = 0.78f))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = "${(asset.defaultScale * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BroadcastCyan,
                         maxLines = 1
                     )
                 }
@@ -713,6 +755,7 @@ fun CustomAssetEditorDialog(
         rawTags: String,
         motion: StickerMotion,
         enabled: Boolean,
+        defaultScale: Float,
         onResult: (Boolean) -> Unit
     ) -> Unit,
     onDelete: ((CustomTaggedAsset) -> Unit)? = null
@@ -725,6 +768,9 @@ fun CustomAssetEditorDialog(
     var rawTags by remember(initialAsset?.id) { mutableStateOf(initialAsset?.tags?.joinToString(", ") ?: "") }
     var motion by remember(initialAsset?.id) { mutableStateOf(initialAsset?.preferredMotion ?: StickerMotion.POP_SPRING) }
     var enabled by remember(initialAsset?.id) { mutableStateOf(initialAsset?.enabled ?: true) }
+    var defaultScale by remember(initialAsset?.id) {
+        mutableFloatStateOf((initialAsset?.defaultScale ?: 1.45f).coerceIn(0.40f, 3.20f))
+    }
     var isSaving by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -950,8 +996,71 @@ fun CustomAssetEditorDialog(
                     }
                 }
 
-                // Motion selector (for Logo & Person)
+                // Display Size Control (for Logo & Person)
                 if (role != CustomAssetRole.BACKGROUND_SCENE) {
+                    Surface(
+                        color = StudioSurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, BroadcastCyan.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ভিডিওতে সাইজ (বড় / ছোট করুন)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "${(defaultScale * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = BroadcastCyan
+                                )
+                            }
+                            Slider(
+                                value = defaultScale,
+                                onValueChange = { defaultScale = it },
+                                valueRange = 0.40f..3.20f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = BroadcastCyan,
+                                    activeTrackColor = BroadcastCyan
+                                ),
+                                modifier = Modifier.testTag("custom_asset_scale_slider")
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    0.80f to "ছোট",
+                                    1.45f to "মাঝারি",
+                                    2.05f to "বড়",
+                                    2.75f to "ফুল"
+                                ).forEach { (presetVal, presetLabel) ->
+                                    val isNear = kotlin.math.abs(defaultScale - presetVal) < 0.12f
+                                    FilterChip(
+                                        selected = isNear,
+                                        onClick = { defaultScale = presetVal },
+                                        label = { Text(presetLabel, maxLines = 1) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = BroadcastCyan,
+                                            selectedLabelColor = StudioBlack
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "অ্যানিমেশন স্টাইল",
@@ -1043,7 +1152,8 @@ fun CustomAssetEditorDialog(
                                 role,
                                 rawTags,
                                 motion,
-                                enabled
+                                enabled,
+                                defaultScale
                             ) { ok ->
                                 isSaving = false
                                 if (ok) {

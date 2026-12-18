@@ -78,6 +78,20 @@ object EventReenactmentRenderer {
             ReenactmentType.CYBER_AI_SHIELD -> drawCyberAiScene(canvas, w, h, minDim, stageCy, spec, p, localMs, a, bengaliFace, headlineFace, monoFace)
             ReenactmentType.WEALTH_MARKET_STAT -> drawWealthMarketScene(canvas, w, h, minDim, stageCy, spec, p, localMs, a, bengaliFace, headlineFace, monoFace)
             ReenactmentType.TEXT_MOTION_CUT -> drawKineticTextCutScene(canvas, w, h, minDim, stageCy, spec, p, localMs, a, bengaliFace, headlineFace)
+            else -> CartoonStorySceneRenderer.drawCartoonStoryScene(
+                canvas = canvas,
+                w = w,
+                h = h,
+                minDim = minDim,
+                stageCy = stageCy,
+                spec = spec,
+                p = p,
+                localMs = localMs,
+                alpha = a,
+                bengaliFace = bengaliFace,
+                headlineFace = headlineFace,
+                monoFace = monoFace
+            )
         }
         return true
     }

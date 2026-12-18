@@ -40,6 +40,7 @@ data class CustomTaggedAsset(
     val role: CustomAssetRole = CustomAssetRole.LOGO_BADGE,
     val tags: List<String> = emptyList(),
     val preferredMotion: StickerMotion = StickerMotion.POP_SPRING,
+    val defaultScale: Float = 1.45f,
     val enabled: Boolean = true,
     val createdAtMs: Long = System.currentTimeMillis()
 )

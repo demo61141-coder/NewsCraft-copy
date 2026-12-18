@@ -2378,7 +2378,9 @@ object OfflineStoryboardEngine {
         val isStoryStyle = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
             resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
         val isFactDocMode = visualMode == AutoVisualMode.FACT_DOC_CINEMA
+        val isCustomOnlyMode = visualMode == AutoVisualMode.CUSTOM_ELEMENTS_ONLY
         val bgRotationPool = when (visualMode) {
+            AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> listOf("BG_CUSTOM_CLEAN_STAGE")
             AutoVisualMode.FACT_DOC_CINEMA -> listOf(
                 "BG_FACT_OBSIDIAN_RADAR",
                 "BG_DEF_NIGHT_INTERCEPT",
@@ -2502,6 +2504,7 @@ object OfflineStoryboardEngine {
             val storyContextActive = resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
                 resolvedStyle == AutoContentStyle.ISLAMIC_MORAL_STORY
             val preferredCategory = when (visualMode) {
+                AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> StickerCategory.BD_MAP_ADMIN_NEWS
                 AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
                 AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                 AutoVisualMode.PURE_VECTOR -> if (storyContextActive) StickerCategory.STORYBOOK_2D else StickerCategory.FLAT_VECTOR_2D
@@ -2519,6 +2522,7 @@ object OfflineStoryboardEngine {
                 }
             }
             val modePreferredCategories = when (visualMode) {
+                AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
                 AutoVisualMode.FACT_DOC_CINEMA -> emptySet()
                 AutoVisualMode.PURE_VECTOR -> setOf(
                     StickerCategory.FLAT_VECTOR_2D,
@@ -2586,7 +2590,8 @@ object OfflineStoryboardEngine {
             val isNonStickerTextModeForMatch = visualMode == AutoVisualMode.PURE_VECTOR ||
                 visualMode == AutoVisualMode.ANIMATION_2D ||
                 visualMode == AutoVisualMode.SVG_SCENE ||
-                isFactDocMode
+                isFactDocMode ||
+                isCustomOnlyMode
             val eventReenactmentSpec = if (
                 customBgAsset == null &&
                 customFgAssets.isEmpty() &&
@@ -2597,7 +2602,7 @@ object OfflineStoryboardEngine {
             } else {
                 null
             }
-            var (matchedEntries, matchConfidence) = if (isFactDocMode) {
+            var (matchedEntries, matchConfidence) = if (isFactDocMode || isCustomOnlyMode) {
                 emptyList<StickerCatalogEntry>() to 0
             } else {
                 matchCatalogWithConfidence(
@@ -2618,7 +2623,7 @@ object OfflineStoryboardEngine {
                 )
             }
             // If sliced sub-beat had weak/no direct keywords (e.g., verb tail), inspect parent cue with strict anti-repeat
-            if (!isFactDocMode && (matchedEntries.isEmpty() || matchConfidence < 6) && beat.parentCueText != beat.text) {
+            if (!isFactDocMode && !isCustomOnlyMode && (matchedEntries.isEmpty() || matchConfidence < 6) && beat.parentCueText != beat.text) {
                 val parentMatch = matchCatalogWithConfidence(
                     text = beat.parentCueText,
                     recentIds = recentCatalogIds,
@@ -2655,6 +2660,7 @@ object OfflineStoryboardEngine {
                     visualMode == AutoVisualMode.VECTOR_STICKER_TEXT ||
                     visualMode == AutoVisualMode.SMART_ALL_MIX)
             val clipReenactmentSpec = when {
+                isCustomOnlyMode -> ""
                 isFactDocMode && customBgAsset == null -> factDocSpecs.getOrElse(idx) { "" }
                 eventReenactmentSpec != null -> eventReenactmentSpec
                 isNewsKineticEligible && !isConfidentCatalogMatch -> {
@@ -2666,6 +2672,7 @@ object OfflineStoryboardEngine {
 
             val primaryEntry: StickerCatalogEntry? = matchedEntries.firstOrNull()
             val primaryCat = primaryEntry?.category ?: when (visualMode) {
+                AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> StickerCategory.BD_MAP_ADMIN_NEWS
                 AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
                 AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                 AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
@@ -2700,6 +2707,7 @@ object OfflineStoryboardEngine {
                 null
             }
             val chosenBg = when {
+                isCustomOnlyMode -> "BG_CUSTOM_CLEAN_STAGE"
                 isFactDocMode -> "BG_FACT_OBSIDIAN_RADAR"
                 visualMode == AutoVisualMode.SVG_SCENE || visualMode == AutoVisualMode.PURE_VECTOR || visualMode == AutoVisualMode.ANIMATION_2D ->
                     (if (storyContextActive && storyPreferredBg != null && storyPreferredBg != lastBg) storyPreferredBg else null)
@@ -2828,6 +2836,7 @@ object OfflineStoryboardEngine {
 
             val beatNegated = detectNegation(beat.text)
             val cardStyle = when (visualMode) {
+                AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
                 AutoVisualMode.FACT_DOC_CINEMA -> MotionCardStyle.NONE
                 AutoVisualMode.PURE_VECTOR -> MotionCardStyle.VECTOR_STAGE
                 AutoVisualMode.ANIMATION_2D -> MotionCardStyle.NONE
@@ -2868,7 +2877,8 @@ object OfflineStoryboardEngine {
             val isNonStickerTextMode = visualMode == AutoVisualMode.PURE_VECTOR ||
                 visualMode == AutoVisualMode.ANIMATION_2D ||
                 visualMode == AutoVisualMode.SVG_SCENE ||
-                isFactDocMode
+                isFactDocMode ||
+                isCustomOnlyMode
             val beatEntityCount = extractEntityCountForBeat(beat.text).let {
                 if (it > 0) it else extractEntityCountForBeat(beat.parentCueText)
             }
@@ -2926,14 +2936,17 @@ object OfflineStoryboardEngine {
                 customFgAssets.forEachIndexed { cIdx, asset ->
                     val isPortrait = asset.role == CustomAssetRole.PERSON_PORTRAIT
                     val isLogoBadge = asset.role == CustomAssetRole.LOGO_BADGE
-                    val isCardSlot = cIdx == 0 && !isLogoBadge
+                    val isCardSlot = !isCustomOnlyMode && cIdx == 0 && !isLogoBadge
                     val xPos = when {
                         customFgAssets.size == 1 -> 0.50f
+                        isCustomOnlyMode && cIdx == 0 -> 0.34f
+                        isCustomOnlyMode -> 0.68f
                         cIdx == 0 -> 0.43f
                         else -> 0.74f
                     }
                     val yPos = when {
-                        customFgAssets.size == 1 -> if (isLogoBadge) 0.39f else 0.42f
+                        customFgAssets.size == 1 -> if (isCustomOnlyMode) 0.43f else if (isLogoBadge) 0.40f else 0.42f
+                        isCustomOnlyMode -> 0.43f
                         cIdx == 0 -> 0.42f
                         else -> 0.27f
                     }
@@ -2941,6 +2954,7 @@ object OfflineStoryboardEngine {
                     val resolvedSub = asset.subtitle.ifBlank {
                         if (isPortrait) "বিশেষ প্রতিবেদন" else subtextTag
                     }
+                    val userScale = asset.defaultScale.coerceIn(0.35f, 3.50f)
                     stickers.add(
                         AnimatedStickerItem(
                             kind = if (isPortrait) AnimatedStickerKind.DYNAMIC_KEYWORD_CARD else AnimatedStickerKind.BREAKING_SIREN,
@@ -2948,9 +2962,9 @@ object OfflineStoryboardEngine {
                             customGifUri = if (isGifAsset) asset.imageUri else null,
                             customImageUri = if (isGifAsset) null else asset.imageUri,
                             customImageIsPortrait = isPortrait,
-                            label = if (isNonStickerTextMode) (dynamicMetric ?: "") else asset.name,
-                            showLabelOnVideo = if (isNonStickerTextMode) (isCardSlot && dynamicMetric != null) else !isLogoBadge,
-                            calloutBadge = if (isNonStickerTextMode) {
+                            label = if (isCustomOnlyMode) asset.name else if (isNonStickerTextMode) (dynamicMetric ?: "") else asset.name,
+                            showLabelOnVideo = if (isCustomOnlyMode) false else if (isNonStickerTextMode) (isCardSlot && dynamicMetric != null) else !isLogoBadge,
+                            calloutBadge = if (isCustomOnlyMode) "" else if (isNonStickerTextMode) {
                                 if (isCardSlot && dynamicMetric != null) dynamicMetric else ""
                             } else if (isCardSlot) {
                                 asset.name
@@ -2965,17 +2979,13 @@ object OfflineStoryboardEngine {
                             endMs = beat.endMs,
                             xNorm = xPos,
                             yNorm = yPos,
-                            scale = when {
-                                visualMode == AutoVisualMode.ANIMATION_2D && isCardSlot -> 1.56f
-                                isLogoBadge && customFgAssets.size == 1 -> 1.62f
-                                isLogoBadge -> 1.42f
-                                isCardSlot -> 1.08f
-                                else -> 0.76f
-                            },
+                            scale = if (customFgAssets.size > 1 && cIdx > 0) (userScale * 0.82f).coerceIn(0.40f, 3.20f) else userScale,
                             motion = asset.preferredMotion
                         )
                     )
                 }
+            } else if (isCustomOnlyMode) {
+                // CUSTOM_ELEMENTS_ONLY mode: strictly zero built-in stickers, vectors, or fallback packs on unmatched beats.
             } else if (matchedEntries.isNotEmpty()) {
                 matchedEntries.forEachIndexed { sIdx, entry ->
                     val isCardSlot = sIdx == 0
@@ -3129,6 +3139,7 @@ object OfflineStoryboardEngine {
                     AnimatedStickerKind.STORY_MORAL_LESSON_SCROLL
                 )
                 val fallbackKind = when (visualMode) {
+                    AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
                     AutoVisualMode.FACT_DOC_CINEMA -> AnimatedStickerKind.FACT_CHECKLIST_2X2_GRID
                     AutoVisualMode.SVG_SCENE -> inferSvgKindForBeat(beat.text, beat.parentCueText, resolvedSemanticIntent)
                     AutoVisualMode.PURE_VECTOR, AutoVisualMode.ANIMATION_2D ->
@@ -3175,6 +3186,7 @@ object OfflineStoryboardEngine {
                     fallbackKind.defaultMotion
                 }
                 val fallbackScale = when (visualMode) {
+                    AutoVisualMode.CUSTOM_ELEMENTS_ONLY,
                     AutoVisualMode.FACT_DOC_CINEMA -> 1.0f
                     AutoVisualMode.ANIMATION_2D -> 1.56f
                     AutoVisualMode.SVG_SCENE -> 1.18f
@@ -3205,6 +3217,7 @@ object OfflineStoryboardEngine {
                 )
                 lastPrimaryKind = fallbackKind
                 lastCategory = when (visualMode) {
+                    AutoVisualMode.CUSTOM_ELEMENTS_ONLY -> StickerCategory.BD_MAP_ADMIN_NEWS
                     AutoVisualMode.FACT_DOC_CINEMA -> StickerCategory.FACT_EXPLAINER_2D
                     AutoVisualMode.SVG_SCENE -> StickerCategory.SVG_VECTOR
                     AutoVisualMode.PURE_VECTOR -> StickerCategory.FLAT_VECTOR_2D
@@ -3454,7 +3467,7 @@ object OfflineStoryboardEngine {
         }
 
         val allCueTextLower = cues.joinToString(" ") { it.text }.lowercase()
-        val (subPreset, subAnim) = if (isFactDocMode) {
+        val (subPreset, subAnim) = if (isFactDocMode || isCustomOnlyMode) {
             SubtitlePresetStyle.FACT_MINT_PILL to SubtitleAnimation.WORD_HIGHLIGHT
         } else when (resolvedStyle) {
             AutoContentStyle.STORYBOOK_2D,
@@ -3483,6 +3496,7 @@ object OfflineStoryboardEngine {
 
         val recommendedBgm = when {
             isFactDocMode -> "doc_suspense_drone"
+            isCustomOnlyMode -> "studio_ambient"
             else -> when (resolvedStyle) {
                 AutoContentStyle.ROASTING_NEWS -> "roast_trap_beat"
                 AutoContentStyle.FUNNY_MEME -> "comedy_quirky_bounce"
@@ -3504,6 +3518,7 @@ object OfflineStoryboardEngine {
 
         val finalCues = if (
             isFactDocMode ||
+            isCustomOnlyMode ||
             resolvedStyle == AutoContentStyle.DOCUMENTARY ||
             resolvedStyle == AutoContentStyle.STORYBOOK_2D ||
             resolvedStyle == AutoContentStyle.ELI5_EXPLAINER_2D ||
@@ -4014,6 +4029,7 @@ object OfflineStoryboardEngine {
         StickerCategory.SOFT_EXPLAINER_2D -> "সফট এক্সপ্লেইনার ২ডি"
         StickerCategory.CIVIC_LAW_SECURITY -> "আইন ও নাগরিক নিরাপত্তা"
         StickerCategory.WORLD_GEO_DIPLOMACY -> "বিশ্ব ভূরাজনীতি ও কূটনীতি"
+        StickerCategory.BD_MAP_ADMIN_NEWS -> "বাংলাদেশ ৬৪ জেলা ও প্রশাসন"
         StickerCategory.ECON_SOCIETY_FOOD -> "অর্থনীতি, সমাজ ও খাদ্য"
         StickerCategory.RIVER_BOAT, StickerCategory.WATER_SKY -> "RIVER & WEATHER"
         StickerCategory.AIR_SKY -> "AVIATION & SKY"
@@ -4641,6 +4657,9 @@ object OfflineStoryboardEngine {
                         "BG_SOFT_REF_SAND_AMBER"
                     )
                 )
+            StickerCategory.BD_MAP_ADMIN_NEWS ->
+                listOf("BG_FACT_OBSIDIAN_RADAR", "BG_NEWS_TAC_BD_MAP_DARK", "BG_DEF_NIGHT_INTERCEPT")
+                    .let { list.addAll(it) }
             StickerCategory.ECON_SOCIETY_FOOD ->
                 list.addAll(
                     listOf(
@@ -4705,6 +4724,7 @@ object OfflineStoryboardEngine {
         StickerCategory.SOFT_EXPLAINER_2D -> "Soft Reference-Style Matte 2D Explainer Backdrop"
         StickerCategory.CIVIC_LAW_SECURITY -> "Soft Civic Law, Court & Public Safety Backdrop"
         StickerCategory.WORLD_GEO_DIPLOMACY -> "Soft World Geopolitics, Map & Diplomacy Backdrop"
+        StickerCategory.BD_MAP_ADMIN_NEWS -> "Bangladesh 64-District Interactive Map & Admin News Pack"
         StickerCategory.ECON_SOCIETY_FOOD -> "Soft Economy, Household & Society 2D Backdrop"
         StickerCategory.WAR_FIGHT -> "Conflict & Incident Backdrop"
         StickerCategory.CRIME_CONFLICT -> "Crime, Knife & Brawl Backdrop"
