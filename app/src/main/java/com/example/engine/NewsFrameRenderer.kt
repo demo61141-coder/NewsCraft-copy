@@ -75,6 +75,10 @@ class NewsFrameRenderer(
         ResourcesCompat.getFont(context, R.font.jetbrains_mono) ?: Typeface.MONOSPACE
     private val bengaliTypeface: Typeface =
         ResourcesCompat.getFont(context, R.font.hind_siliguri) ?: Typeface.SANS_SERIF
+    private val notoSansBengaliTypeface: Typeface =
+        ResourcesCompat.getFont(context, R.font.noto_sans_bengali) ?: bengaliTypeface
+    private val kalpurushSerifTypeface: Typeface =
+        ResourcesCompat.getFont(context, R.font.noto_serif_bengali) ?: bengaliTypeface
 
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val backdropPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -294,8 +298,42 @@ class NewsFrameRenderer(
 
         val currentClip = clips[activeIdx]
         val currentProgress = (clipLocalMs.toFloat() / clipEffectiveDurMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
-        val totalProjectDur = project.totalDurationMs.coerceAtLeast(1L)
+        val totalClipsDurMs = clips.sumOf { effectiveDurationMs(it) }.coerceAtLeast(1L)
+        val totalProjectDur = project.totalDurationMs.coerceAtLeast(totalClipsDurMs)
         val overallProgress = (positionMs.toFloat() / totalProjectDur).coerceIn(0f, 1f)
+
+        val clipOverride = RenderGuard.detectClipOverride(currentClip)
+        val isMapOrCustomClip = !RenderGuard.shouldShowFactCard(
+            override = clipOverride,
+            sceneThemeId = currentClip.sceneThemeId,
+            reenactmentSpec = currentClip.reenactmentSpec,
+            factDocSpec = currentClip.factDocSpec
+        )
+        val visualBeats = if (project.subtitles.cues.isNotEmpty()) {
+            CueMerger.mergeCuesIntoBeats(project.subtitles.cues)
+        } else {
+            CueMerger.buildBeatsFromClips(clips, emptyList())
+        }
+        val guardState = RenderGuard.resolveBeatWithHold(
+            beats = visualBeats,
+            positionMs = positionMs,
+            bridgeGapMs = RenderGuard.DEFAULT_BRIDGE_GAP_MS,
+            maxHoldZoom = RenderGuard.MAX_HOLD_ZOOM,
+            activeOverride = clipOverride,
+            isMapOrCustomClip = isMapOrCustomClip
+        )
+        val isPastClipsTail = positionMs > totalClipsDurMs
+        val effectiveHoldZoom = when {
+            guardState.isHolding -> guardState.holdZoom
+            isPastClipsTail -> RenderGuard.resolveBeatWithHold(
+                beats = CueMerger.buildBeatsFromClips(clips, emptyList()),
+                positionMs = positionMs,
+                activeOverride = clipOverride,
+                isMapOrCustomClip = isMapOrCustomClip
+            ).holdZoom
+            else -> 1.0f
+        }.coerceIn(1.0f, RenderGuard.MAX_HOLD_ZOOM)
+
         val effectiveBackdropBlur = maxOf(currentClip.backdropBlur, project.globalBackdropBlur)
         val backdropBlurPx = VectorMotionEngine.computeEffectiveBlurPx(
             radiusNorm = effectiveBackdropBlur,
@@ -316,6 +354,11 @@ class NewsFrameRenderer(
             height = height,
             blurPx = backdropBlurPx
         ) { bgCanvas ->
+            val applyHoldScale = effectiveHoldZoom > 1.0005f
+            if (applyHoldScale) {
+                bgCanvas.save()
+                bgCanvas.scale(effectiveHoldZoom, effectiveHoldZoom, width * 0.5f, height * 0.5f)
+            }
             if (!inTransition) {
                 drawClipFrame(
                     canvas = bgCanvas,
@@ -346,12 +389,15 @@ class NewsFrameRenderer(
                     allowSyncBitmapDecode = allowSyncBitmapDecode
                 )
             }
+            if (applyHoldScale) {
+                bgCanvas.restore()
+            }
         }
 
         drawBroadcastVignette(canvas, width, height)
         drawBroadcastChrome(
             canvas, width, height, project, positionMs, targetBitmapDim,
-            activeIdx, currentProgress, allowSyncBitmapDecode
+            activeIdx, currentProgress, allowSyncBitmapDecode, guardState
         )
     }
 
@@ -499,12 +545,12 @@ class NewsFrameRenderer(
                 }
             }
             NewsTransition.DIP_BLACK -> {
-                if (t < 0.5f) {
-                    val alpha = ((1f - (t / 0.5f)) * 255).toInt()
-                    drawClipFrame(canvas, width, height, outgoing, outProgress, outLocalMs, targetDim, alpha, allowSyncBitmapDecode)
-                } else {
-                    val alpha = (((t - 0.5f) / 0.5f) * 255).toInt()
-                    drawClipFrame(canvas, width, height, incoming, 0f, 0L, targetDim, alpha, allowSyncBitmapDecode)
+                // Smooth broadcast dim crossfade without ever hitting a pure blank/black frame (alpha >= 115)
+                val outAlpha = (255 - (eased * 140f).toInt()).coerceIn(115, 255)
+                val inAlpha = (eased * 255f).toInt().coerceIn(0, 255)
+                drawClipFrame(canvas, width, height, outgoing, outProgress, outLocalMs, targetDim, outAlpha, allowSyncBitmapDecode)
+                if (inAlpha > 4) {
+                    drawClipFrame(canvas, width, height, incoming, 0f, 0L, targetDim, inAlpha, allowSyncBitmapDecode)
                 }
             }
             NewsTransition.IRIS_CIRCLE -> {
@@ -612,6 +658,24 @@ class NewsFrameRenderer(
         allowSyncBitmapDecode: Boolean = true
     ) {
         if (clip.type == ClipType.ANIMATED_SCENE) {
+            val sceneSlots = clip.sceneSlots
+            if (sceneSlots != null && sceneSlots.backgroundSlotId.isNotBlank()) {
+                PackCanvasFallbackRenderer.drawSceneSlots(
+                    context = appContext,
+                    canvas = canvas,
+                    w = width,
+                    h = height,
+                    slots = sceneSlots,
+                    clipTitle = clip.title,
+                    progress = progress,
+                    localMs = localMs,
+                    alpha = alpha,
+                    bengaliFace = notoSansBengaliTypeface,
+                    headlineFace = headlineTypeface,
+                    monoFace = monoTypeface
+                )
+                return
+            }
             if (FactDocCinemaCodec.isFactDocSpec(clip.reenactmentSpec) &&
                 FactDocCinemaRenderer.drawFactDocScene(
                     canvas = canvas,
@@ -1166,7 +1230,8 @@ class NewsFrameRenderer(
         targetBitmapDim: Int,
         activeClipIndex: Int = -1,
         clipProgress: Float = 0f,
-        allowSyncBitmapDecode: Boolean = true
+        allowSyncBitmapDecode: Boolean = true,
+        guardState: FrameGuardState? = null
     ) {
         val primary = project.primaryColorHex.toInt()
         val accent = project.accentColorHex.toInt()
@@ -1208,16 +1273,36 @@ class NewsFrameRenderer(
             }
         }
 
-        project.animatedStickers.forEach { st ->
-            if (positionMs in st.startMs..st.endMs) {
-                drawAnimatedStickerOverlay(
-                    canvas, w, h, st, positionMs, primary, accent, allowSyncBitmapDecode
-                )
+        val resolvedStickers = RenderGuard.resolveStickersWithHold(
+            stickers = project.animatedStickers,
+            positionMs = positionMs,
+            bridgeGapMs = RenderGuard.DEFAULT_BRIDGE_GAP_MS,
+            maxHoldZoom = RenderGuard.MAX_HOLD_ZOOM
+        )
+        resolvedStickers.forEach { resolved ->
+            val st = resolved.sticker
+            val applyHold = resolved.isHolding && resolved.holdZoom > 1.0005f
+            if (applyHold) {
+                canvas.save()
+                canvas.scale(resolved.holdZoom, resolved.holdZoom, w * st.xNorm, h * st.yNorm)
+            }
+            drawAnimatedStickerOverlay(
+                canvas, w, h, st, resolved.renderPositionMs, primary, accent, allowSyncBitmapDecode
+            )
+            if (applyHold) {
+                canvas.restore()
             }
         }
 
+        val allowFactCard = guardState?.showFactCard ?: true
+        var drewFactCardNow = false
         project.textOverlays.forEach { item ->
             if (positionMs in item.startMs..item.endMs) {
+                val isFactCard = RenderGuard.isFactCardOverlay(item)
+                if (!allowFactCard && isFactCard) {
+                    return@forEach
+                }
+                if (isFactCard) drewFactCardNow = true
                 drawCustomOverlay(
                     canvas, w, h, item, positionMs, primary, accent, hasTopLeftLiveBadge
                 )
@@ -1225,15 +1310,20 @@ class NewsFrameRenderer(
         }
 
         val tickerH = if (showTickerNow) minDim * 0.078f else 0f
-        val safeSubMaxYNorm = when {
-            showHeadlineNow && showTickerNow -> 0.65f
-            showHeadlineNow -> 0.70f
-            showTickerNow -> 0.80f
-            else -> 0.90f
-        }
+        val isPortrait9x16 = h > w
+        val activeClip = project.clips.getOrNull(activeClipIndex)
+        val hasClipFactCallout = allowFactCard && activeClip != null &&
+            (activeClip.reenactmentSpec.isNotBlank() || activeClip.factDocSpec.isNotBlank())
+        val resolvedSubAnchorYNorm = SafeZones9x16.resolveSubtitleAnchorYNorm(
+            requestedYNorm = project.subtitles.yNorm,
+            showHeadline = showHeadlineNow,
+            showTicker = showTickerNow,
+            showFactCard = drewFactCardNow || hasClipFactCallout,
+            isPortrait9x16 = isPortrait9x16
+        )
 
         if (project.subtitles.enabled && project.subtitles.cues.isNotEmpty()) {
-            drawActiveSubtitle(canvas, w, h, project.subtitles, positionMs, safeSubMaxYNorm)
+            drawActiveSubtitle(canvas, w, h, project.subtitles, positionMs, resolvedSubAnchorYNorm)
         }
 
         if (hasTopLeftLiveBadge) {
@@ -2163,7 +2253,20 @@ class NewsFrameRenderer(
                 } else {
                     h * 0.04f
                 }
-                val top = (h * item.yNorm - boxH / 2f + slideY).coerceIn(minSafeTop, (h - boxH - h * 0.05f).coerceAtLeast(minSafeTop))
+                val isPortrait9x16 = h > w
+                val maxSafeTop = if (isPortrait9x16 && RenderGuard.isFactCardOverlay(item)) {
+                    (h * SafeZones9x16.factCardZone.bottomNorm() - boxH).coerceAtLeast(minSafeTop)
+                } else if (isPortrait9x16) {
+                    (h * SafeZones9x16.subtitleCaptionZone.topNorm() - boxH - h * 0.015f).coerceAtLeast(minSafeTop)
+                } else {
+                    (h - boxH - h * 0.05f).coerceAtLeast(minSafeTop)
+                }
+                val clampedMinTop = if (isPortrait9x16 && RenderGuard.isFactCardOverlay(item) && item.yNorm >= 0.48f) {
+                    maxOf(minSafeTop, h * SafeZones9x16.factCardZone.topNorm()).coerceAtMost(maxSafeTop)
+                } else {
+                    minSafeTop.coerceAtMost(maxSafeTop)
+                }
+                val top = (h * item.yNorm - boxH / 2f + slideY).coerceIn(clampedMinTop, maxSafeTop)
                 rectF.set(left, top, left + boxW, top + boxH)
 
                 val (bgColor, stripeColor, mainColor) = when (item.style) {
@@ -2477,6 +2580,8 @@ class NewsFrameRenderer(
 
         val baseTypeface = when (sub.font) {
             SubtitleFontOption.HIND_SILIGURI -> bengaliTypeface
+            SubtitleFontOption.NOTO_SANS_BENGALI -> notoSansBengaliTypeface
+            SubtitleFontOption.KALPURUSH_SERIF -> kalpurushSerifTypeface
             SubtitleFontOption.BARLOW_CONDENSED -> headlineTypeface
             SubtitleFontOption.PLUS_JAKARTA -> bodyTypeface
             SubtitleFontOption.JETBRAINS_MONO -> monoTypeface
@@ -2577,7 +2682,7 @@ class NewsFrameRenderer(
         if (lines.isEmpty()) return
 
         val centerX = w / 2f
-        val anchorY = h * sub.yNorm.coerceIn(0.08f, maxYNorm) + animOffsetY
+        val anchorY = h * maxYNorm.coerceIn(0.08f, 0.90f) + animOffsetY
         val lineSpacing = baseTextSize * 1.44f
         val totalBlockH = lines.size * lineSpacing
 

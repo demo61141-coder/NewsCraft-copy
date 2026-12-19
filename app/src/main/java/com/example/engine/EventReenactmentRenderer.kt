@@ -66,7 +66,7 @@ object EventReenactmentRenderer {
         if (a <= 2) return true
 
         val minDim = minOf(w, h).toFloat()
-        val stageCy = h * 0.42f
+        val stageCy = if (h > w) h * SafeZones9x16.mainVisualStageZone.centerYNorm() else h * 0.42f
 
         when (spec.type) {
             ReenactmentType.COLLISION_CRASH -> drawCollisionScene(canvas, w, h, minDim, stageCy, spec, p, localMs, a, bengaliFace, headlineFace)
@@ -659,12 +659,12 @@ object EventReenactmentRenderer {
         val a = (alpha * enterT).toInt().coerceIn(0, 255)
         if (a <= 4) return
 
-        // Sleek dark editorial typography panel with zero random icon clutter
+        // Sleek dark editorial typography panel kept inside SafeZones9x16.mainVisualStageZone
         val cardW = w * 0.86f
-        val cardH = minDim * 0.44f
+        val cardH = minOf(minDim * 0.40f, if (h > w) h * 0.25f else minDim * 0.44f)
         val cx = w * 0.50f
-        val cy = stageCy + minDim * 0.04f
-        val slideOffset = (1f - enterT) * minDim * 0.06f
+        val cy = stageCy
+        val slideOffset = (1f - enterT) * minDim * 0.05f
 
         canvas.save()
         canvas.translate(0f, slideOffset)

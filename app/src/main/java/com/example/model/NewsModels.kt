@@ -165,6 +165,28 @@ enum class QuickSceneOverride(val bnLabel: String, val enLabel: String) {
     CLEAN("ক্লিন প্যানেল", "Clean")
 }
 
+enum class CameraPreset(val label: String, val bnLabel: String) {
+    SLOW_ZOOM_IN("Slow Zoom In", "ধীর জুম-ইন"),
+    PAN_LEFT_TO_RIGHT("Pan L→R", "প্যান বাম→ডান"),
+    FOCUS_PULSE("Focus Pulse", "ফোকাস পালস"),
+    HOLD_ZOOM("Hold-Zoom ≤1.06x", "হোল্ড-জুম ১.০৬x"),
+    SPLIT_VS_COMPOSER("Split / VS", "স্প্লিট / VS")
+}
+
+data class SceneSlotConfig(
+    val backgroundSlotId: String = "",
+    val heroSubjectSlotId: String = "",
+    val overlaySlotId: String = "",
+    val captionLocked: Boolean = true,
+    val cameraPreset: CameraPreset = CameraPreset.SLOW_ZOOM_IN,
+    val splitLeftLabel: String = "",
+    val splitRightLabel: String = "",
+    val mapDistrictId: String = "",
+    val mapRouteId: String = "",
+    val lockedEntityKey: String = "",
+    val usedEditorialFallback: Boolean = false
+)
+
 enum class SubtitleLineMode(val label: String) {
     ALL("All"),
     MONOLINE("Monoline"),
@@ -201,7 +223,9 @@ enum class SubtitlePresetStyle(
 }
 
 enum class SubtitleFontOption(val label: String) {
-    HIND_SILIGURI("Bangla Bold"),
+    HIND_SILIGURI("Hind Siliguri"),
+    NOTO_SANS_BENGALI("Noto Sans Bengali"),
+    KALPURUSH_SERIF("Kalpurush / Serif BN"),
     BARLOW_CONDENSED("News Condensed"),
     PLUS_JAKARTA("Clean Sans"),
     JETBRAINS_MONO("Broadcast Mono")
@@ -1013,7 +1037,9 @@ data class MediaClip(
     val pinnedCatalogId: String = "",
     val pinnedLabel: String = "",
     val pinnedMotion: StickerMotion = StickerMotion.FLOAT,
-    val reenactmentSpec: String = ""
+    val reenactmentSpec: String = "",
+    val factDocSpec: String = "",
+    val sceneSlots: SceneSlotConfig? = null
 )
 
 data class TextOverlayItem(

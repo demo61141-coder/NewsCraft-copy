@@ -31,7 +31,9 @@ import com.example.model.AudioConfig
 import com.example.model.AutoContentStyle
 import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
+import com.example.model.CameraPreset
 import com.example.model.ClipType
+import com.example.model.SceneSlotConfig
 import com.example.model.CustomAssetRole
 import com.example.model.CustomTaggedAsset
 import com.example.model.ExportResolution
@@ -1081,8 +1083,23 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /**
+     * Returns merged 2.2s-6.5s visual beats for the current project without modifying the
+     * underlying word-by-word [SubtitleCue] list.
+     */
+    fun getMergedVisualBeats(): List<com.example.engine.VisualBeat> {
+        val proj = _currentProject.value
+        return if (proj.subtitles.cues.isNotEmpty()) {
+            com.example.engine.CueMerger.mergeCuesIntoBeats(proj.subtitles.cues)
+        } else {
+            com.example.engine.CueMerger.buildBeatsFromClips(proj.clips, emptyList())
+        }
+    }
+
+    /**
      * 1-tap Draft Override per clip (`Map`, `Quote`, `Stat`, `Custom`, `Clean`):
-     * switches the selected clip cleanly and removes any overlapping built-in stickers on that beat.
+     * switches the selected clip cleanly using all merged SRT cues across the beat,
+     * removes overlapping built-in stickers, and suppresses overlapping "মূল তথ্য" fact cards
+     * when `MAP` or `CUSTOM` is active so live preview and MP4 export stay 100% identical.
      * Returns `false` only when `CUSTOM` is tapped while the user's custom vault is empty.
      */
     fun applyQuickSceneOverride(clipId: String, override: QuickSceneOverride): Boolean {
@@ -1097,9 +1114,13 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val targetClip = proj.clips[idx]
         val clipEndMs = clipStartMs + targetClip.durationMs
 
-        val cueText = proj.subtitles.cues.firstOrNull { cue ->
+        // Combine all overlapping cues belonging to this merged visual beat (never mutating proj.subtitles.cues)
+        val overlappingCues = proj.subtitles.cues.filter { cue ->
             cue.startMs < clipEndMs && cue.endMs > clipStartMs
-        }?.text.orEmpty()
+        }
+        val cueText = overlappingCues.joinToString(" ") { it.text.replace('\n', ' ').trim() }
+            .trim()
+            .ifBlank { targetClip.title }
 
         val (newClip, applied) = NewsMatchSafetyEngine.applyQuickOverrideToClip(
             clip = targetClip,
@@ -1117,15 +1138,238 @@ class NewsEditorViewModel(application: Application) : AndroidViewModel(applicati
         val cleanedStickers = proj.animatedStickers.filterNot { st ->
             st.startMs < clipEndMs && st.endMs > clipStartMs
         }
+        // Suppress overlapping "মূল তথ্য" / fact-card text overlays when MAP or CUSTOM override is active
+        val hideFactCards = !com.example.engine.RenderGuard.shouldShowFactCard(override = override)
+        val cleanedOverlays = if (hideFactCards) {
+            proj.textOverlays.filterNot { ov ->
+                ov.startMs < clipEndMs &&
+                    ov.endMs > clipStartMs &&
+                    com.example.engine.RenderGuard.isFactCardOverlay(ov)
+            }
+        } else {
+            proj.textOverlays
+        }
         updateProject(
             proj.copy(
                 clips = updatedClips,
-                animatedStickers = cleanedStickers
+                animatedStickers = cleanedStickers,
+                textOverlays = cleanedOverlays
             ),
             recordUndo = true
         )
         _playheadMs.value = (clipStartMs + 120L).coerceAtMost((clipEndMs - 1L).coerceAtLeast(clipStartMs))
         return true
+    }
+
+    /**
+     * Runs the 3-Layer Auto-Resolver (`PackSceneResolver` + `assets/pack_manifest.json`) across
+     * merged 2.2s-6.5s beats and assigns 3 locked slots (Background + Hero Subject + Caption)
+     * plus Camera Presets to the project's clips while preserving untouched word-by-word cues
+     * and Custom Vault / channel watermark priority.
+     */
+    fun applyAutoPackSceneSlots(): Int {
+        val proj = _currentProject.value
+        val beats = getMergedVisualBeats()
+        if (beats.isEmpty()) return 0
+
+        val manifest = com.example.engine.PackManifestLoader.load(getApplication())
+        val resolvedScenes = com.example.engine.PackSceneResolver.resolveBeats(
+            beats = beats,
+            manifest = manifest,
+            customAssets = customAssets.value,
+            strictNewsSafety = true
+        )
+
+        val newClips = resolvedScenes.mapIndexed { idx, scene ->
+            val durMs = scene.beat.durationMs.coerceAtLeast(2200L)
+            val customAsset = scene.matchedCustomAsset
+            val slots = scene.toSceneSlotConfig()
+            if (customAsset != null) {
+                MediaClip(
+                    uri = customAsset.imageUri,
+                    type = ClipType.PHOTO,
+                    title = customAsset.name.ifBlank { scene.beat.mergedText.take(28) },
+                    durationMs = durMs,
+                    sourceDurationMs = durMs,
+                    trimEndMs = durMs,
+                    motionPreset = when (scene.cameraPreset) {
+                        CameraPreset.PAN_LEFT_TO_RIGHT -> PhotoMotionPreset.PAN_RIGHT
+                        CameraPreset.FOCUS_PULSE -> PhotoMotionPreset.POP_PUNCH
+                        else -> PhotoMotionPreset.ZOOM_IN
+                    },
+                    transitionOut = NewsTransition.CROSSFADE,
+                    sceneThemeId = slots.backgroundSlotId,
+                    sceneSlots = slots
+                )
+            } else {
+                MediaClip(
+                    uri = "",
+                    type = ClipType.ANIMATED_SCENE,
+                    title = scene.heroEntry?.bnLabel?.ifBlank { scene.backgroundEntry.bnLabel }
+                        ?: scene.backgroundEntry.bnLabel.ifBlank { "Beat ${idx + 1}" },
+                    durationMs = durMs,
+                    sourceDurationMs = durMs,
+                    trimEndMs = durMs,
+                    motionPreset = PhotoMotionPreset.ZOOM_IN,
+                    transitionOut = NewsTransition.CROSSFADE,
+                    sceneThemeId = slots.backgroundSlotId,
+                    sceneSlots = slots
+                )
+            }
+        }
+
+        // Remove overlapping built-in stickers so the 3-slot flat-vector editorial layout stays spotless
+        updateProject(
+            proj.copy(
+                clips = newClips,
+                animatedStickers = emptyList()
+            ),
+            recordUndo = true
+        )
+        _selectedClipId.value = newClips.firstOrNull()?.id
+        _playheadMs.value = 0L
+        return newClips.size
+    }
+
+    fun updateClipCameraPreset(clipId: String, preset: CameraPreset) {
+        updateClip(clipId, recordUndo = true) { clip ->
+            val currentSlots = clip.sceneSlots ?: SceneSlotConfig(
+                backgroundSlotId = clip.sceneThemeId.ifBlank { "backdrop_navy_editorial_grid" },
+                heroSubjectSlotId = "editorial_card",
+                captionLocked = true
+            )
+            val updatedSlots = if (preset == CameraPreset.SPLIT_VS_COMPOSER && currentSlots.splitLeftLabel.isBlank()) {
+                currentSlots.copy(
+                    cameraPreset = preset,
+                    splitLeftLabel = "পক্ষ ক",
+                    splitRightLabel = "পক্ষ খ"
+                )
+            } else {
+                currentSlots.copy(cameraPreset = preset)
+            }
+            clip.copy(
+                motionPreset = when (preset) {
+                    CameraPreset.SLOW_ZOOM_IN, CameraPreset.HOLD_ZOOM -> PhotoMotionPreset.ZOOM_IN
+                    CameraPreset.PAN_LEFT_TO_RIGHT -> PhotoMotionPreset.PAN_RIGHT
+                    CameraPreset.FOCUS_PULSE -> PhotoMotionPreset.POP_PUNCH
+                    CameraPreset.SPLIT_VS_COMPOSER -> PhotoMotionPreset.STATIC
+                },
+                sceneSlots = updatedSlots
+            )
+        }
+    }
+
+    fun cycleClipSceneSlot(clipId: String, slotKind: com.example.engine.PackItemKind) {
+        val manifest = com.example.engine.PackManifestLoader.load(getApplication())
+        val pool = when (slotKind) {
+            com.example.engine.PackItemKind.MAP -> manifest.itemsOfKind(com.example.engine.PackItemKind.MAP)
+            com.example.engine.PackItemKind.BACKDROP -> manifest.itemsOfKind(com.example.engine.PackItemKind.BACKDROP)
+            com.example.engine.PackItemKind.CUTOUT -> manifest.itemsOfKind(com.example.engine.PackItemKind.CUTOUT).filter { it.safeForNews }
+            com.example.engine.PackItemKind.OVERLAY -> manifest.itemsOfKind(com.example.engine.PackItemKind.OVERLAY).filter { it.safeForNews }
+        }
+        if (pool.isEmpty()) return
+
+        updateClip(clipId, recordUndo = true) { clip ->
+            val cur = clip.sceneSlots ?: SceneSlotConfig(
+                backgroundSlotId = clip.sceneThemeId.ifBlank { "backdrop_navy_editorial_grid" },
+                heroSubjectSlotId = "editorial_card"
+            )
+            when (slotKind) {
+                com.example.engine.PackItemKind.MAP, com.example.engine.PackItemKind.BACKDROP -> {
+                    val curIdx = pool.indexOfFirst { it.id == cur.backgroundSlotId }
+                    val next = pool[(curIdx + 1) % pool.size]
+                    clip.copy(
+                        type = if (clip.type == ClipType.PHOTO) clip.type else ClipType.ANIMATED_SCENE,
+                        title = next.bnLabel.ifBlank { clip.title },
+                        sceneThemeId = next.id,
+                        sceneSlots = cur.copy(
+                            backgroundSlotId = next.id,
+                            mapRouteId = if (next.kind == com.example.engine.PackItemKind.MAP) {
+                                com.example.engine.SouthAsiaMapLayerPack.resolveRouteForSymbol(next.fallbackSymbol)?.id.orEmpty()
+                            } else {
+                                ""
+                            },
+                            usedEditorialFallback = false
+                        )
+                    )
+                }
+                com.example.engine.PackItemKind.CUTOUT -> {
+                    val curIdx = pool.indexOfFirst { it.id == cur.heroSubjectSlotId }
+                    val next = pool[(curIdx + 1) % pool.size]
+                    clip.copy(
+                        type = if (clip.type == ClipType.PHOTO) clip.type else ClipType.ANIMATED_SCENE,
+                        title = next.bnLabel.ifBlank { clip.title },
+                        sceneSlots = cur.copy(
+                            backgroundSlotId = cur.backgroundSlotId.ifBlank { "backdrop_navy_editorial_grid" },
+                            heroSubjectSlotId = next.id,
+                            usedEditorialFallback = false
+                        )
+                    )
+                }
+                com.example.engine.PackItemKind.OVERLAY -> {
+                    val curIdx = pool.indexOfFirst { it.id == cur.overlaySlotId }
+                    val next = pool[(curIdx + 1) % pool.size]
+                    clip.copy(
+                        sceneSlots = cur.copy(
+                            backgroundSlotId = cur.backgroundSlotId.ifBlank { "backdrop_navy_editorial_grid" },
+                            overlaySlotId = next.id
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun exportStoryboardJsonToUri(uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = runCatching {
+                val json = com.example.engine.StoryboardJsonCodec.exportStoryboardJson(
+                    project = _currentProject.value,
+                    beats = getMergedVisualBeats()
+                )
+                getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                } ?: return@runCatching false
+                true
+            }.getOrDefault(false)
+            withContext(Dispatchers.Main) { onDone(ok) }
+        }
+    }
+
+    fun importStoryboardJsonString(rawJson: String): Boolean {
+        val parsed = com.example.engine.StoryboardJsonCodec.importStoryboardJson(rawJson) ?: return false
+        val proj = _currentProject.value
+        val updated = proj.copy(
+            title = parsed.title,
+            aspectRatio = parsed.aspectRatio,
+            headlineText = parsed.headlineText.ifBlank { proj.headlineText },
+            tickerText = parsed.tickerText.ifBlank { proj.tickerText },
+            clips = parsed.clips.ifEmpty { proj.clips },
+            subtitles = proj.subtitles.copy(
+                font = parsed.subtitleFont,
+                cues = parsed.cues.ifEmpty { proj.subtitles.cues }
+            )
+        )
+        updateProject(updated, recordUndo = true)
+        _selectedClipId.value = updated.clips.firstOrNull()?.id
+        _playheadMs.value = 0L
+        return true
+    }
+
+    fun importStoryboardJsonFromUri(uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val raw = runCatching {
+                getApplication<Application>().contentResolver.openInputStream(uri)
+                    ?.bufferedReader(Charsets.UTF_8)
+                    ?.use { it.readText() }
+            }.getOrNull()
+            val ok = if (!raw.isNullOrBlank()) {
+                withContext(Dispatchers.Main) { importStoryboardJsonString(raw) }
+            } else {
+                false
+            }
+            withContext(Dispatchers.Main) { onDone(ok) }
+        }
     }
 
     fun duplicateClip(clipId: String) {

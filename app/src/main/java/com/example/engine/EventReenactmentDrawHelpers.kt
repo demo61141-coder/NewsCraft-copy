@@ -294,8 +294,15 @@ internal object EventReenactmentDrawHelpers {
         val a = (alpha * (popProgress / 0.25f).coerceIn(0f, 1f)).toInt().coerceIn(0, 255)
         if (a <= 4) return
 
+        val safeCy = if (canvas.height > canvas.width && canvas.height > 0) {
+            val factZone = SafeZones9x16.factCardZone.scaledTo(canvas.width, canvas.height)
+            cy.coerceIn(factZone.top + minDim * 0.05f, factZone.bottom - minDim * 0.05f)
+        } else {
+            cy
+        }
+
         canvas.save()
-        canvas.translate(cx, cy)
+        canvas.translate(cx, safeCy)
         canvas.scale(scale, scale)
 
         val badgeFontSize = (minDim * 0.044f).coerceIn(14f, 44f)

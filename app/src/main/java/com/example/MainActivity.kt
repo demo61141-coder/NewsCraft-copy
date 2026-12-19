@@ -213,6 +213,28 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
         }
     }
 
+    val storyboardExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let {
+            vm.exportStoryboardJsonToUri(it) { ok ->
+                val msg = if (ok) "storyboard.json সেভ হয়েছে!" else "storyboard.json এক্সপোর্ট ব্যর্থ হয়েছে"
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val storyboardImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            vm.importStoryboardJsonFromUri(it) { ok ->
+                val msg = if (ok) "storyboard.json ইমপোর্ট সম্পন্ন!" else "সঠিক storyboard.json ফাইল নির্বাচন করুন"
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     val quickDefaultLogoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -472,6 +494,19 @@ fun NewsCutApp(vm: NewsEditorViewModel = viewModel()) {
                         Toast.makeText(context, "নিজস্ব ছবি নির্বাচন করুন — গ্যালারি খোলা হচ্ছে", Toast.LENGTH_SHORT).show()
                         launchMediaPicker()
                     }
+                },
+                onAutoPackSceneSlots = {
+                    val count = vm.applyAutoPackSceneSlots()
+                    val msg = if (count > 0) "$count টি বিটে ৩-লেয়ার প্যাক স্লট সেট হয়েছে!" else "আগে স্ক্রিপ্ট বা SRT যুক্ত করুন"
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                },
+                onUpdateCameraPreset = vm::updateClipCameraPreset,
+                onCycleSceneSlot = vm::cycleClipSceneSlot,
+                onExportStoryboardJson = {
+                    storyboardExportLauncher.launch("storyboard.json")
+                },
+                onImportStoryboardJson = {
+                    storyboardImportLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                 },
                 onOpenTrimCropForClip = { clip ->
                     vm.pause()

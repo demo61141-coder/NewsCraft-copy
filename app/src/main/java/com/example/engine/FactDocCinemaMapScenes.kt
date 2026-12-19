@@ -323,17 +323,19 @@ internal object FactDocCinemaMapScenes {
             canvas.restore()
         }
 
-        // Crisp dark bordered pills (upper + lower-mid)
-        if (spec.pillPrimary.isNotBlank()) {
-            val border = if (spec.subVariant in listOf("CHINA_WATCH_EYE", "ARMS_ROUTE", "TWO_FRONT_1971", "RIVER_BARRAGE", "SHADOW_DOMINANCE")) {
-                CRIMSON_ALERT
-            } else {
-                MINT_NEON
+        // Suppress "মূল তথ্য" / lower fact pills on MAP scenes so map graphics and caption pill never overlap
+        if (RenderGuard.shouldShowFactCard(isMapVisual = true, factDocSpec = spec.type.name)) {
+            if (spec.pillPrimary.isNotBlank()) {
+                val border = if (spec.subVariant in listOf("CHINA_WATCH_EYE", "ARMS_ROUTE", "TWO_FRONT_1971", "RIVER_BARRAGE", "SHADOW_DOMINANCE")) {
+                    CRIMSON_ALERT
+                } else {
+                    MINT_NEON
+                }
+                drawFactPill(canvas, spec.pillPrimary, wf * 0.50f, hf * SafeZones9x16.factCardZone.centerYNorm(), minDim * 0.032f, border, alpha, bengaliFace, maxWidth = wf * 0.78f)
             }
-            drawFactPill(canvas, spec.pillPrimary, wf * 0.50f, hf * 0.65f, minDim * 0.032f, border, alpha, bengaliFace, maxWidth = wf * 0.78f)
-        }
-        if (spec.pillSecondary.isNotBlank() && spec.pillSecondary != spec.pillPrimary) {
-            drawFactPill(canvas, spec.pillSecondary, wf * 0.50f, hf * 0.715f, minDim * 0.028f, AMBER_GOLD, alpha, bengaliFace, maxWidth = wf * 0.78f)
+            if (spec.pillSecondary.isNotBlank() && spec.pillSecondary != spec.pillPrimary) {
+                drawFactPill(canvas, spec.pillSecondary, wf * 0.50f, hf * (SafeZones9x16.factCardZone.bottomNorm() - 0.02f), minDim * 0.028f, AMBER_GOLD, alpha, bengaliFace, maxWidth = wf * 0.78f)
+            }
         }
     }
 

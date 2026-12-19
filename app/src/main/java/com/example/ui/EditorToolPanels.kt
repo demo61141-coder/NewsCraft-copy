@@ -90,6 +90,7 @@ import com.example.model.AspectRatioOption
 import com.example.model.AutoContentStyle
 import com.example.model.AutoEditMode
 import com.example.model.AutoVisualMode
+import com.example.model.CameraPreset
 import com.example.model.ClipType
 import com.example.model.ExportResolution
 import com.example.model.FitMode
@@ -138,6 +139,11 @@ fun ClipsToolPanel(
     onMoveClip: (Int, Int) -> Unit,
     onUpdateClip: (String, Boolean, (MediaClip) -> MediaClip) -> Unit,
     onQuickSceneOverride: (String, QuickSceneOverride) -> Unit = { _, _ -> },
+    onAutoPackSceneSlots: () -> Unit = {},
+    onUpdateCameraPreset: (String, CameraPreset) -> Unit = { _, _ -> },
+    onCycleSceneSlot: (String, com.example.engine.PackItemKind) -> Unit = { _, _ -> },
+    onExportStoryboardJson: () -> Unit = {},
+    onImportStoryboardJson: () -> Unit = {},
     onOpenTrimCrop: (MediaClip) -> Unit,
     onApplyFitModeAll: (FitMode) -> Unit,
     onSplitClip: (String) -> Unit,
@@ -444,6 +450,152 @@ fun ClipsToolPanel(
                                     .minimumInteractiveComponentSize()
                                     .testTag("quick_override_${override.name.lowercase()}")
                             )
+                        }
+                    }
+                }
+            }
+
+            // Scene-Slot Editor (3 Locked Slots + 5 Camera Presets + 3-Layer Pack Auto-Match + storyboard.json)
+            val slots = selectedClip.sceneSlots
+            Surface(
+                color = StudioSurfaceElevated,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, BroadcastCyan.copy(alpha = 0.45f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "সিন-স্লট (Background + Hero + Caption)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = BroadcastCyan,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = onAutoPackSceneSlots,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, BreakingAmber.copy(alpha = 0.7f)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("auto_pack_scene_slots_button")
+                        ) {
+                            Text("অটো ৩-লেয়ার", color = BreakingAmber, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { onCycleSceneSlot(selectedClip.id, com.example.engine.PackItemKind.MAP) },
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("slot_bg_map_button")
+                        ) {
+                            Text(
+                                text = "ম্যাপ BG",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextPrimary,
+                                maxLines = 1
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { onCycleSceneSlot(selectedClip.id, com.example.engine.PackItemKind.BACKDROP) },
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("slot_bg_grid_button")
+                        ) {
+                            Text(
+                                text = "গ্রিড BG",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextPrimary,
+                                maxLines = 1
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { onCycleSceneSlot(selectedClip.id, com.example.engine.PackItemKind.CUTOUT) },
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("slot_hero_cutout_button")
+                        ) {
+                            Text(
+                                text = "হিরো কাটআউট",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BreakingAmber,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "ক্যামেরা প্রিসেট (Camera Presets)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(CameraPreset.entries) { preset ->
+                            val isSelected = (slots?.cameraPreset ?: CameraPreset.SLOW_ZOOM_IN) == preset
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onUpdateCameraPreset(selectedClip.id, preset) },
+                                label = { Text(preset.bnLabel, maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = BroadcastCyan,
+                                    selectedLabelColor = StudioBlack
+                                ),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("camera_preset_${preset.name.lowercase()}")
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onExportStoryboardJson,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, EmeraldReady.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("export_storyboard_json_button")
+                        ) {
+                            Text("Export storyboard.json", color = EmeraldReady, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onImportStoryboardJson,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, BroadcastCyan.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("import_storyboard_json_button")
+                        ) {
+                            Text("Import JSON", color = BroadcastCyan, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                         }
                     }
                 }

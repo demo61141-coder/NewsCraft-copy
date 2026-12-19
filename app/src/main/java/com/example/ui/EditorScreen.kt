@@ -162,6 +162,11 @@ fun EditorScreen(
     onMoveClip: (Int, Int) -> Unit,
     onUpdateClip: (String, Boolean, (MediaClip) -> MediaClip) -> Unit,
     onQuickSceneOverride: (String, QuickSceneOverride) -> Unit = { _, _ -> },
+    onAutoPackSceneSlots: () -> Unit = {},
+    onUpdateCameraPreset: (String, com.example.model.CameraPreset) -> Unit = { _, _ -> },
+    onCycleSceneSlot: (String, com.example.engine.PackItemKind) -> Unit = { _, _ -> },
+    onExportStoryboardJson: () -> Unit = {},
+    onImportStoryboardJson: () -> Unit = {},
     onOpenTrimCropForClip: (MediaClip) -> Unit,
     onApplyFitModeAll: (FitMode) -> Unit,
     onSplitClip: (String) -> Unit,
@@ -562,6 +567,11 @@ fun EditorScreen(
                     onMoveClip = onMoveClip,
                     onUpdateClip = onUpdateClip,
                     onQuickSceneOverride = onQuickSceneOverride,
+                    onAutoPackSceneSlots = onAutoPackSceneSlots,
+                    onUpdateCameraPreset = onUpdateCameraPreset,
+                    onCycleSceneSlot = onCycleSceneSlot,
+                    onExportStoryboardJson = onExportStoryboardJson,
+                    onImportStoryboardJson = onImportStoryboardJson,
                     onOpenTrimCrop = onOpenTrimCropForClip,
                     onApplyFitModeAll = onApplyFitModeAll,
                     onSplitClip = onSplitClip,
@@ -796,7 +806,8 @@ private fun PlaybackStageAndScrubber(
     val currentPlayhead by playheadFlow.collectAsStateWithLifecycle()
     val activeTargetSticker = remember(latestStickers, currentPlayhead, activeDragStickerId) {
         latestStickers.firstOrNull { it.id == activeDragStickerId }
-            ?: latestStickers.firstOrNull { currentPlayhead in it.startMs..it.endMs }
+            ?: com.example.engine.RenderGuard.resolveStickersWithHold(latestStickers, currentPlayhead)
+                .firstOrNull()?.sticker
             ?: latestStickers.lastOrNull()
     }
 
@@ -893,7 +904,12 @@ private fun PlaybackStageAndScrubber(
                                 val sw = stageSize.width.coerceAtLeast(1).toFloat()
                                 val sh = stageSize.height.coerceAtLeast(1).toFloat()
                                 curX = (curX + dragAmount.x / sw).coerceIn(0.12f, 0.88f)
-                                curY = (curY + dragAmount.y / sh).coerceIn(0.14f, 0.80f)
+                                val rawY = curY + dragAmount.y / sh
+                                curY = if (sh > sw) {
+                                    com.example.engine.SafeZones9x16.clampOverlayYNorm(rawY, isFactCard = false)
+                                } else {
+                                    rawY.coerceIn(0.14f, 0.80f)
+                                }
                                 val sx = if (abs(curX - 0.50f) < 0.025f) {
                                     snapXActive = true
                                     0.50f

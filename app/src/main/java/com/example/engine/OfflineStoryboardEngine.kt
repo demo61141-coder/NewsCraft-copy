@@ -36,7 +36,7 @@ data class GeneratedStoryboardResult(
     val recommendedBgmPresetId: String = "urgent_pulse"
 )
 
-private data class VisualBeat(
+private data class StoryboardBeatSlice(
     val startMs: Long,
     val endMs: Long,
     val text: String,
@@ -1837,45 +1837,56 @@ object OfflineStoryboardEngine {
     }
 
     /**
-     * Slices any cue >3.05s into crisp ~1.75s visual sub-beats so motion-graphic cards and
-     * animated backgrounds switch dynamically with narration and never feel static or repetitive!
+     * Converts a merged [VisualBeat] into one or more [StoryboardBeatSlice]s.
+     * - Multi-cue beats merged from rapid 1–2 word SRT lines ([VisualBeat.cues].size > 1)
+     *   remain intact within 2.2s–6.5s (no micro-cuts on short SRT lines).
+     * - Single long unbroken sentence cues (> 1.45× target beat) are subdivided cleanly so
+     *   12-second narration blocks never stall on a single static visual.
      */
-    private fun subdivideCueIntoVisualBeats(cue: SubtitleCue, targetBeatMs: Long = 1750L): List<VisualBeat> {
-        val dur = (cue.endMs - cue.startMs).coerceAtLeast(1000L)
-        val cleanText = cue.text.replace('\n', ' ').trim()
+    private fun expandVisualBeatToSlices(
+        beat: VisualBeat,
+        targetBeatMs: Long = 1850L
+    ): List<StoryboardBeatSlice> {
+        val dur = (beat.endMs - beat.startMs).coerceAtLeast(1000L)
+        val cleanText = beat.mergedText.replace('\n', ' ').trim()
         val words = cleanText.split(Regex("""\s+""")).filter { it.isNotBlank() }
 
-        // Even single-word or sparse pauses > 3.05s are sliced into distinct visual beats so no scene ever freezes
-        if (words.size < 2) {
-            if (dur <= 3050L) {
-                return listOf(VisualBeat(cue.startMs, cue.endMs, cleanText, cleanText))
+        if (beat.cues.size > 1) {
+            if (dur <= CueMerger.DEFAULT_MAX_BEAT_MS || words.size < 4) {
+                return listOf(StoryboardBeatSlice(beat.startMs, beat.endMs, cleanText, cleanText))
             }
-            val splitCount = ((dur + 500L) / 2100L).toInt().coerceIn(2, 6)
-            val perDur = dur / splitCount
-            return List(splitCount) { b ->
-                val bStart = cue.startMs + b * perDur
-                val bEnd = if (b == splitCount - 1) cue.endMs else cue.startMs + (b + 1) * perDur
-                VisualBeat(bStart, bEnd, cleanText, cleanText)
+            val minSliceMs = maxOf(targetBeatMs, CueMerger.DEFAULT_MIN_BEAT_MS)
+            val beatCount = ((dur + minSliceMs / 2L) / minSliceMs).toInt().coerceIn(2, 8).coerceAtMost(words.size)
+            val slices = mutableListOf<StoryboardBeatSlice>()
+            val perBeatDur = dur / beatCount
+            for (b in 0 until beatCount) {
+                val wStart = (words.size * b) / beatCount
+                val wEnd = if (b == beatCount - 1) words.size else (words.size * (b + 1)) / beatCount
+                val sliceText = words.subList(wStart, wEnd).joinToString(" ").ifBlank { cleanText }
+                val bStart = beat.startMs + b * perBeatDur
+                val bEnd = if (b == beatCount - 1) beat.endMs else beat.startMs + (b + 1) * perBeatDur
+                slices.add(StoryboardBeatSlice(bStart, bEnd, sliceText, cleanText))
             }
+            return slices
         }
 
-        if (dur <= (targetBeatMs * 1.72f).toLong()) {
-            return listOf(VisualBeat(cue.startMs, cue.endMs, cleanText, cleanText))
+        if (dur <= (targetBeatMs * 1.45f).toLong() || (dur <= 4200L && words.size < 8) || words.size < 4) {
+            return listOf(StoryboardBeatSlice(beat.startMs, beat.endMs, cleanText, cleanText))
         }
 
-        val beatCount = ((dur + 550L) / targetBeatMs).toInt().coerceIn(2, 12).coerceAtMost(words.size)
-        val beats = mutableListOf<VisualBeat>()
+        val beatCount = ((dur + targetBeatMs / 2L) / targetBeatMs).toInt().coerceIn(2, 8).coerceAtMost(words.size)
+        val slices = mutableListOf<StoryboardBeatSlice>()
         val perBeatDur = dur / beatCount
 
         for (b in 0 until beatCount) {
             val wStart = (words.size * b) / beatCount
             val wEnd = if (b == beatCount - 1) words.size else (words.size * (b + 1)) / beatCount
             val sliceText = words.subList(wStart, wEnd).joinToString(" ").ifBlank { cleanText }
-            val bStart = cue.startMs + b * perBeatDur
-            val bEnd = if (b == beatCount - 1) cue.endMs else cue.startMs + (b + 1) * perBeatDur
-            beats.add(VisualBeat(bStart, bEnd, sliceText, cleanText))
+            val bStart = beat.startMs + b * perBeatDur
+            val bEnd = if (b == beatCount - 1) beat.endMs else beat.startMs + (b + 1) * perBeatDur
+            slices.add(StoryboardBeatSlice(bStart, bEnd, sliceText, cleanText))
         }
-        return beats
+        return slices
     }
 
     fun generateStoryboard(
@@ -1900,23 +1911,31 @@ object OfflineStoryboardEngine {
         }
 
         val targetBeatMs = when (resolvedStyle) {
-            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.FUNNY_MEME -> 1400L
-            AutoContentStyle.SPORTS, AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER -> 1450L
-            AutoContentStyle.CRIME_INVESTIGATION -> 1600L
-            AutoContentStyle.POLITICS_DIPLOMACY -> 1650L
-            AutoContentStyle.ECONOMY_TECH, AutoContentStyle.BUSINESS -> 1650L
-            AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION -> 1600L
-            AutoContentStyle.SOCIAL_LIFESTYLE -> 1650L
-            AutoContentStyle.WAR_CONFLICT, AutoContentStyle.MOTIVATIONAL -> 1800L
-            AutoContentStyle.STORYBOOK_2D, AutoContentStyle.ISLAMIC_MORAL_STORY -> 1900L
-            AutoContentStyle.FACT_EXPLAINER_2D -> 1550L
-            AutoContentStyle.POLITICAL_EXPLAINER_2D -> 1700L
-            AutoContentStyle.DEFENSE_GEO_2D -> 1600L
-            AutoContentStyle.ELI5_EXPLAINER_2D -> 1650L
-            AutoContentStyle.DOCUMENTARY, AutoContentStyle.BREAKING_NEWS, AutoContentStyle.AUTO_DETECT -> 1750L
+            AutoContentStyle.ROASTING_NEWS, AutoContentStyle.FUNNY_MEME -> 1500L
+            AutoContentStyle.SPORTS, AutoContentStyle.ACCIDENT_CRIME, AutoContentStyle.ACCIDENT_DISASTER -> 1550L
+            AutoContentStyle.CRIME_INVESTIGATION -> 1750L
+            AutoContentStyle.POLITICS_DIPLOMACY -> 1850L
+            AutoContentStyle.ECONOMY_TECH, AutoContentStyle.BUSINESS -> 1800L
+            AutoContentStyle.INFORMATIVE, AutoContentStyle.EDUCATION -> 1750L
+            AutoContentStyle.SOCIAL_LIFESTYLE -> 1850L
+            AutoContentStyle.WAR_CONFLICT, AutoContentStyle.MOTIVATIONAL -> 1900L
+            AutoContentStyle.STORYBOOK_2D, AutoContentStyle.ISLAMIC_MORAL_STORY -> 2150L
+            AutoContentStyle.FACT_EXPLAINER_2D -> 1850L
+            AutoContentStyle.POLITICAL_EXPLAINER_2D -> 1950L
+            AutoContentStyle.DEFENSE_GEO_2D -> 1850L
+            AutoContentStyle.ELI5_EXPLAINER_2D -> 1950L
+            AutoContentStyle.DOCUMENTARY -> 2050L
+            AutoContentStyle.BREAKING_NEWS, AutoContentStyle.AUTO_DETECT -> 1750L
         }
 
-        val beats = cues.flatMap { subdivideCueIntoVisualBeats(it, targetBeatMs) }
+        // Merge 1-2 word / short SRT cues into 2.2s-6.5s visual beats while keeping original `cues` intact!
+        val mergedVisualBeats = CueMerger.mergeCuesIntoBeats(
+            cues = cues,
+            minBeatMs = CueMerger.DEFAULT_MIN_BEAT_MS,
+            maxBeatMs = CueMerger.DEFAULT_MAX_BEAT_MS,
+            maxBridgeGapMs = CueMerger.DEFAULT_MAX_BRIDGE_GAP_MS
+        )
+        val beats = mergedVisualBeats.flatMap { expandVisualBeatToSlices(it, targetBeatMs) }
         val clips = mutableListOf<MediaClip>()
         val stickers = mutableListOf<AnimatedStickerItem>()
         val overlays = mutableListOf<TextOverlayItem>()

@@ -43,6 +43,7 @@ import com.example.model.NewsTemplateCatalog
 import com.example.model.NewsTransition
 import com.example.model.OverlayStyle
 import com.example.model.PhotoMotionPreset
+import com.example.model.SubtitleFontOption
 import com.example.model.StickerCatalogPart35
 import com.example.model.StickerCatalogPart36
 import com.example.model.StickerCatalogPart37
@@ -3055,7 +3056,227 @@ class ExampleUnitTest {
             )
         }
     }
+
+    @Test
+    fun cueMerger_mergesShort1To2WordCuesIntoStableBeats_whileKeepingCuesIntact() {
+        val originalCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 800L, text = "ঢাকায়"),
+            SubtitleCue(index = 2, startMs = 850L, endMs = 1650L, text = "জরুরি বৈঠক"),
+            SubtitleCue(index = 3, startMs = 1700L, endMs = 2600L, text = "শুরু হয়েছে"),
+            SubtitleCue(index = 4, startMs = 2900L, endMs = 3700L, text = "সীমান্তে"),
+            SubtitleCue(index = 5, startMs = 3800L, endMs = 4700L, text = "বিজিবি টহল"),
+            SubtitleCue(index = 6, startMs = 4750L, endMs = 5700L, text = "জোরদার করা হয়েছে"),
+            SubtitleCue(index = 7, startMs = 6000L, endMs = 6700L, text = "সংবাদ সম্মেলনে"),
+            SubtitleCue(index = 8, startMs = 6800L, endMs = 7600L, text = "বিস্তারিত জানানো হয়")
+        )
+        val snapshot = originalCues.map { Triple(it.startMs, it.endMs, it.text) }
+
+        val beats = com.example.engine.CueMerger.mergeCuesIntoBeats(
+            cues = originalCues,
+            minBeatMs = 2200L,
+            maxBeatMs = 6500L,
+            maxBridgeGapMs = 1200L
+        )
+
+        // Original word-by-word cues must remain 100% untouched
+        assertEquals(snapshot, originalCues.map { Triple(it.startMs, it.endMs, it.text) })
+        assertTrue("Expected short 1-2 word cues to merge into fewer beats (got ${beats.size})", beats.size in 2..3)
+        beats.forEach { beat ->
+            assertTrue("Beat ${beat.index} duration ${beat.durationMs}ms < 2200ms", beat.durationMs >= 2200L)
+            assertTrue("Beat ${beat.index} duration ${beat.durationMs}ms > 6500ms", beat.durationMs <= 6500L)
+        }
+        // Every original cue is preserved inside the merged beats
+        assertEquals(originalCues.size, beats.sumOf { it.cues.size })
+    }
+
+    @Test
+    fun renderGuard_safeZonesNonOverlapping_factCardSuppression_and_boundedHoldZoom() {
+        // 1. SafeZones9x16 (1080x1920) zero pairwise overlap across all bands
+        val zones = listOf(
+            com.example.engine.SafeZones9x16.topChromeZone,
+            com.example.engine.SafeZones9x16.mainVisualStageZone,
+            com.example.engine.SafeZones9x16.factCardZone,
+            com.example.engine.SafeZones9x16.subtitleCaptionZone,
+            com.example.engine.SafeZones9x16.lowerThirdZone,
+            com.example.engine.SafeZones9x16.tickerZone
+        )
+        for (i in zones.indices) {
+            for (j in i + 1 until zones.size) {
+                assertFalse("SafeZones9x16 overlap between zone #$i and #$j", zones[i].overlaps(zones[j]))
+            }
+        }
+
+        // 2. shouldShowFactCard returns false whenever MAP or CUSTOM is active
+        assertFalse(com.example.engine.RenderGuard.shouldShowFactCard(override = com.example.model.QuickSceneOverride.MAP))
+        assertFalse(com.example.engine.RenderGuard.shouldShowFactCard(override = com.example.model.QuickSceneOverride.CUSTOM))
+        assertFalse(com.example.engine.RenderGuard.shouldShowFactCard(isMapVisual = true))
+        assertFalse(com.example.engine.RenderGuard.shouldShowFactCard(isCustomAsset = true))
+        assertFalse(com.example.engine.RenderGuard.shouldShowFactCard(reenactmentSpec = "BD_DISTRICT_MAP_SPOTLIGHT|dhaka"))
+        assertFalse(com.example.engine.RenderGuard.shouldShowFactCard(factDocSpec = "SATELLITE_MAP_RADAR|RADAR"))
+        assertTrue(com.example.engine.RenderGuard.shouldShowFactCard(override = com.example.model.QuickSceneOverride.STAT))
+
+        // 3. resolveBeatWithHold bridges inter-beat gaps (<= 1200ms) & end tail with holdZoom <= 1.06x
+        val beats = listOf(
+            com.example.engine.VisualBeat(0, 0L, 4000L, "প্রথম দৃশ্য", emptyList()),
+            com.example.engine.VisualBeat(1, 5200L, 9500L, "দ্বিতীয় দৃশ্য", emptyList())
+        )
+        val inBeat = com.example.engine.RenderGuard.resolveBeatWithHold(beats, 2000L)
+        assertFalse(inBeat.isHolding)
+        assertEquals(1.0f, inBeat.holdZoom, 0.0001f)
+        assertEquals(0, inBeat.activeBeatIndex)
+
+        val midGap = com.example.engine.RenderGuard.resolveBeatWithHold(beats, 4600L, bridgeGapMs = 1200L)
+        assertTrue("Expected smooth hold during inter-beat gap", midGap.isHolding)
+        assertEquals(0, midGap.activeBeatIndex)
+        assertTrue("Hold zoom must stay in (1.0, 1.06], got ${midGap.holdZoom}", midGap.holdZoom > 1.0f && midGap.holdZoom <= 1.06f)
+
+        val endTail = com.example.engine.RenderGuard.resolveBeatWithHold(beats, 13000L, bridgeGapMs = 1200L)
+        assertTrue("Expected smooth hold at end-of-timeline tail (no dark frame)", endTail.isHolding)
+        assertEquals(1, endTail.activeBeatIndex)
+        assertTrue("Tail hold zoom must never exceed 1.06x, got ${endTail.holdZoom}", endTail.holdZoom <= 1.06f)
+    }
+
+    @Test
+    fun packManifest_and_packSceneResolver_entityLock_bengaliGuard_moodGate_fallback_and_storyboardJson() {
+        // 1. Pack Manifest must load >= 95 core items with style lock & asset fallback rule
+        com.example.engine.PackManifestLoader.clearCache()
+        val manifest = com.example.engine.PackManifestLoader.load(context = null)
+        assertTrue("Expected >= 95 manifest items, got ${manifest.items.size}", manifest.items.size >= 95)
+        assertTrue(manifest.forbidRealPersonCaricature)
+        assertTrue(manifest.itemsOfKind(com.example.engine.PackItemKind.MAP).size >= 20)
+        assertTrue(manifest.itemsOfKind(com.example.engine.PackItemKind.CUTOUT).size >= 45)
+        assertTrue(manifest.itemsOfKind(com.example.engine.PackItemKind.BACKDROP).size >= 14)
+        assertTrue(manifest.itemsOfKind(com.example.engine.PackItemKind.OVERLAY).size >= 14)
+
+        val missingFallback = com.example.engine.PackManifestLoader.resolveAssetOrFallback(manifest.items.first(), context = null)
+        assertTrue("Missing asset file must safely fall back to procedural Canvas drawing", missingFallback.useCanvasFallback)
+        assertTrue(missingFallback.fallbackSymbol.isNotBlank())
+
+        // 2. Bengali Anti-Substring Guard & বিভক্তি Normalization
+        assertFalse(
+            "\"প্রাচীন\" must NEVER substring-match \"চীন\"",
+            com.example.engine.PackSceneResolver.matchesAnyTerm("প্রাচীন স্থাপত্যের ইতিহাস", listOf("চীন"))
+        )
+        assertFalse(
+            "\"চালানো\" must NEVER substring-match \"চাল\"",
+            com.example.engine.PackSceneResolver.matchesAnyTerm("উদ্ধার অভিযান চালানো হচ্ছে", listOf("চাল"))
+        )
+        assertTrue(
+            "Bengali বিভক্তি \"ভারতের\" must normalize to \"ভারত\"",
+            com.example.engine.PackSceneResolver.matchesAnyTerm("ভারতের সাথে সীমান্ত বৈঠক", listOf("ভারত"))
+        )
+        assertTrue(
+            "Bengali বিভক্তি \"ঢাকায়\" and \"আদালতে\" must normalize cleanly",
+            com.example.engine.PackSceneResolver.matchesAnyTerm("ঢাকায় আদালতে শুনানি চলছে", listOf("ঢাকা")) &&
+                com.example.engine.PackSceneResolver.matchesAnyTerm("ঢাকায় আদালতে শুনানি চলছে", listOf("আদালত"))
+        )
+        assertTrue(
+            "Bengali বিভক্তি \"পুলিশের\" must normalize to \"পুলিশ\"",
+            com.example.engine.PackSceneResolver.matchesAnyTerm("পুলিশের বিশেষ অভিযান", listOf("পুলিশ"))
+        )
+
+        // 3. Layer 1 Entity/Geo Lock across consecutive paragraph beats (zero flicker)
+        val geoParagraphBeats = listOf(
+            com.example.engine.VisualBeat(0, 0L, 3000L, "সিলেটে ভারী বর্ষণ ও পাহাড়ি ঢল নেমেছে", emptyList()),
+            com.example.engine.VisualBeat(1, 3000L, 6000L, "নদীর পানি বিপদসীমার ওপর দিয়ে প্রবাহিত হচ্ছে", emptyList()),
+            com.example.engine.VisualBeat(2, 6000L, 9000L, "আশ্রয়কেন্দ্রে জরুরি সহায়তা পাঠানো হয়েছে", emptyList())
+        )
+        val geoResolved = com.example.engine.PackSceneResolver.resolveBeats(geoParagraphBeats, manifest)
+        assertEquals(com.example.engine.PackItemKind.MAP, geoResolved[0].backgroundEntry.kind)
+        assertTrue("Beat 0 should lock geo entity", geoResolved[0].isEntityLocked)
+        assertEquals(
+            "Beat 1 should keep Layer 1 geo map locked instead of flickering",
+            geoResolved[0].backgroundEntry.id,
+            geoResolved[1].backgroundEntry.id
+        )
+        assertTrue(geoResolved[1].isEntityLocked)
+
+        // 4. Mood Gate blocks satire/light cutouts & playful SFX on somber/accident/court news + Custom Vault priority
+        val sensitiveBeats = listOf(
+            com.example.engine.VisualBeat(0, 0L, 3200L, "মহাসড়কে ভয়াবহ দুর্ঘটনায় ৩ জন নিহত, মজার কোনো বিষয় নয় মিম হাস্যরস", emptyList()),
+            com.example.engine.VisualBeat(1, 3200L, 6400L, "আদালতে মামলার রায় ও শোক প্রকাশ", emptyList()),
+            com.example.engine.VisualBeat(2, 6400L, 9600L, "জ্লক্ষ্ণভ ড্মপৃঘ ত্ব্রণজ ক্ঝপ্তম", emptyList())
+        )
+        val customVault = listOf(
+            CustomTaggedAsset(
+                id = "user_custom_court",
+                name = "আদালত",
+                imageUri = "drawable://img_sample_news_city",
+                role = CustomAssetRole.LOGO_BADGE,
+                tags = listOf("আদালত", "মামলা")
+            )
+        )
+        val sensitiveResolved = com.example.engine.PackSceneResolver.resolveBeats(
+            beats = sensitiveBeats,
+            manifest = manifest,
+            customAssets = customVault,
+            strictNewsSafety = false // even if strict flag is off, Mood Gate MUST still block satire_light!
+        )
+        assertTrue(sensitiveResolved[0].isMoodGated)
+        assertFalse("Playful SFX must be blocked on accident/death beat", sensitiveResolved[0].allowPlayfulSfx)
+        assertTrue(
+            "Satire cutout must be blocked on accident/death beat",
+            sensitiveResolved[0].heroEntry == null || sensitiveResolved[0].heroEntry!!.safeForNews
+        )
+        assertEquals(
+            "User Custom Vault asset must take priority on matching beat",
+            "user_custom_court",
+            sensitiveResolved[1].matchedCustomAsset?.id
+        )
+        // Beat 2 has low confidence -> Layer 3 Clean Editorial Fallback + Hold-Zoom camera preset
+        assertTrue("Low-confidence beat must trigger Clean Editorial Fallback", sensitiveResolved[2].usedEditorialFallback)
+        assertEquals(com.example.model.CameraPreset.HOLD_ZOOM, sensitiveResolved[2].cameraPreset)
+
+        // 5. Caption-safe Map Layer coordinates stay strictly inside SafeZones9x16.mainVisualStageZone
+        val pin = com.example.engine.SouthAsiaMapLayerPack.computeCaptionSafePin("dhaka")
+        assertTrue(pin.yNorm >= com.example.engine.SafeZones9x16.mainVisualStageZone.topNorm())
+        assertTrue(pin.yNorm <= com.example.engine.SafeZones9x16.mainVisualStageZone.bottomNorm())
+
+        // 6. storyboard.json Export & Import round-trip preserves cues, 3 locked slots, camera preset & Bengali font
+        val sampleProject = NewsProject(
+            title = "ব্রেকিং নিউজ প্যাক টেস্ট",
+            aspectRatio = AspectRatioOption.RATIO_9_16,
+            headlineText = "ভারত-বাংলাদেশ সীমান্ত বৈঠক",
+            tickerText = "সর্বশেষ আপডেট",
+            clips = listOf(
+                MediaClip(
+                    uri = "",
+                    type = ClipType.ANIMATED_SCENE,
+                    title = "সীমান্ত ম্যাপ",
+                    durationMs = 3500L,
+                    sceneSlots = com.example.model.SceneSlotConfig(
+                        backgroundSlotId = "map_bd_india_border",
+                        heroSubjectSlotId = "cutout_border_fence_post",
+                        overlaySlotId = "overlay_doc_frame_gold",
+                        cameraPreset = com.example.model.CameraPreset.SPLIT_VS_COMPOSER,
+                        splitLeftLabel = "বাংলাদেশ",
+                        splitRightLabel = "ভারত",
+                        mapRouteId = "MAP_BD_INDIA_BORDER"
+                    )
+                )
+            ),
+            subtitles = SubtitleStyleConfig(
+                font = SubtitleFontOption.NOTO_SANS_BENGALI,
+                cues = listOf(
+                    SubtitleCue(index = 1, startMs = 0L, endMs = 1500L, text = "ভারতের সাথে"),
+                    SubtitleCue(index = 2, startMs = 1500L, endMs = 3500L, text = "সীমান্ত বৈঠক")
+                )
+            )
+        )
+        val exportedJson = com.example.engine.StoryboardJsonCodec.exportStoryboardJson(sampleProject)
+        val imported = com.example.engine.StoryboardJsonCodec.importStoryboardJson(exportedJson)!!
+        assertEquals(sampleProject.title, imported.title)
+        assertEquals(SubtitleFontOption.NOTO_SANS_BENGALI, imported.subtitleFont)
+        assertEquals(2, imported.cues.size)
+        assertEquals("ভারতের সাথে", imported.cues[0].text)
+        assertEquals(1, imported.clips.size)
+        assertEquals("map_bd_india_border", imported.clips[0].sceneSlots?.backgroundSlotId)
+        assertEquals("cutout_border_fence_post", imported.clips[0].sceneSlots?.heroSubjectSlotId)
+        assertEquals(com.example.model.CameraPreset.SPLIT_VS_COMPOSER, imported.clips[0].sceneSlots?.cameraPreset)
+        assertEquals("বাংলাদেশ", imported.clips[0].sceneSlots?.splitLeftLabel)
+    }
 }
+
 
 
 

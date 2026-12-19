@@ -383,7 +383,7 @@ object CartoonStorySceneRenderer {
         )
 
         val calloutT = ((p - 0.15f) / 0.25f).coerceIn(0f, 1f)
-        if (calloutT > 0f) {
+        if (calloutT > 0f && RenderGuard.shouldShowFactCard(isMapVisual = true, reenactmentSpec = spec.type.name)) {
             EventReenactmentDrawHelpers.drawAnimatedStatCallout(
                 canvas = canvas,
                 cx = w * 0.50f,

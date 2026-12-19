@@ -35,8 +35,13 @@ import com.example.model.PhotoMotionPreset
 import com.example.model.StickerCatalogRegistry
 import com.example.model.StickerCategory
 import com.example.model.StickerMotion
+import com.example.model.AspectRatioOption
+import com.example.model.OverlayStyle
+import com.example.model.SubtitleCue
+import com.example.model.SubtitleFontOption
 import com.example.model.SubtitlePresetStyle
 import com.example.model.SubtitleStyleConfig
+import com.example.model.TextOverlayItem
 import com.example.viewmodel.EditorToolTab
 import com.example.viewmodel.NewsEditorViewModel
 import org.junit.Assert.assertEquals
@@ -925,6 +930,75 @@ class ExampleRobolectricTest {
 
         bmp.recycle()
     }
+
+    @Test
+    fun `packSceneSlots mapLayer cameraPresets bengaliFonts and renderGuardGapHold render cleanly`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        com.example.engine.PackManifestLoader.clearCache()
+        val manifest = com.example.engine.PackManifestLoader.load(context)
+        assertTrue("Expected >= 95 items from Android assets/pack_manifest.json", manifest.items.size >= 95)
+
+        val vm = NewsEditorViewModel(app)
+        vm.startNewProjectFromTemplate(NewsTemplateCatalog.getById("breaking_24"), includeSampleMedia = false)
+        val shortCues = listOf(
+            SubtitleCue(index = 1, startMs = 0L, endMs = 900L, text = "ঢাকায়"),
+            SubtitleCue(index = 2, startMs = 950L, endMs = 1900L, text = "আদালতে"),
+            SubtitleCue(index = 3, startMs = 1950L, endMs = 3100L, text = "গুরুত্বপূর্ণ রায়"),
+            SubtitleCue(index = 4, startMs = 4000L, endMs = 5200L, text = "ভারতের সাথে"),
+            SubtitleCue(index = 5, startMs = 5250L, endMs = 6800L, text = "সীমান্ত বৈঠক")
+        )
+        vm.updateSubtitleConfig { it.copy(cues = shortCues, font = SubtitleFontOption.NOTO_SANS_BENGALI) }
+
+        val slotCount = vm.applyAutoPackSceneSlots()
+        assertEquals(2, slotCount)
+        assertEquals("Untouched word-by-word cues must stay intact", 5, vm.currentProject.value.subtitles.cues.size)
+
+        val firstClipId = vm.currentProject.value.clips.first().id
+        vm.updateClipCameraPreset(firstClipId, com.example.model.CameraPreset.SPLIT_VS_COMPOSER)
+        assertEquals(
+            com.example.model.CameraPreset.SPLIT_VS_COMPOSER,
+            vm.currentProject.value.clips.first().sceneSlots?.cameraPreset
+        )
+        vm.cycleClipSceneSlot(firstClipId, com.example.engine.PackItemKind.MAP)
+
+        // Render 9:16 frames across active beat, inter-beat gap (3550ms), second beat, and end tail (8500ms)
+        val renderer = NewsFrameRenderer(context, BitmapLoader(context))
+        val bmp = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+
+        val fontsToVerify = listOf(
+            SubtitleFontOption.HIND_SILIGURI,
+            SubtitleFontOption.NOTO_SANS_BENGALI,
+            SubtitleFontOption.KALPURUSH_SERIF
+        )
+        fontsToVerify.forEach { fontOpt ->
+            val proj = vm.currentProject.value.copy(
+                aspectRatio = AspectRatioOption.RATIO_9_16,
+                subtitles = vm.currentProject.value.subtitles.copy(font = fontOpt),
+                textOverlays = listOf(
+                    TextOverlayItem(
+                        text = "মূল তথ্য: পরীক্ষামূলক কার্ড",
+                        startMs = 0L,
+                        endMs = 7000L,
+                        style = OverlayStyle.DOC_FACT_CHIP
+                    )
+                )
+            )
+            renderer.renderFrame(canvas, 540, 960, proj, 1200L, 512)
+            renderer.renderFrame(canvas, 540, 960, proj, 3550L, 512) // inter-beat gap hold
+            renderer.renderFrame(canvas, 540, 960, proj, 5600L, 512)
+            renderer.renderFrame(canvas, 540, 960, proj, 8500L, 512) // end-of-timeline hold
+        }
+
+        // Verify storyboard.json round-trip directly in ViewModel
+        val exported = com.example.engine.StoryboardJsonCodec.exportStoryboardJson(vm.currentProject.value)
+        assertTrue(vm.importStoryboardJsonString(exported))
+        assertEquals(5, vm.currentProject.value.subtitles.cues.size)
+
+        bmp.recycle()
+    }
 }
+
 
 
